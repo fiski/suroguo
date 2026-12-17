@@ -53,3 +53,12 @@ p { margin: 0 0 1em; max-width: var(--measure); }
   position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
   overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
 }
+
+/* Redaction bars: ███ in Markdown, and withheld titles in the archive */
+.redacted {
+  background: #3a3735;
+  color: transparent;
+  border-radius: 1px;
+  box-shadow: 0 0 0 1px #3a3735;
+  user-select: none;
+}

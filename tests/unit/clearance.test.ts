@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { canRead, normalizePassword, levelForPassword, rank } from '../../src/lib/clearance';
+import { canRead, normalizePassword, levelForPassword, rank, hashPassword, levelForHash } from '../../src/lib/clearance';
 
 describe('rank and canRead', () => {
   it('orders levels', () => {
@@ -36,5 +36,15 @@ describe('levelForPassword', () => {
   });
   it('rejects an empty password', async () => {
     expect(await levelForPassword('   ')).toBeNull();
+  });
+});
+
+describe('hash hand-off', () => {
+  it('maps a password hash back to its level', async () => {
+    const hash = await hashPassword(' Deviation ');
+    expect(levelForHash(hash)).toBe('OFFICER');
+  });
+  it('rejects an unknown hash', () => {
+    expect(levelForHash('abc')).toBeNull();
   });
 });

@@ -1,0 +1,25 @@
+---
+import Base from '../layouts/Base.astro';
+interface Props { title: string }
+const { title } = Astro.props;
+---
+<Base title={title} bare>
+  <header class="portal-head">
+    <a href="/portal/archive" class="mark"><img src="/images/logo.png" alt="" width="20" height="25" /> SUROGUO // INTERNAL RECORDS</a>
+    <span class="small">Authorised personnel only</span>
+  </header>
+  <div class="portal"><slot /></div>
+  <footer class="portal-foot small">Access is logged. Distribution outside your clearance level is a breach of contract.</footer>
+</Base>
+
+<style is:global>
+  .portal-head { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem 2rem; align-items: center; padding: 0.75rem var(--gutter); border-bottom: 1px solid var(--line); background: var(--bg-raised); color: var(--muted); }
+  .portal-head .mark { display: flex; gap: 0.6rem; align-items: center; text-decoration: none; color: var(--fg); letter-spacing: 0.08em; font-size: var(--step--1); }
+  .portal-head img { width: 16px; }
+  .portal { max-width: 60rem; margin: 0 auto; padding: 3rem var(--gutter) 5rem; }
+  .portal h1 { font-family: var(--font-mono); font-size: var(--step-2); text-transform: uppercase; letter-spacing: 0.06em; }
+  .portal-foot { border-top: 1px solid var(--line); padding: 1.5rem var(--gutter); color: var(--muted); }
+  .tag { display: inline-block; font-size: var(--step--1); letter-spacing: 0.08em; padding: 0.05rem 0.45rem; border: 1px solid var(--line); color: var(--muted); }
+  .tag[data-level='OFFICER'] { border-color: var(--accent); color: var(--accent); }
+  .tag[data-level='BOARD'] { border-color: #b35b4a; color: #d07a68; }
+</style>

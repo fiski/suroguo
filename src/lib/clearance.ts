@@ -19,12 +19,20 @@ async function sha256Hex(text: string): Promise<string> {
   return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
+/** SHA-256 hex of the normalized password. */
+export function hashPassword(input: string): Promise<string> {
+  return sha256Hex(normalizePassword(input));
+}
+
+/** Level whose password hashes to `hash`, used to hand clearance over in the URL when storage is blocked. */
+export function levelForHash(hash: string, hashes: Record<Level, string> = PASSWORD_HASHES): Level | null {
+  return LEVELS.find((l) => hashes[l] === hash) ?? null;
+}
+
 export async function levelForPassword(
   input: string,
   hashes: Record<Level, string> = PASSWORD_HASHES,
 ): Promise<Level | null> {
-  const normalized = normalizePassword(input);
-  if (!normalized) return null;
-  const hash = await sha256Hex(normalized);
-  return LEVELS.find((l) => hashes[l] === hash) ?? null;
+  if (!normalizePassword(input)) return null;
+  return levelForHash(await hashPassword(input), hashes);
 }

@@ -1,0 +1,27 @@
+---
+import PortalShell from '../../components/PortalShell.astro';
+---
+<PortalShell title="Staff login">
+  <h1>Staff login</h1>
+  <p class="muted">Enter your clearance phrase. Phrases are issued by your station commander.</p>
+  <form id="login" class="login">
+    <label for="password" class="small">Clearance phrase</label>
+    <input id="password" name="password" type="password" autocomplete="off" required />
+    <button type="submit" class="button">Enter</button>
+    <p id="login-error" class="error small" role="alert" hidden>Phrase not recognised. This attempt has been logged.</p>
+  </form>
+</PortalShell>
+
+<script>
+  import { initLogin } from '../../scripts/portal';
+  initLogin();
+</script>
+
+<style>
+  .login { display: grid; gap: 0.75rem; max-width: 24rem; margin-top: 2rem; }
+  label { color: var(--accent); text-transform: uppercase; letter-spacing: 0.08em; }
+  input { font: inherit; color: var(--fg); background: var(--bg-raised); border: 1px solid var(--line); padding: 0.75rem; }
+  input:focus { border-color: var(--accent); outline: none; }
+  button { justify-self: start; }
+  .error { color: #d07a68; }
+</style>

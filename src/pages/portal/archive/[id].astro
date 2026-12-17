@@ -1,0 +1,60 @@
+---
+import { getCollection, getEntry, render } from 'astro:content';
+import PortalShell from '../../../components/PortalShell.astro';
+import { checkLoreLinks } from '../../../lib/archive';
+
+export async function getStaticPaths() {
+  const docs = await getCollection('archive');
+  const errors = checkLoreLinks(await getCollection('missions'), docs);
+  if (errors.length) throw new Error(`Broken lore links:\n${errors.join('\n')}`);
+  return docs.map((doc) => ({ params: { id: doc.id }, props: { doc } }));
+}
+
+const { doc } = Astro.props;
+const d = doc.data;
+const { Content } = await render(doc);
+const mission = d.mission ? await getEntry(d.mission) : undefined;
+const event = mission && d.event ? mission.data.timeline.find((e) => e.id === d.event) : undefined;
+---
+<PortalShell title="Record">
+  <article data-clearance={d.clearance}>
+    <div class="doc-locked">
+      <p><span class="tag" data-level={d.clearance}>{d.clearance}</span> clearance required to view this record.</p>
+      <p><a href="/portal">Log in</a> · <a href="/portal/archive">Back to archive</a></p>
+    </div>
+
+    <div class="doc-body" hidden>
+      <p class="small"><a href="/portal/archive">← Archive</a></p>
+      <header>
+        <p class="small muted">{d.type} · <span class="tag" data-level={d.clearance}>{d.clearance}</span></p>
+        <h1>{d.title}</h1>
+        <dl class="small">
+          <div><dt>Date</dt><dd><time datetime={d.date}>{d.date}</time></dd></div>
+          <div><dt>From</dt><dd>{d.author.name}, {d.author.role}</dd></div>
+          {mission && <div><dt>Mission</dt><dd>{mission.data.name}</dd></div>}
+        </dl>
+      </header>
+      {event && mission && (
+        <p class="record small">Public record: <a href={`/missions/${mission.id}#${event.id}`}>{event.title}, {event.date}</a></p>
+      )}
+      <div class="text"><Content /></div>
+    </div>
+  </article>
+</PortalShell>
+
+<script>
+  import { initDoc } from '../../../scripts/portal';
+  initDoc();
+</script>
+
+<style>
+  .doc-body[hidden], .doc-locked[hidden] { display: none; }
+  header { border-bottom: 1px solid var(--line); padding-bottom: 1.5rem; margin-bottom: 2rem; }
+  h1 { text-transform: none !important; letter-spacing: 0 !important; }
+  dl { display: grid; gap: 0.25rem; margin: 1rem 0 0; }
+  dl div { display: flex; gap: 1rem; }
+  dt { color: var(--muted); min-width: 5rem; }
+  dd { margin: 0; }
+  .record { border-left: 2px solid var(--accent); padding-left: 1rem; color: var(--muted); }
+  .text { max-width: var(--measure); }
+</style>

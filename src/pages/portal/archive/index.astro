@@ -1,0 +1,67 @@
+---
+import { getCollection } from 'astro:content';
+import PortalShell from '../../../components/PortalShell.astro';
+import { sortDocs } from '../../../lib/archive';
+import { LEVELS } from '../../../lib/levels';
+
+const docs = sortDocs(await getCollection('archive'));
+const missions = (await getCollection('missions')).sort((a, b) => a.data.order - b.data.order);
+const years = [...new Set(docs.map((d) => d.data.date.slice(0, 4)))].sort().reverse();
+const redact = (t: string) => t.split(/\s+/).slice(0, 5).map((w) => '█'.repeat(w.length));
+---
+<PortalShell title="Records archive">
+  <h1>Records archive</h1>
+
+  <div id="archive-locked">
+    <p>This archive requires clearance.</p>
+    <p><a href="/portal">Log in</a></p>
+  </div>
+
+  <div id="archive" hidden>
+    <p class="small muted">Your clearance: <span data-level-label></span></p>
+    <form id="filters" class="filters" aria-label="Filter records">
+      <label>Mission
+        <select name="mission"><option value="">All</option>{missions.map((m) => <option value={m.id}>{m.data.name}</option>)}</select>
+      </label>
+      <label>Year
+        <select name="year"><option value="">All</option>{years.map((y) => <option value={y}>{y}</option>)}</select>
+      </label>
+      <label>Clearance
+        <select name="clearance"><option value="">All</option>{LEVELS.map((l) => <option value={l}>{l}</option>)}</select>
+      </label>
+    </form>
+
+    <ul class="records">
+      {docs.map((d) => (
+        <li data-id={d.id} data-clearance={d.data.clearance} data-mission={d.data.mission?.id ?? ''} data-year={d.data.date.slice(0, 4)} data-date={d.data.date}>
+          <span class="meta small"><time datetime={d.data.date}>{d.data.date}</time> · {d.data.type}</span>
+          <a class="title" href={`/portal/archive/${d.id}`}>{d.data.title}</a>
+          <span class="title-redacted" aria-label="Title withheld">{redact(d.data.title).map((w) => <span class="redacted">{w}</span>)}</span>
+          <span class="tag" data-level={d.data.clearance}>{d.data.clearance}</span>
+        </li>
+      ))}
+    </ul>
+    <p id="no-results" hidden>No records match.</p>
+  </div>
+</PortalShell>
+
+<script>
+  import { initArchive } from '../../../scripts/portal';
+  initArchive();
+</script>
+
+<style>
+  .filters { display: flex; flex-wrap: wrap; gap: 1rem 1.5rem; margin: 1.5rem 0 2rem; }
+  .filters label { display: grid; gap: 0.3rem; font-size: var(--step--1); color: var(--accent); text-transform: uppercase; letter-spacing: 0.08em; }
+  select { font: inherit; text-transform: none; letter-spacing: 0; color: var(--fg); background: var(--bg-raised); border: 1px solid var(--line); padding: 0.4rem 0.6rem; }
+  .records { list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--line); }
+  .records li { display: grid; grid-template-columns: 1fr auto; gap: 0.2rem 1rem; padding: 1rem 0; border-bottom: 1px solid var(--line); }
+  .records li[hidden] { display: none; }
+  .meta { grid-column: 1; color: var(--muted); }
+  .title, .title-redacted { grid-column: 1; }
+  .tag { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
+  .title-redacted { display: none; }
+  .title-redacted .redacted { margin-right: 0.6em; background: #2a2828; box-shadow: 0 0 0 1px #2a2828; }
+  .is-locked .title { display: none; }
+  .is-locked .title-redacted { display: block; }
+</style>
