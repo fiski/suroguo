@@ -1,0 +1,28 @@
+---
+const year = 2022;
+---
+<footer class="site-footer">
+  <div class="wrap grid">
+    <div>
+      <img src="/images/logo.png" alt="" width="28" height="35" />
+      <p class="small muted">Suroguo Deep Resource Corporation.<br />For mankind, beyond the sky.</p>
+    </div>
+    <ul class="small">
+      <li><a href="/vision">Mission &amp; Vision</a></li>
+      <li><a href="/missions">Missions</a></li>
+      <li><a href="/careers">Careers</a></li>
+      <li><a href="/credits">Image credits</a></li>
+    </ul>
+    <p class="small muted legal">© {year} Suroguo. All rights reserved.</p>
+  </div>
+</footer>
+
+<style>
+  .site-footer { border-top: 1px solid var(--line); margin-top: 8rem; padding-block: 3rem; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 2rem; align-items: start; }
+  ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4rem; }
+  a { color: var(--muted); text-decoration: none; }
+  a:hover { color: var(--accent); }
+  img { margin-bottom: 1rem; }
+  .legal { align-self: end; }
+</style>
