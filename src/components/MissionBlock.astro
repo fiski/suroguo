@@ -1,25 +1,34 @@
 ---
 import type { CollectionEntry } from 'astro:content';
+import BracketFrame from './BracketFrame.astro';
+import HudReadout from './HudReadout.astro';
 interface Props { mission: CollectionEntry<'missions'>; flip?: boolean }
 const { mission, flip = false } = Astro.props;
 const m = mission.data;
+const items = [
+  { label: 'Target', value: m.name },
+  { label: 'Status', value: m.status },
+  ...(m.crew ? [{ label: 'Crew', value: String(m.crew) }] : []),
+  ...(m.valueUsd ? [{ label: 'Est. value', value: `US$${m.valueUsd}` }] : []),
+];
 ---
-<article class:list={['mission', { flip }]}>
+<article class:list={['mission', { flip }]} data-reveal>
   <div class="text">
     <h2>{m.label}</h2>
-    <p class="target">{m.name}</p>
     <p>{m.summary}</p>
+    <HudReadout items={items} />
     <a class="link-more" href={`/missions/${mission.id}`}>Read more about {m.name}</a>
   </div>
   <a class="media" href={`/missions/${mission.id}`} tabindex="-1" aria-hidden="true">
-    <img src={m.image} alt="" loading="lazy" />
+    <BracketFrame><img src={m.image} alt="" loading="lazy" /></BracketFrame>
   </a>
 </article>
 
 <style>
-  .mission { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: clamp(1.5rem, 5vw, 6rem); padding-block: clamp(3rem, 8vw, 7rem); }
+  .mission { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: clamp(1.5rem, 5vw, 6rem); padding-block: clamp(3rem, 7vw, 6rem); border-bottom: 1px solid var(--hair); }
+  .mission:last-child { border-bottom: 0; }
   .flip .text { order: 2; }
-  .target { font-family: var(--font-head); font-size: var(--step-1); color: var(--muted); margin-top: -0.4rem; }
+  .text :global(.hud) { margin: 1.75rem 0 1.75rem; }
   .media img { width: 100%; aspect-ratio: 1; object-fit: cover; filter: grayscale(1); mix-blend-mode: lighten; }
   @media (max-width: 48rem) {
     .mission { grid-template-columns: 1fr; }

@@ -1,0 +1,19 @@
+---
+/** One isometric Hairline figure (white 1px lines on the dark theme). Decorative; absent without JS. */
+interface Props { figure: 'dish' | 'sieve' | 'terrain'; label: string; class?: string }
+const { figure, label, class: cls } = Astro.props;
+---
+<div class:list={['hairline-figure', cls]} data-figure={figure} data-label={label}></div>
+
+<script>
+  import { dish, sieve, terrain } from '@lucasmarkes/hairline';
+  const figures = { dish, sieve, terrain } as const;
+  document.querySelectorAll<HTMLElement>('.hairline-figure[data-figure]').forEach((el) => {
+    const make = figures[el.dataset.figure as keyof typeof figures];
+    make?.(el, { theme: 'dark', intensity: 0.6, label: el.dataset.label });
+  });
+</script>
+
+<style>
+  .hairline-figure { width: 100%; max-width: 26rem; }
+</style>

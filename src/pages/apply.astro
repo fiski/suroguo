@@ -1,10 +1,14 @@
 ---
 import Base from '../layouts/Base.astro';
 import { ROLES } from '../lib/roles';
+import BracketFrame from '../components/BracketFrame.astro';
+import SectionHeader from '../components/SectionHeader.astro';
+import Seal from '../components/Seal.astro';
 ---
-<Base title="Apply" description="Apply to join Voyage 2030.">
+<Base title="Join the journey" description="Sign up for Voyage 2030.">
   <section class="wrap apply">
-    <h1>Apply</h1>
+    <SectionHeader index="00" label="Voyage 2030 · Sign-up" />
+    <h1>Join the journey</h1>
     <p class="ruled">Voyage 2030 departs in September 2030. Tell us who you are and why you want to go. There are no wrong answers, only honest ones.</p>
 
     <form id="apply-form">
@@ -22,14 +26,18 @@ import { ROLES } from '../lib/roles';
 
       <label class="check"><input type="checkbox" name="commit" required /> I understand that deployment lasts several years and that communication with Earth is limited.</label>
 
-      <button class="button" type="submit" disabled>Submit application</button>
+      <button class="button" type="submit" disabled>Sign up</button>
       <noscript><p class="small muted">Applications require JavaScript.</p></noscript>
     </form>
 
     <div id="apply-confirmation" class="confirmation" role="status" tabindex="-1" hidden>
-      <h2>Thank you.</h2>
-      <p>Your application is under review by the Selection Committee.</p>
-      <p class="muted">Whatever the outcome, you have already done what most people never do: you looked up.</p>
+      <BracketFrame inset="2rem">
+        <div class="thanks">
+          <p class="label">Record received</p>
+          <p class="line">Suroguo Mining Corporation thanks you for your heroic contribution to mankind and self-actualization.</p>
+          <Seal text="Suroguo Mining Corporation · For mankind · " size={120} />
+        </div>
+      </BracketFrame>
     </div>
   </section>
 </Base>
@@ -65,5 +73,9 @@ import { ROLES } from '../lib/roles';
   .check input { margin-top: 0.35rem; accent-color: var(--accent); }
   button { margin-top: 2rem; justify-self: start; }
   .confirmation { margin-top: 3rem; }
+  .confirmation[hidden] { display: none; }
+  .thanks { display: grid; gap: 1.5rem; justify-items: start; }
+  .thanks .label { margin: 0; }
+  .line { font-family: var(--font-head); font-size: var(--step-2); line-height: 1.25; margin: 0; max-width: 32ch; }
   .confirmation[tabindex] { outline: none; }
 </style>

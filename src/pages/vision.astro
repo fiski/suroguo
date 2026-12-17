@@ -1,9 +1,16 @@
 ---
 import Base from '../layouts/Base.astro';
+import BracketFrame from '../components/BracketFrame.astro';
+import SectionHeader from '../components/SectionHeader.astro';
+import HairlineFigure from '../components/HairlineFigure.astro';
 ---
 <Base title="Mission & Vision" description="Why Suroguo exists.">
   <article class="wrap vision">
+    <SectionHeader index="00" label="Charter" />
     <h1>Our Mission &amp; Vision</h1>
+    <BracketFrame class="hero-img">
+      <img src="/images/oumuamua.jpg" alt="An elongated dark asteroid tumbling through space, lit from one side" loading="lazy" />
+    </BracketFrame>
     <div class="ruled manifesto">
       <p>Our mission is to make sure that we, the humans, continue to strive for self-actualization.</p>
       <p>We serve the needs of mankind, at any cost. We earn the trust of society and of our partners through our respect for humanity and through what we are able to achieve. We are recognised as best in class because of determination and innovation, qualities that help us build a better future and deliver growth, year on year.</p>
@@ -12,7 +19,8 @@ import Base from '../layouts/Base.astro';
       <p>We believe the people who go will be remembered the way we remember the first sailors, the first flyers and the first to walk on the Moon. We believe the work is worth the risk. And we believe that what we bring home belongs, in the end, to everyone.</p>
     </div>
 
-    <section class="values" aria-labelledby="values-h">
+    <section class="values" aria-labelledby="values-h" data-reveal>
+      <SectionHeader index="01" label="Principles" />
       <h2 id="values-h">What we hold to</h2>
       <dl>
         <div><dt>Mankind first</dt><dd>Every decision is measured against one question: does it move humanity forward?</dd></div>
@@ -22,20 +30,28 @@ import Base from '../layouts/Base.astro';
       </dl>
     </section>
 
-    <figure class="drill">
+    <div class="figures" data-reveal>
+      <HairlineFigure figure="sieve" label="Three test sieves stacked over a pan; the pointer lifts one clear" />
+      <figure class="drill">
       <img src="/images/drill.png" alt="Suroguo extraction head, side view" width="267" height="287" loading="lazy" />
-    </figure>
+      </figure>
+    </div>
   </article>
 </Base>
 
 <style>
   .vision { padding-top: 5rem; }
-  h1 { font-family: var(--font-mono); font-weight: 400; text-align: center; margin-bottom: 4rem; }
+  h1 { font-weight: 400; margin-bottom: 3rem; }
+  .hero-img { margin: 0 0 5rem; }
+  .hero-img img { width: 100%; aspect-ratio: 21 / 9; object-fit: cover; filter: grayscale(0.7) brightness(0.8); }
+  .figures { display: grid; grid-template-columns: 1fr 1fr; align-items: center; justify-items: center; gap: 3rem; margin-top: 7rem; padding-top: 3rem; border-top: 1px solid var(--hair); }
+  @media (max-width: 40rem) { .figures { grid-template-columns: 1fr; } }
   .manifesto { max-width: var(--measure); margin-inline: auto; }
   .values { max-width: 60rem; margin: 7rem auto 0; }
-  .values dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 2.5rem; margin: 2rem 0 0; }
+  .values dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 0; margin: 2rem 0 0; border-top: 1px solid var(--hair); }
+  .values dl div { padding: 1.5rem 1.5rem 1.5rem 0; border-bottom: 1px solid var(--hair); }
   dt { color: var(--accent); font-family: var(--font-head); font-size: var(--step-1); margin-bottom: 0.4rem; }
   dd { margin: 0; color: var(--muted); }
-  .drill { margin: 6rem 0 0; }
+  .drill { margin: 0; }
   .drill img { width: clamp(8rem, 20vw, 14rem); }
 </style>

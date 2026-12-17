@@ -1,5 +1,7 @@
 import { test, expect } from '@playwright/test';
 
+const THANKS = 'Suroguo Mining Corporation thanks you for your heroic contribution to mankind and self-actualization.';
+
 test('submits without network', async ({ page }) => {
   await page.goto('/apply');
   await page.waitForLoadState('networkidle');
@@ -9,9 +11,9 @@ test('submits without network', async ({ page }) => {
   await page.getByLabel('Role').selectOption({ index: 1 });
   await page.getByLabel(/serve mankind/).fill('Because someone has to go first.');
   await page.getByLabel(/deployment lasts several years/).check();
-  await page.getByRole('button', { name: /submit/i }).click();
+  await page.getByRole('button', { name: /sign up/i }).click();
   await expect(page.locator('#apply-confirmation')).toBeVisible();
-  await expect(page.locator('#apply-confirmation')).toContainText('under review');
+  await expect(page.locator('#apply-confirmation')).toContainText(THANKS);
   expect(requests).toEqual([]);
 });
 
@@ -29,17 +31,22 @@ test('no sensitive fields', async ({ page }) => {
 test('no follow-up promise', async ({ page }) => {
   await page.goto('/apply');
   const text = await page.locator('#apply-confirmation').textContent();
-  expect(text ?? '').toMatch(/under review/);
+  expect(text ?? '').toContain(THANKS);
   expect(text ?? '').not.toMatch(/we will contact|we'll email|you will hear/i);
 });
 
 test('required fields', async ({ page }) => {
   await page.goto('/apply');
-  await page.getByRole('button', { name: /submit/i }).click();
+  await page.getByRole('button', { name: /sign up/i }).click();
   await expect(page.locator('#apply-confirmation')).toBeHidden();
 });
 
 test('role is preselected from careers link', async ({ page }) => {
   await page.goto('/apply?role=eva-specialist');
   await expect(page.getByLabel('Role')).toHaveValue('eva-specialist');
+});
+
+test('sign-up page heading', async ({ page }) => {
+  await page.goto('/apply');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Join the journey');
 });

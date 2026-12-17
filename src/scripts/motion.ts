@@ -32,15 +32,15 @@ if (!reduced) {
     intro.add(value, { n: end, duration: 900, onUpdate: () => { el.textContent = value.n.toFixed(decimals); } }, 200);
   });
 
-  document.querySelectorAll<HTMLElement>('[data-reveal]').forEach((el) => {
-    animate(el, {
-      opacity: [0, 1],
-      translateY: [14, 0],
-      duration: 700,
-      ease: 'outQuad',
-      autoplay: onScroll({ target: el, enter: 'bottom-=60 top', repeat: false }),
-    });
-  });
+  // Reveals fire once and always finish, even if the block scrolls away mid-animation.
+  const io = new IntersectionObserver((entries) => {
+    for (const e of entries) {
+      if (!e.isIntersecting) continue;
+      io.unobserve(e.target);
+      animate(e.target as HTMLElement, { opacity: [0, 1], translateY: [14, 0], duration: 700, ease: 'outQuad' });
+    }
+  }, { rootMargin: '0px 0px -40px 0px' });
+  document.querySelectorAll<HTMLElement>('[data-reveal]').forEach((el) => io.observe(el));
 
   // Hero asteroid turns and recedes as the hero scrolls away.
   const hero = document.querySelector<HTMLElement>('.hero');

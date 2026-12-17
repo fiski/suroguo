@@ -13,6 +13,7 @@ const { index, label } = Astro.props;
 <style>
   .section-header { display: flex; align-items: center; gap: 1.25rem; margin: 0 0 2.5rem; }
   .label { margin: 0; white-space: nowrap; }
+  @media (max-width: 30rem) { .label { white-space: normal; } .line { min-width: 2rem; } }
   .idx { color: var(--fg); }
   .line { flex: 1; height: 1px; overflow: visible; }
   line { stroke: var(--hair); stroke-width: 1; }
