@@ -7,6 +7,10 @@ The public website of Suroguo Mining Corporation, plus the staff archive hidden 
 
 Design and decisions: `docs/superpowers/specs/2026-12-17-suroguo-site-design.md`.
 
+## The fiction's clock
+
+The site's present is **2027**. The voyage being recruited for is **Voyage 2030**, departing **1 September 2030** (the hero's T-minus counts down to it live). Mission and archive history ends just before 2027. "Suroguo Deep Resource Corporation" exists only in the lore, as a subsidiary of Suroguo Mining Corporation.
+
 ## Run it
 
 ```bash
@@ -14,10 +18,31 @@ npm install
 npm run dev        # http://localhost:4321
 npm run build      # static site in dist/
 npm test           # unit tests
-npm run test:e2e   # browser tests (run `npm run build` first)
+npm run test:e2e   # browser tests against the built site on port 4322 (run `npm run build` first)
 ```
 
 The first time you run browser tests: `npx playwright install chromium`. On Linux, if it complains about missing libraries, also run `sudo npx playwright install-deps chromium`.
+
+## The ASCII asteroid (home hero)
+
+The hero renders `public/models/asteroid.glb` live with three.js and draws it as text. Until it loads — and with JavaScript off, without WebGL, or if the model fails — the page shows the still frame in `src/assets/asteroid-ascii.txt`. Under reduced motion it renders one still frame and stops.
+
+Both files come from the Blender project in `~/Developer/Blender` (`asteroid_09.blend`, scene `Asteroid_09`). To regenerate them, Blender doesn't need to be open:
+
+```bash
+B="/mnt/c/Program Files/Blender Foundation/Blender 5.2/blender.exe"
+W='\\wsl.localhost\Ubuntu\home\maximilian\Developer\Blender'
+cd /mnt/c
+"$B" -b "$W\\asteroid_09.blend" -S Asteroid_09 --python "$W\\scripts\\asteroid_09\\10_web_export.py"     # → public/models/asteroid.glb
+"$B" -b "$W\\asteroid_09.blend" -S Asteroid_09 --python "$W\\scripts\\asteroid_09\\11_ascii_fallback.py"  # → export/ascii_frame.png
+cd ~/Developer/Blender/scripts && python3 asteroid_09/11b_ascii_map.py ../export/ascii_frame.png                  # → src/assets/asteroid-ascii.txt
+```
+
+The 1K normal map the export uses (`export/textures/A09_normal_web.png`) is a resized copy of `A09_normal.png`. The character ramp lives in `src/lib/ascii.ts` and must match `RAMP` in `11b_ascii_map.py`.
+
+## Motion
+
+`src/scripts/motion.ts` (anime.js) reads data attributes: `data-reveal` (block rises in when scrolled to), `data-type` (text types in), `data-draw` (SVG line draws in), `data-count` (number ticks up). Nothing is hidden without JavaScript or under reduced motion.
 
 ## Write lore
 
