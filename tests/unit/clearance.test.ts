@@ -1,0 +1,40 @@
+import { describe, it, expect } from 'vitest';
+import { canRead, normalizePassword, levelForPassword, rank } from '../../src/lib/clearance';
+
+describe('rank and canRead', () => {
+  it('orders levels', () => {
+    expect([rank('CREW'), rank('OFFICER'), rank('BOARD')]).toEqual([1, 2, 3]);
+  });
+  it('allows reading at or below the reached level', () => {
+    expect(canRead('OFFICER', 'CREW')).toBe(true);
+    expect(canRead('OFFICER', 'OFFICER')).toBe(true);
+  });
+  it('blocks reading above the reached level', () => {
+    expect(canRead('CREW', 'BOARD')).toBe(false);
+  });
+  it('blocks everything without clearance', () => {
+    expect(canRead(null, 'CREW')).toBe(false);
+  });
+});
+
+describe('normalizePassword', () => {
+  it('trims, collapses spaces and uppercases', () => {
+    expect(normalizePassword('  at  any cost ')).toBe('AT ANY COST');
+  });
+});
+
+describe('levelForPassword', () => {
+  it('accepts the CREW password regardless of case and spaces', async () => {
+    expect(await levelForPassword('  bennu-101955 ')).toBe('CREW');
+  });
+  it('accepts the OFFICER and BOARD passwords', async () => {
+    expect(await levelForPassword('deviation')).toBe('OFFICER');
+    expect(await levelForPassword('At any cost')).toBe('BOARD');
+  });
+  it('rejects a wrong password', async () => {
+    expect(await levelForPassword('wrong')).toBeNull();
+  });
+  it('rejects an empty password', async () => {
+    expect(await levelForPassword('   ')).toBeNull();
+  });
+});
