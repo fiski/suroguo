@@ -4,7 +4,7 @@ label: Mission target
 status: Crew selection open — Voyage 2022
 crew: 48
 image: /images/bennu.jpg
-imageAlt: Asteroid 101955 Bennu, half lit, against black space
+imageAlt: "Asteroid 101955 Bennu, half lit against black space: the first target for every Voyage 2022 crew member"
 order: 1
 summary: Bennu was selected from over 500,000 known asteroids. It passes close to Earth, so reaching it takes little energy and every tonne we return costs less.
 composition: [carbon compounds, hydrated clays, magnetite]

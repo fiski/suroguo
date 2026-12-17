@@ -28,3 +28,6 @@ placeholder: true
 **VARGA:** …Understood. 13:46.
 
 *[Recording ends.]*
+
+<!-- PLACEHOLDER clue -->
+<p data-clue="board-phrase"><em>Records note: forward to the Board for review. Board phrase as before: the three words that close the first promise in our Vision, "We serve the needs of mankind, …"</em></p>

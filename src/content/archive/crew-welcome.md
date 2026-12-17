@@ -22,3 +22,6 @@ A few things you will learn quickly:
 We lost good people getting here. We honour them by making their work count.
 
 — I. V.
+
+<!-- PLACEHOLDER clue -->
+<p data-clue="officer-phrase"><em>P.S. to officers: your access phrase has changed. From now on it is the name of our Ryugu mission, not the asteroid.</em></p>

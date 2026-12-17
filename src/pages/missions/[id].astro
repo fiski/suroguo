@@ -20,7 +20,7 @@ const { Content } = await render(mission);
         <h1>{m.name}</h1>
         <div class="body"><Content /></div>
       </div>
-      <img src={m.image} alt={m.imageAlt} />
+      <img src={m.image} alt={m.imageAlt} data-clue={m.order === 1 ? 'crew-target' : undefined} />
     </header>
 
     <dl class="facts">
