@@ -15,9 +15,10 @@ const { items, align = 'left', class: cls } = Astro.props;
 
 <style>
   .hud { margin: 0; display: grid; gap: 0.35rem; font-size: var(--step--1); line-height: 1.35; }
-  .hud div { display: grid; grid-template-columns: 7.5rem auto; gap: 1rem; }
+  .hud div { display: grid; grid-template-columns: 8.5rem auto; gap: 1rem; }
   .hud.right div { justify-content: end; }
   dt { color: var(--muted); text-transform: uppercase; letter-spacing: var(--track); }
   dd { margin: 0; color: var(--fg); font-variant-numeric: tabular-nums; white-space: nowrap; }
-  @media (max-width: 30rem) { .hud div { grid-template-columns: 6rem auto; } }
+  dt { white-space: nowrap; }
+  @media (max-width: 30rem) { .hud div { grid-template-columns: 7.5rem auto; } dt { letter-spacing: 0.08em; } dd { white-space: normal; } }
 </style>

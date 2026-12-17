@@ -3,20 +3,39 @@ import { getCollection } from 'astro:content';
 import Base from '../layouts/Base.astro';
 import MissionBlock from '../components/MissionBlock.astro';
 import ScanFrame from '../components/ScanFrame.astro';
+import AsciiAsteroid from '../components/AsciiAsteroid.astro';
+import HudReadout from '../components/HudReadout.astro';
+import { countdown } from '../lib/countdown';
+
+const c = countdown(new Date());
+const pad = (n: number) => String(n).padStart(2, '0');
+const tMinus = c.departed ? 'DEPARTED' : `T-${c.days}D ${pad(c.hours)}:${pad(c.minutes)}:${pad(c.seconds)}`;
 
 const missions = (await getCollection('missions')).sort((a, b) => a.data.order - b.data.order);
 ---
 <Base title="Suroguo">
-  <section class="hero">
-    <img class="hero-img" src="/images/oumuamua.jpg" alt="An elongated dark asteroid tumbling through space, lit from one side" />
-    <div class="wrap hero-text">
-      <p class="eyebrow">Suroguo Mining Corporation</p>
-      <h1>Voyage 2030</h1>
-      <p class="lede">Recruiting starts now.</p>
-      <p class="sub">Forty-eight places. One asteroid. The first permanent human presence beyond the Moon.</p>
-      <div class="actions">
-        <a class="button" href="/apply">Apply now</a>
-        <a class="button ghost" href="/missions">Our missions</a>
+  <section class="hero hairline-grid">
+    <div class="wrap hero-grid">
+      <HudReadout class="hud-tl" items={[
+        { label: 'Designation', value: 'Survey target 09 · Candidate' },
+        { label: 'Length', value: '5.1 km' },
+        { label: 'Status', value: 'Surveyed' },
+      ]} />
+      <HudReadout class="hud-tr" align="right" items={[
+        { label: 'RA', value: '14h 29m 43s' },
+        { label: 'Dec', value: '−62° 40′ 46″' },
+        { label: 'T-minus', value: tMinus, id: 'hud-countdown' },
+      ]} />
+      <div class="hero-asteroid"><AsciiAsteroid /></div>
+      <div class="hero-text">
+        <p class="eyebrow label">Suroguo Mining Corporation</p>
+        <h1>Voyage 2030</h1>
+        <p class="lede">Recruiting starts now.</p>
+        <p class="sub">Forty-eight places. One asteroid. The first permanent human presence beyond the Moon.</p>
+        <div class="actions">
+          <a class="button" href="/apply">Join the journey</a>
+          <a class="button ghost" href="/missions">Our missions</a>
+        </div>
       </div>
     </div>
   </section>
@@ -43,11 +62,33 @@ const missions = (await getCollection('missions')).sort((a, b) => a.data.order -
   </section>
 </Base>
 
+<script>
+  import { countdown } from '../lib/countdown';
+  const el = document.getElementById('hud-countdown');
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const tick = () => {
+    const c = countdown(new Date());
+    if (el) el.textContent = c.departed ? 'DEPARTED' : `T-${c.days}D ${pad(c.hours)}:${pad(c.minutes)}:${pad(c.seconds)}`;
+  };
+  tick();
+  setInterval(tick, 1000);
+</script>
+
 <style>
-  .hero { position: relative; min-height: min(92vh, 52rem); display: grid; align-items: end; overflow: hidden; margin-top: -5.5rem; }
-  .hero-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 60% 40%; filter: grayscale(0.6) brightness(0.75); }
-  .hero::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to top, var(--bg) 0%, transparent 60%); }
-  .hero-text { position: relative; z-index: 1; padding-bottom: clamp(3rem, 10vh, 7rem); }
+  .hero { position: relative; overflow: hidden; border-bottom: 1px solid var(--hair); }
+  .hero-grid {
+    display: grid; grid-template-columns: 1fr 1fr; grid-template-areas: 'tl tr' 'ast ast' 'text text';
+    gap: 1.5rem 2rem; padding-block: 2rem clamp(3rem, 8vh, 6rem);
+  }
+  .hud-tl { grid-area: tl; }
+  .hud-tr { grid-area: tr; justify-self: end; }
+  .hero-asteroid { grid-area: ast; min-width: 0; }
+  .hero-text { grid-area: text; }
+  .eyebrow.label { font-family: var(--font-mono); font-size: var(--step--1); margin-bottom: 1rem; }
+  @media (max-width: 48rem) {
+    .hero-grid { grid-template-columns: 1fr; grid-template-areas: 'tl' 'ast' 'text' 'tr'; }
+    .hud-tr { justify-self: start; }
+  }
   .lede { font-family: var(--font-head); font-size: var(--step-2); margin: 0 0 0.5rem; }
   .sub { color: var(--muted); }
   .actions { display: flex; flex-wrap: wrap; gap: 1rem; margin-top: 2rem; }
