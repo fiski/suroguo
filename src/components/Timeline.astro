@@ -1,0 +1,22 @@
+---
+import type { TimelineEvent } from '../lib/archive';
+interface Props { events: TimelineEvent[] }
+const { events } = Astro.props;
+const fmt = (d: string) => new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+---
+<ol class="timeline">
+  {events.map((e) => (
+    <li id={e.id}>
+      <time datetime={e.date} class="small muted">{fmt(e.date)}</time>
+      <h3>{e.title}</h3>
+      <p>{e.text}</p>
+    </li>
+  ))}
+</ol>
+
+<style>
+  .timeline { list-style: none; margin: 0; padding: 0 0 0 1.75rem; border-left: 2px solid var(--accent); display: grid; gap: 2.5rem; }
+  li { scroll-margin-top: 2rem; }
+  li:target h3 { color: var(--accent); }
+  h3 { font-size: var(--step-1); margin: 0.2rem 0 0.4rem; }
+</style>

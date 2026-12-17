@@ -1,0 +1,56 @@
+---
+import Base from '../layouts/Base.astro';
+
+export const ROLES = [
+  { id: 'extraction-technician', title: 'Extraction Technician', place: 'Bennu surface station', text: 'Operate and maintain the regolith extraction line. You will be among the first people to work the surface of another world.' },
+  { id: 'eva-specialist', title: 'EVA Specialist', place: 'Station Kanna, Ryugu', text: 'Inspect anchors, hulls and lines outside the station. Calm hands and a steady mind matter more than experience.' },
+  { id: 'medical-officer', title: 'Medical Officer', place: 'Voyage 2022', text: 'Responsible for the health of forty-eight crew over a multi-year deployment, eleven light-minutes from the nearest hospital.' },
+  { id: 'systems-engineer', title: 'Life Support Engineer', place: 'Bennu surface station', text: 'Keep the air, water and heat running. Every life on the station depends on your work every minute of every day.' },
+  { id: 'survey-geologist', title: 'Survey Geologist', place: 'Voyage 2022', text: 'Map deposits, verify yield estimates and choose where we dig next. Your numbers shape the mission.' },
+];
+---
+<Base title="Careers" description="Open roles on Voyage 2022.">
+  <section class="wrap intro">
+    <h1>Careers</h1>
+    <div class="ruled">
+      <p>We are not looking for the most experienced people. We are looking for the people who believe.</p>
+      <p>Suroguo crews are idealists, explorers and builders: people who want their lives to count for something larger than themselves. If that is you, we will train you for the rest.</p>
+    </div>
+  </section>
+
+  <section class="wrap" aria-labelledby="roles-h">
+    <h2 id="roles-h">Open roles</h2>
+    <ul class="roles">
+      {ROLES.map((r) => (
+        <li data-role={r.id}>
+          <div>
+            <h3>{r.title}</h3>
+            <p class="small muted">{r.place}</p>
+            <p>{r.text}</p>
+          </div>
+          <a class="button ghost" href={`/apply?role=${r.id}`}>Apply<span class="sr-only"> for {r.title}</span></a>
+        </li>
+      ))}
+    </ul>
+  </section>
+
+  <section class="wrap who" aria-labelledby="who-h">
+    <h2 id="who-h">Who we're looking for</h2>
+    <ul>
+      <li>You describe your motivation in terms of purpose, not pay.</li>
+      <li>You are ready to spend years far from home.</li>
+      <li>You trust the mission, and the people who plan it.</li>
+    </ul>
+  </section>
+</Base>
+
+<style>
+  .intro { padding-top: 4rem; margin-bottom: 5rem; }
+  .roles { list-style: none; margin: 2rem 0 0; padding: 0; border-top: 1px solid var(--line); }
+  .roles li { display: flex; justify-content: space-between; align-items: center; gap: 2rem; padding: 2rem 0; border-bottom: 1px solid var(--line); }
+  .roles h3 { font-size: var(--step-1); margin-bottom: 0.2rem; }
+  .roles p { margin-bottom: 0.5rem; }
+  .who { margin-top: 6rem; }
+  .who ul { padding-left: 1.2rem; display: grid; gap: 0.5rem; }
+  @media (max-width: 40rem) { .roles li { flex-direction: column; align-items: flex-start; } }
+</style>

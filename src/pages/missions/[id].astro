@@ -1,0 +1,51 @@
+---
+import { getCollection, render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import Timeline from '../../components/Timeline.astro';
+
+export async function getStaticPaths() {
+  const missions = await getCollection('missions');
+  return missions.map((mission) => ({ params: { id: mission.id }, props: { mission } }));
+}
+
+const { mission } = Astro.props;
+const m = mission.data;
+const { Content } = await render(mission);
+---
+<Base title={m.name} description={m.summary}>
+  <article class="wrap mission">
+    <header class="head">
+      <div>
+        <p class="eyebrow">{m.label}</p>
+        <h1>{m.name}</h1>
+        <div class="body"><Content /></div>
+      </div>
+      <img src={m.image} alt={m.imageAlt} />
+    </header>
+
+    <dl class="facts">
+      <div><dt>Status</dt><dd>{m.status}</dd></div>
+      {m.crew && <div><dt>Crew</dt><dd>{m.crew}</dd></div>}
+      {m.valueUsd && <div><dt>Estimated value</dt><dd>US${m.valueUsd}</dd></div>}
+      {m.composition && <div><dt>Composition</dt><dd>{m.composition.join(', ')}</dd></div>}
+    </dl>
+
+    <section aria-labelledby="record">
+      <h2 id="record">Mission record</h2>
+      <Timeline events={m.timeline} />
+    </section>
+
+    <p class="cta"><a class="button" href="/apply">Apply to serve</a></p>
+  </article>
+</Base>
+
+<style>
+  .mission { padding-top: 4rem; }
+  .head { display: grid; grid-template-columns: 1.1fr 1fr; gap: clamp(2rem, 5vw, 6rem); align-items: center; }
+  .head img { width: 100%; aspect-ratio: 1; object-fit: cover; filter: grayscale(1); mix-blend-mode: lighten; }
+  .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 1.5rem 3rem; margin: 4rem 0; padding: 2rem 0; border-block: 1px solid var(--line); }
+  dt { font-size: var(--step--1); color: var(--accent); text-transform: uppercase; letter-spacing: 0.08em; }
+  dd { margin: 0.25rem 0 0; }
+  .cta { margin-top: 4rem; }
+  @media (max-width: 48rem) { .head { grid-template-columns: 1fr; } }
+</style>

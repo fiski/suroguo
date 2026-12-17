@@ -1,0 +1,20 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import MissionBlock from '../../components/MissionBlock.astro';
+
+const missions = (await getCollection('missions')).sort((a, b) => a.data.order - b.data.order);
+---
+<Base title="Missions" description="Suroguo's mission targets in the near-Earth asteroid population.">
+  <section class="wrap intro">
+    <h1>Missions</h1>
+    <p class="ruled">Two worlds, chosen from half a million. Each one brings mankind a step further from scarcity.</p>
+  </section>
+  <section class="wrap">
+    {missions.map((m, i) => <MissionBlock mission={m} flip={i % 2 === 1} />)}
+  </section>
+</Base>
+
+<style>
+  .intro { padding-top: 4rem; }
+</style>

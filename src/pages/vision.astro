@@ -1,0 +1,41 @@
+---
+import Base from '../layouts/Base.astro';
+---
+<Base title="Mission & Vision" description="Why Suroguo exists.">
+  <article class="wrap vision">
+    <h1>Our Mission &amp; Vision</h1>
+    <div class="ruled manifesto">
+      <p>Our mission is to make sure that we, the humans, continue to strive for self-actualization.</p>
+      <p>We serve the needs of mankind, at any cost. We earn the trust of society and of our partners through our respect for humanity and through what we are able to achieve. We are recognised as best in class because of determination and innovation, qualities that help us build a better future and deliver growth, year on year.</p>
+      <p>Earth has carried us for two hundred thousand years. Its water is running short, its metals are running thin, and the people who need them most are the ones who can least afford them. Above us, millions of worlds hold more than we could use in a thousand years.</p>
+      <p>Someone has to go and get it. Someone has to go first.</p>
+      <p>We believe the people who go will be remembered the way we remember the first sailors, the first flyers and the first to walk on the Moon. We believe the work is worth the risk. And we believe that what we bring home belongs, in the end, to everyone.</p>
+    </div>
+
+    <section class="values" aria-labelledby="values-h">
+      <h2 id="values-h">What we hold to</h2>
+      <dl>
+        <div><dt>Mankind first</dt><dd>Every decision is measured against one question: does it move humanity forward?</dd></div>
+        <div><dt>Courage</dt><dd>Progress has never been safe. We do not pretend otherwise, and we honour those who accept the risk.</dd></div>
+        <div><dt>Discipline</dt><dd>Deep space forgives nothing. We plan to the metre and to the minute.</dd></div>
+        <div><dt>Abundance</dt><dd>Scarcity is a choice the universe does not force on us. We refuse it.</dd></div>
+      </dl>
+    </section>
+
+    <figure class="drill">
+      <img src="/images/drill.png" alt="Suroguo extraction head, side view" width="267" height="287" loading="lazy" />
+    </figure>
+  </article>
+</Base>
+
+<style>
+  .vision { padding-top: 5rem; }
+  h1 { font-family: var(--font-mono); font-weight: 400; text-align: center; margin-bottom: 4rem; }
+  .manifesto { max-width: var(--measure); margin-inline: auto; }
+  .values { max-width: 60rem; margin: 7rem auto 0; }
+  .values dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 2.5rem; margin: 2rem 0 0; }
+  dt { color: var(--accent); font-family: var(--font-head); font-size: var(--step-1); margin-bottom: 0.4rem; }
+  dd { margin: 0; color: var(--muted); }
+  .drill { margin: 6rem 0 0; }
+  .drill img { width: clamp(8rem, 20vw, 14rem); }
+</style>

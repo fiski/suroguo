@@ -1,0 +1,21 @@
+---
+import Base from '../layouts/Base.astro';
+---
+<Base title="Image credits">
+  <section class="wrap credits">
+    <h1>Image credits</h1>
+    <p class="ruled">Suroguo gratefully acknowledges the space agencies and observatories whose imagery appears on this site.</p>
+    <dl>
+      <div><dt>Interstellar object, home page</dt><dd>ESO/M. Kornmesser, licensed under CC BY 4.0</dd></div>
+      <div><dt>101955 Bennu</dt><dd>NASA/Goddard/University of Arizona</dd></div>
+      <div><dt>162173 Ryugu</dt><dd>JAXA, University of Tokyo, Kochi University, Rikkyo University, Nagoya University, Chiba Institute of Technology, Meiji University, University of Aizu, AIST</dd></div>
+    </dl>
+  </section>
+</Base>
+
+<style>
+  .credits { padding-top: 4rem; }
+  dl { display: grid; gap: 1.5rem; margin-top: 3rem; max-width: var(--measure); }
+  dt { color: var(--accent); font-size: var(--step--1); text-transform: uppercase; letter-spacing: 0.08em; }
+  dd { margin: 0.3rem 0 0; }
+</style>
