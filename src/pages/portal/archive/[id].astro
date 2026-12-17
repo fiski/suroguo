@@ -1,7 +1,8 @@
 ---
 import { getCollection, getEntry, render } from 'astro:content';
 import PortalShell from '../../../components/PortalShell.astro';
-import { checkLoreLinks } from '../../../lib/archive';
+import { checkLoreLinks, docNumber } from '../../../lib/archive';
+import BracketFrame from '../../../components/BracketFrame.astro';
 
 export async function getStaticPaths() {
   const docs = await getCollection('archive');
@@ -14,6 +15,7 @@ const { doc } = Astro.props;
 const d = doc.data;
 const { Content } = await render(doc);
 const mission = d.mission ? await getEntry(d.mission) : undefined;
+const number = docNumber(doc.id, d.date);
 const event = mission && d.event ? mission.data.timeline.find((e) => e.id === d.event) : undefined;
 ---
 <PortalShell title="Record">
@@ -25,19 +27,28 @@ const event = mission && d.event ? mission.data.timeline.find((e) => e.id === d.
 
     <div class="doc-body" hidden>
       <p class="small"><a href="/portal/archive">← Archive</a></p>
-      <header>
-        <p class="small muted">{d.type} · <span class="tag" data-level={d.clearance}>{d.clearance}</span></p>
-        <h1>{d.title}</h1>
-        <dl class="small">
-          <div><dt>Date</dt><dd><time datetime={d.date}>{d.date}</time></dd></div>
-          <div><dt>From</dt><dd>{d.author.name}, {d.author.role}</dd></div>
-          {mission && <div><dt>Mission</dt><dd>{mission.data.name}</dd></div>}
-        </dl>
-      </header>
-      {event && mission && (
-        <p class="record small">Public record: <a href={`/missions/${mission.id}#${event.id}`}>{event.title}, {event.date}</a></p>
-      )}
-      <div class="text"><Content /></div>
+      <BracketFrame inset="clamp(1.25rem, 4vw, 3rem)">
+        <header>
+          <div class="strip label">
+            <span>{number}</span>
+            <span class="tag" data-level={d.clearance}>{d.clearance}</span>
+          </div>
+          <div class="head">
+            <h1>{d.title}</h1>
+            <dl class="meta label">
+              <div><dt>Type</dt><dd>{d.type}</dd></div>
+              <div><dt>Date</dt><dd><time datetime={d.date}>{d.date}</time></dd></div>
+              <div><dt>From</dt><dd>{d.author.name}, {d.author.role}</dd></div>
+              {mission && <div><dt>Mission</dt><dd>{mission.data.name}</dd></div>}
+            </dl>
+          </div>
+        </header>
+        {event && mission && (
+          <p class="record small">Public record: <a href={`/missions/${mission.id}#${event.id}`}>{event.title}, {event.date}</a></p>
+        )}
+        <div class="text"><Content /></div>
+        <p class="foot label"><span>SUROGUO MINING CORPORATION · INTERNAL</span><span>{number}</span></p>
+      </BracketFrame>
     </div>
   </article>
 </PortalShell>
@@ -49,12 +60,17 @@ const event = mission && d.event ? mission.data.timeline.find((e) => e.id === d.
 
 <style>
   .doc-body[hidden], .doc-locked[hidden] { display: none; }
-  header { border-bottom: 1px solid var(--line); padding-bottom: 1.5rem; margin-bottom: 2rem; }
-  h1 { text-transform: none !important; letter-spacing: 0 !important; }
-  dl { display: grid; gap: 0.25rem; margin: 1rem 0 0; }
-  dl div { display: flex; gap: 1rem; }
-  dt { color: var(--muted); min-width: 5rem; }
-  dd { margin: 0; }
+  /* Technical-document look: ruled strip with number and clearance, corner meta block, internal footer */
+  header { margin-bottom: 2.5rem; }
+  .strip { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding-bottom: 0.75rem; border-bottom: 1px solid var(--hair-strong); }
+  .head { display: grid; grid-template-columns: 1.4fr 1fr; gap: 2rem 3rem; align-items: start; padding-top: 2rem; border-bottom: 1px solid var(--hair); padding-bottom: 2rem; }
+  h1 { text-transform: none !important; letter-spacing: 0 !important; margin: 0; }
+  .meta { display: grid; gap: 0.4rem; margin: 0; padding-left: 1.25rem; border-left: 1px solid var(--hair); }
+  .meta div { display: grid; grid-template-columns: 6.5rem 1fr; gap: 0.75rem; }
+  .meta dt { white-space: nowrap; }
+  .meta dd { margin: 0; color: var(--fg); text-transform: none; letter-spacing: 0; }
+  .foot { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin: 3rem 0 0; padding-top: 0.75rem; border-top: 1px solid var(--hair); }
+  @media (max-width: 40rem) { .head { grid-template-columns: 1fr; } .meta { padding-left: 0; border-left: 0; } }
   .record { border-left: 2px solid var(--accent); padding-left: 1rem; color: var(--muted); }
   .text { max-width: var(--measure); }
 </style>

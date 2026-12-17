@@ -70,6 +70,13 @@ test('public record link', async ({ page }) => {
   await expect(page.locator('.doc-body a[href="/missions/ryugu#deviation"]')).toBeVisible();
 });
 
+test('record shows a document number and internal marking', async ({ page }) => {
+  await login(page, PASSWORDS.CREW);
+  await page.goto(`/portal/archive/${DOCS.CREW}`);
+  await expect(page.locator('.doc-body header')).toContainText(/SMC-\d{4}-\d{4}/);
+  await expect(page.locator('.doc-body')).toContainText('SUROGUO MINING CORPORATION · INTERNAL');
+});
+
 test('storage blocked still unlocks', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
