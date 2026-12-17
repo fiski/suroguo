@@ -19,10 +19,20 @@ const fullTitle = title === 'Suroguo' ? title : `${title} — Suroguo`;
     <meta name="description" content={description} />
     <link rel="icon" type="image/png" href="/images/logo.png" />
     <title>{fullTitle}</title>
+    <script is:inline>
+      (function () {
+        var r = document.documentElement;
+        r.classList.add('js');
+        if (matchMedia('(prefers-reduced-motion: reduce)').matches) r.classList.add('reduced');
+        // if the motion script never runs, show everything rather than leave it hidden
+        setTimeout(function () { if (!window.__suroguoMotion) r.classList.add('motion-off'); }, 2500);
+      })();
+    </script>
   </head>
   <body>
     {!bare && <Header />}
     <main id="main"><slot /></main>
     {!bare && <Footer />}
+    <script>import '../scripts/motion';</script>
   </body>
 </html>

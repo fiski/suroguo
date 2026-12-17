@@ -44,7 +44,7 @@ const missions = (await getCollection('missions')).sort((a, b) => a.data.order -
     {missions.map((m, i) => <MissionBlock mission={m} flip={i % 2 === 1} />)}
   </section>
 
-  <section class="wrap scans" aria-labelledby="scan-h">
+  <section class="wrap scans" aria-labelledby="scan-h" data-reveal>
     <div class="scan-text ruled">
       <h2 id="scan-h">Every tonne, accounted for</h2>
       <p>Our survey teams map each target to the metre before a single crew member leaves Earth. Nothing is left to chance, because the people we send are the most valuable thing we have.</p>
@@ -55,7 +55,7 @@ const missions = (await getCollection('missions')).sort((a, b) => a.data.order -
     </div>
   </section>
 
-  <section class="wrap closing">
+  <section class="wrap closing" data-reveal>
     <h2>Mankind was not made to stay home.</h2>
     <p>If you have ever looked up and felt that someone should go, it might be you.</p>
     <a class="button" href="/apply">Apply for Voyage 2030</a>

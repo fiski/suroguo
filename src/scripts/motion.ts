@@ -1,0 +1,55 @@
+import { animate, createTimeline, onScroll, splitText, stagger, svg } from 'animejs';
+
+/**
+ * Instrument-style motion, keyed on data attributes any page can use:
+ *   data-draw   – an SVG line/path that draws itself in
+ *   data-type   – text that types in letter by letter
+ *   data-count  – a number that ticks up to the value in its text
+ *   data-reveal – a block that rises in when it scrolls into view
+ * Hidden start states live in global.css under html.js:not(.reduced):not(.motion-off),
+ * so nothing is hidden without JavaScript or under reduced motion.
+ */
+const root = document.documentElement;
+const reduced = root.classList.contains('reduced');
+(window as unknown as { __suroguoMotion?: boolean }).__suroguoMotion = true;
+
+if (!reduced) {
+  const intro = createTimeline({ defaults: { ease: 'outQuad' } });
+
+  const lines = document.querySelectorAll<SVGGeometryElement>('[data-draw]');
+  if (lines.length) intro.add(svg.createDrawable(lines), { draw: ['0 0', '0 1'], duration: 700, delay: stagger(60) }, 0);
+
+  document.querySelectorAll<HTMLElement>('[data-type]').forEach((el, i) => {
+    const { chars } = splitText(el, { chars: true });
+    intro.add(chars, { opacity: [0, 1], duration: 30, delay: stagger(14) }, 150 + i * 70);
+  });
+
+  document.querySelectorAll<HTMLElement>('[data-count]').forEach((el) => {
+    const end = Number(el.dataset.count);
+    if (!Number.isFinite(end)) return;
+    const value = { n: 0 };
+    const decimals = (el.dataset.count!.split('.')[1] ?? '').length;
+    intro.add(value, { n: end, duration: 900, onUpdate: () => { el.textContent = value.n.toFixed(decimals); } }, 200);
+  });
+
+  document.querySelectorAll<HTMLElement>('[data-reveal]').forEach((el) => {
+    animate(el, {
+      opacity: [0, 1],
+      translateY: [14, 0],
+      duration: 700,
+      ease: 'outQuad',
+      autoplay: onScroll({ target: el, enter: 'bottom-=60 top', repeat: false }),
+    });
+  });
+
+  // Hero asteroid turns and recedes as the hero scrolls away.
+  const hero = document.querySelector<HTMLElement>('.hero');
+  type Handle = { setScroll(p: number): void };
+  const bind = (h: Handle | null | undefined) => {
+    if (!h || !hero) return;
+    onScroll({ target: hero, enter: 'top top', leave: 'top bottom', sync: true, onUpdate: (o) => h.setScroll(o.progress) });
+  };
+  const w = window as unknown as { suroguoAsteroid?: Handle };
+  if (w.suroguoAsteroid) bind(w.suroguoAsteroid);
+  else document.addEventListener('asteroid:ready', (e) => bind((e as CustomEvent<Handle | null>).detail), { once: true });
+}

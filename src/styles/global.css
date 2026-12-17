@@ -78,3 +78,6 @@ p { margin: 0 0 1em; max-width: var(--measure); }
   background-size: 4rem 4rem;
 }
 .rule { border: 0; border-top: 1px solid var(--hair); margin: 0; }
+
+/* Motion start states (see src/scripts/motion.ts). Only with JS, and never under reduced motion. */
+html.js:not(.reduced):not(.motion-off) [data-reveal] { opacity: 0; }
