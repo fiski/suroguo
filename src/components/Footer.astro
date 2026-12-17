@@ -1,30 +1,45 @@
 ---
 const year = 2027;
+const columns = [
+  { title: 'Company', links: [{ href: '/vision', label: 'Mission & Vision' }, { href: '/careers', label: 'Careers' }, { href: '/apply', label: 'Sign up' }] },
+  { title: 'Missions', links: [{ href: '/missions', label: 'All targets' }, { href: '/missions/bennu', label: '101955 Bennu' }, { href: '/missions/ryugu', label: '162173 Ryugu' }] },
+  { title: 'System', links: [{ href: '/credits', label: 'Image credits' }] },
+];
 ---
 <footer class="site-footer">
   <div class="wrap grid">
-    <div>
+    <div class="id">
       <img src="/images/logo.png" alt="" width="28" height="35" />
       <p class="small muted">Suroguo Mining Corporation.<br />For mankind, beyond the sky.</p>
     </div>
-    <ul class="small">
-      <li><a href="/vision">Mission &amp; Vision</a></li>
-      <li><a href="/missions">Missions</a></li>
-      <li><a href="/careers">Careers</a></li>
-      <li><a href="/credits">Image credits</a></li>
-    </ul>
+    <nav aria-label="Footer" class="cols">
+      {columns.map((c) => (
+        <div>
+          <p class="label">{c.title}</p>
+          <ul class="small">
+            {c.links.map((l) => <li><a href={l.href}>{l.label}</a></li>)}
+          </ul>
+        </div>
+      ))}
+    </nav>
+  </div>
+  <div class="wrap base">
     <p class="small muted legal">© {year} Suroguo Mining Corporation. All rights reserved. <!-- PLACEHOLDER clue --><a href="/portal" class="staff" data-clue="portal-entry">Staff</a></p>
   </div>
 </footer>
 
 <style>
-  .site-footer { border-top: 1px solid var(--line); margin-top: 8rem; padding-block: 3rem; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 2rem; align-items: start; }
-  ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4rem; }
-  a { color: var(--muted); text-decoration: none; }
+  .site-footer { border-top: 1px solid var(--hair); margin-top: 8rem; padding-block: 3rem 2rem; }
+  .grid { display: grid; grid-template-columns: minmax(12rem, 1fr) 3fr; gap: 2rem; align-items: start; }
+  .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: 2rem; }
+  .label { margin: 0 0 0.9rem; }
+  ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.45rem; }
+  a { color: var(--fg); text-decoration: none; }
   a:hover { color: var(--accent); }
   img { margin-bottom: 1rem; }
-  .legal { align-self: end; }
+  .base { margin-top: 3rem; padding-top: 1.25rem; border-top: 1px solid var(--hair); }
+  .legal { margin: 0; max-width: none; }
   .staff { margin-left: 0.75rem; color: var(--line); }
   .staff:hover { color: var(--muted); }
+  @media (max-width: 48rem) { .grid { grid-template-columns: 1fr; } }
 </style>

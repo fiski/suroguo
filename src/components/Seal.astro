@@ -1,0 +1,21 @@
+---
+/** Circular stamp with text around the edge (Nucleus-style seal). */
+interface Props { text: string; size?: number }
+const { text, size = 132 } = Astro.props;
+const id = `seal-${Math.abs([...text].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 0))}`;
+---
+<svg class="seal" width={size} height={size} viewBox="0 0 120 120" role="img" aria-label={text.replace(/[·\s]+$/, '')}>
+  <defs><path id={id} d="M60,60 m-46,0 a46,46 0 1,1 92,0 a46,46 0 1,1 -92,0" /></defs>
+  <circle cx="60" cy="60" r="57" class="ring" />
+  <circle cx="60" cy="60" r="34" class="ring dashed" />
+  <ellipse cx="60" cy="60" rx="10" ry="22" class="ring" />
+  <ellipse cx="60" cy="60" rx="22" ry="10" class="ring" />
+  <text><textPath href={`#${id}`} textLength="286">{text}</textPath></text>
+</svg>
+
+<style>
+  .seal { display: block; color: var(--fg); }
+  .ring { fill: none; stroke: currentColor; stroke-width: 0.8; opacity: 0.7; }
+  .dashed { stroke-dasharray: 3 3; }
+  text { font-family: var(--font-mono); font-size: 7.4px; letter-spacing: 0.12em; fill: currentColor; text-transform: uppercase; }
+</style>

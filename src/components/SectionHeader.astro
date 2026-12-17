@@ -1,0 +1,19 @@
+---
+/** "01 / Mission" with a hairline running to the right edge. */
+interface Props { index: string; label: string }
+const { index, label } = Astro.props;
+---
+<div class="section-header">
+  <p class="label"><span class="idx">{index}</span> / {label}</p>
+  <svg class="line" viewBox="0 0 100 1" preserveAspectRatio="none" aria-hidden="true">
+    <line data-draw x1="0" y1="0.5" x2="100" y2="0.5" vector-effect="non-scaling-stroke" />
+  </svg>
+</div>
+
+<style>
+  .section-header { display: flex; align-items: center; gap: 1.25rem; margin: 0 0 2.5rem; }
+  .label { margin: 0; white-space: nowrap; }
+  .idx { color: var(--fg); }
+  .line { flex: 1; height: 1px; overflow: visible; }
+  line { stroke: var(--hair); stroke-width: 1; }
+</style>

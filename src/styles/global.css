@@ -62,3 +62,19 @@ p { margin: 0 0 1em; max-width: var(--measure); }
   box-shadow: 0 0 0 1px #3a3735;
   user-select: none;
 }
+
+/* ---- Instrument look: hairlines, labels, grid ---- */
+.label {
+  font-family: var(--font-mono);
+  font-size: var(--step--1);
+  text-transform: uppercase;
+  letter-spacing: var(--track);
+  color: var(--muted);
+}
+.hairline-grid {
+  background-image:
+    linear-gradient(to right, rgba(236, 235, 232, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(236, 235, 232, 0.05) 1px, transparent 1px);
+  background-size: 4rem 4rem;
+}
+.rule { border: 0; border-top: 1px solid var(--hair); margin: 0; }

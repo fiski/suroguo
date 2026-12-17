@@ -4,7 +4,7 @@ import { FRONT_ROUTES } from './routes';
 test('home has header nav', async ({ page }) => {
   await page.goto('/');
   const nav = page.getByRole('navigation', { name: 'Main' });
-  for (const name of ['About', 'Missions', 'Careers', 'Apply']) {
+  for (const name of ['About', 'Missions', 'Careers', 'Sign up']) {
     await expect(nav.getByRole('link', { name, exact: true })).toBeVisible();
   }
 });
@@ -12,6 +12,12 @@ test('home has header nav', async ({ page }) => {
 test('footer has credits link', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('footer a[href="/credits"]')).toHaveCount(1);
+});
+
+test('footer has plain link columns and keeps the staff clue', async ({ page }) => {
+  await page.goto('/');
+  expect(await page.locator('footer nav ul').count()).toBeGreaterThanOrEqual(3);
+  await expect(page.locator('footer a[data-clue="portal-entry"]')).toHaveCount(1);
 });
 
 for (const route of FRONT_ROUTES) {

@@ -7,6 +7,9 @@
   --line: #2e2c2b;
   --accent: #b6b47c; /* olive rule + nav */
   --scan: #69dddf;   /* cyan scan frame, Figma vector 2001:12 */
+  --hair: rgba(236, 235, 232, 0.22);        /* 1px instrument lines */
+  --hair-strong: rgba(236, 235, 232, 0.5);
+  --track: 0.18em;                          /* wide mono tracking for labels */
 
   --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
   --font-head: 'IBM Plex Sans Condensed', 'Arial Narrow', sans-serif;
