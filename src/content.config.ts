@@ -29,7 +29,7 @@ const archive = defineCollection({
     clearance: z.enum(LEVELS),
     mission: reference('missions').optional(),
     event: z.string().optional(),
-    type: z.enum(['memo', 'incident report', 'mission log', 'transcript']),
+    type: z.string(), // free text: memo, incident report, mission log, transcript, email…
     summary: z.string().optional(),
     placeholder: z.boolean().optional(),
   }),

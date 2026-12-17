@@ -1,4 +1,5 @@
-import { canRead, hashPassword, levelForHash, levelForPassword } from '../lib/clearance';
+import { canRead, levelForHash, levelForPassword } from '../lib/clearance';
+import { PASSWORD_HASHES } from '../config/passwords';
 import { getReached, raiseReached, STORAGE_KEY } from '../lib/session';
 import { filterDocs, type DocLike } from '../lib/archive';
 import type { Level } from '../lib/levels';
@@ -39,10 +40,17 @@ function carryHandoff(level: Level | null): void {
   });
 }
 
+/** Forms ship with a disabled submit button so nothing is sent as a GET before the script runs. */
+export function enableSubmit(form: HTMLFormElement): void {
+  form.querySelector<HTMLButtonElement>('button[type=submit]')?.removeAttribute('disabled');
+}
+
 export function initLogin(): void {
   const form = document.getElementById('login') as HTMLFormElement | null;
   const error = document.getElementById('login-error');
   if (!form || !error) return;
+  currentLevel(); // an incoming #k raises the in-memory level before any new login
+  enableSubmit(form);
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     const input = form.elements.namedItem('password') as HTMLInputElement;
@@ -54,7 +62,7 @@ export function initLogin(): void {
     }
     error.hidden = true;
     const reached = raiseReached(storage(), level);
-    const suffix = persisted(reached) ? '' : `#k=${await hashPassword(input.value)}`;
+    const suffix = persisted(reached) ? '' : `#k=${PASSWORD_HASHES[reached]}`;
     location.href = `/portal/archive${suffix}`;
   });
 }

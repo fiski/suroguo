@@ -31,7 +31,7 @@ author: { name: Lt. Tomas Ferreira, role: Safety Officer, Kanna }
 clearance: CREW                    # CREW, OFFICER or BOARD
 mission: ryugu                     # optional: a file name in src/content/missions/
 event: deviation                   # optional: an event id from that mission's timeline
-type: incident report              # memo, incident report, mission log or transcript
+type: incident report              # free text, e.g. memo, incident report, mission log, transcript, email
 summary: Two crew members lost during the orbital correction.   # optional
 ---
 

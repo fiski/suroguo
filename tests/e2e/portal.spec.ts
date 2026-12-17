@@ -88,3 +88,18 @@ test.describe('without javascript', () => {
     await expect(page.locator('.doc-body')).toBeHidden();
   });
 });
+
+test('storage blocked: no downgrade after a lower password', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'localStorage', { get() { throw new Error('blocked'); } });
+  });
+  await login(page, PASSWORDS.OFFICER);
+  // Same as following a link inside the portal: the #k hand-off travels with it.
+  await page.goto(`/portal/archive/${DOCS.BOARD}${new URL(page.url()).hash}`);
+  await page.locator('.doc-locked a[href^="/portal#"]').first().click();
+  await page.locator('#login input[name=password]').fill(PASSWORDS.CREW);
+  await page.locator('#login button[type=submit]').click();
+  await expect(page).toHaveURL(/\/portal\/archive/);
+  await page.locator('li[data-clearance=OFFICER] a.title').first().click();
+  await expect(page.locator('.doc-body')).toBeVisible();
+});

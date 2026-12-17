@@ -5,7 +5,7 @@ author: { name: ███ ███, role: Office of the Chair }
 clearance: BOARD
 mission: bennu
 event: selection
-type: memo
+type: email
 summary: How Bennu was really chosen.
 placeholder: true
 ---

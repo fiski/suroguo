@@ -22,7 +22,8 @@ import { ROLES } from '../lib/roles';
 
       <label class="check"><input type="checkbox" name="commit" required /> I understand that deployment lasts several years and that communication with Earth is limited.</label>
 
-      <button class="button" type="submit">Submit application</button>
+      <button class="button" type="submit" disabled>Submit application</button>
+      <noscript><p class="small muted">Applications require JavaScript.</p></noscript>
     </form>
 
     <div id="apply-confirmation" class="confirmation" role="status" tabindex="-1" hidden>
@@ -39,6 +40,8 @@ import { ROLES } from '../lib/roles';
   const role = new URLSearchParams(location.search).get('role');
   const select = form.querySelector<HTMLSelectElement>('#role');
   if (role && select && [...select.options].some((o) => o.value === role)) select.value = role;
+
+  form.querySelector('button[type=submit]')?.removeAttribute('disabled');
 
   form.addEventListener('submit', (event) => {
     event.preventDefault();
