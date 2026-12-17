@@ -1,6 +1,6 @@
 ---
 title: "Board minutes, extract: Ryugu trajectory"
-date: "2021-08-20"
+date: "2026-08-20"
 author: { name: Corporate Secretary, role: Board of Directors }
 clearance: BOARD
 mission: ryugu

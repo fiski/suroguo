@@ -1,6 +1,6 @@
 ---
 title: "Transcript: officers' briefing on correction timing"
-date: "2021-11-29"
+date: "2026-11-29"
 author: { name: Recording system, role: Kanna command deck }
 clearance: OFFICER
 mission: ryugu

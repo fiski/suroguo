@@ -1,6 +1,6 @@
 ---
 title: Crew selection profile, revised
-date: "2021-05-02"
+date: "2026-05-02"
 author: { name: Selection Committee, role: Human Resources }
 clearance: OFFICER
 type: memo

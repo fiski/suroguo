@@ -1,6 +1,6 @@
 # Suroguo
 
-The public website of Suroguo Deep Resource Corporation, plus the staff archive hidden behind it.
+The public website of Suroguo Mining Corporation, plus the staff archive hidden behind it.
 
 - **Front:** `/`, `/missions`, `/vision`, `/careers`, `/apply`, `/credits`
 - **Staff portal:** `/portal` (login) → `/portal/archive` (the lore)

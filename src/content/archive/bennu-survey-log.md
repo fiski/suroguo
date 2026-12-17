@@ -1,6 +1,6 @@
 ---
 title: "Survey probe log, sol 4"
-date: "2020-10-21"
+date: "2025-10-21"
 author: { name: Dr. Amaru Quispe, role: Lead Geologist, Bennu survey }
 clearance: CREW
 mission: bennu

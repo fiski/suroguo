@@ -22,3 +22,15 @@ for (const route of FRONT_ROUTES) {
     expect(width).toBeLessThanOrEqual(375);
   });
 }
+
+test('footer names the company and in-world year', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('footer')).toContainText('Suroguo Mining Corporation');
+  await expect(page.locator('footer')).toContainText('© 2027');
+  await expect(page.locator('body')).not.toContainText('Deep Resource');
+});
+
+test('bennu timeline has the 2030 departure', async ({ page }) => {
+  await page.goto('/missions/bennu');
+  await expect(page.locator('#voyage-2030')).toContainText('Voyage 2030 departs');
+});

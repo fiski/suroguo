@@ -1,6 +1,6 @@
 ---
 title: Welcome aboard Station Kanna
-date: "2022-01-10"
+date: "2027-01-10"
 author: { name: Commander Ilse Varga, role: Station Commander, Kanna }
 clearance: CREW
 mission: ryugu

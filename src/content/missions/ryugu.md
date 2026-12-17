@@ -11,19 +11,19 @@ order: 2
 summary: With an estimated value of US$83 billion, Ryugu is an excellent site because of its composition — nickel, iron, cobalt, water, nitrogen, hydrogen and ammonia.
 timeline:
   - id: launch
-    date: "2020-02-03"
+    date: "2025-02-03"
     title: Pioneer crew departs
     text: One hundred and twelve volunteers left Earth to open humanity's first deep-space extraction site.
   - id: arrival
-    date: "2020-11-18"
+    date: "2025-11-18"
     title: Station Kanna established
     text: The pioneer crew anchored Station Kanna to Ryugu's equatorial ridge, eleven days ahead of schedule.
   - id: deviation
-    date: "2021-11-30"
+    date: "2026-11-30"
     title: Orbital correction
     text: A planned correction burn moved Ryugu into a more favourable approach window, cutting transit time for every future crew by forty days. The operation was completed successfully.
   - id: record-yield
-    date: "2022-03-01"
+    date: "2027-03-01"
     title: Record quarterly yield
     text: Station Kanna returned its highest quarterly yield to date. Every tonne brings mankind closer to a future without scarcity.
 placeholder: true

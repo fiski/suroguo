@@ -1,6 +1,6 @@
 ---
 title: "Incident report: EVA loss during correction burn"
-date: "2021-11-30"
+date: "2026-11-30"
 author: { name: Lt. Tomas Ferreira, role: Safety Officer, Kanna }
 clearance: CREW
 mission: ryugu

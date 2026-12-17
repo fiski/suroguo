@@ -1,6 +1,6 @@
 ---
 title: The Remembrance Fund
-date: "2021-12-06"
+date: "2026-12-06"
 author: { name: Hanne Okafor, role: Director of Crew Welfare }
 clearance: OFFICER
 mission: ryugu
