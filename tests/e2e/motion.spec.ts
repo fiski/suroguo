@@ -49,3 +49,13 @@ test('typed labels keep their final text for eyes and screen readers', async ({ 
   expect(parts.spoken).toBe('Survey target 09 · Candidate');
   expect(parts.seen).toBe('Survey target 09 · Candidate');
 });
+
+test('a runtime error in the motion script still reveals everything', async ({ page }) => {
+  await page.addInitScript(() => {
+    // break something motion.ts needs after it has started running
+    (window as unknown as { IntersectionObserver: unknown }).IntersectionObserver = function () { throw new Error('boom'); };
+  });
+  await page.goto('/');
+  await page.waitForTimeout(3200);
+  expect((await opacities(page, '[data-reveal]')).every((o) => o === '1')).toBe(true);
+});

@@ -67,3 +67,25 @@ test('three.js loads on the home page only', async ({ page }) => {
   await page.waitForLoadState('networkidle');
   expect(urls.filter((u) => /three|asteroid\.glb|draco/.test(u))).toEqual([]);
 });
+
+test('WebGL context loss restores the static frame', async ({ page }) => {
+  await page.addInitScript(() => {
+    const orig = HTMLCanvasElement.prototype.getContext;
+    const w = window as unknown as { __gls: unknown[] };
+    w.__gls = [];
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, ...args: Parameters<typeof orig>) {
+      const ctx = orig.apply(this, args);
+      if (ctx && String(args[0]).startsWith('webgl')) w.__gls.push(ctx);
+      return ctx;
+    } as typeof orig;
+  });
+  await page.goto('/');
+  const pre = page.locator('#ascii-asteroid');
+  await expect(pre).toHaveAttribute('data-state', 'live', LIVE);
+  await page.evaluate(() => {
+    for (const gl of (window as unknown as { __gls: WebGL2RenderingContext[] }).__gls) gl.getExtension('WEBGL_lose_context')?.loseContext();
+  });
+  await expect(pre).toHaveAttribute('data-state', 'static');
+  await page.waitForTimeout(300);
+  expect((await pre.textContent())!.trim().length).toBeGreaterThan(100);
+});

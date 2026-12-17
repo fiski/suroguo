@@ -11,45 +11,53 @@ import { animate, createTimeline, onScroll, splitText, stagger, svg } from 'anim
  */
 const root = document.documentElement;
 const reduced = root.classList.contains('reduced');
-(window as unknown as { __suroguoMotion?: boolean }).__suroguoMotion = true;
+const done = () => { (window as unknown as { __suroguoMotion?: boolean }).__suroguoMotion = true; };
 
-if (!reduced) {
-  const intro = createTimeline({ defaults: { ease: 'outQuad' } });
+try {
+  if (!reduced) {
+    const intro = createTimeline({ defaults: { ease: 'outQuad' } });
 
-  const lines = document.querySelectorAll<SVGGeometryElement>('[data-draw]');
-  if (lines.length) intro.add(svg.createDrawable(lines), { draw: ['0 0', '0 1'], duration: 700, delay: stagger(60) }, 0);
+    const lines = document.querySelectorAll<SVGGeometryElement>('[data-draw]');
+    if (lines.length) intro.add(svg.createDrawable(lines), { draw: ['0 0', '0 1'], duration: 700, delay: stagger(60) }, 0);
 
-  document.querySelectorAll<HTMLElement>('[data-type]').forEach((el, i) => {
-    const { chars } = splitText(el, { chars: true });
-    intro.add(chars, { opacity: [0, 1], duration: 30, delay: stagger(14) }, 150 + i * 70);
-  });
+    document.querySelectorAll<HTMLElement>('[data-type]').forEach((el, i) => {
+      const { chars } = splitText(el, { chars: true });
+      intro.add(chars, { opacity: [0, 1], duration: 30, delay: stagger(14) }, 150 + i * 70);
+    });
 
-  document.querySelectorAll<HTMLElement>('[data-count]').forEach((el) => {
-    const end = Number(el.dataset.count);
-    if (!Number.isFinite(end)) return;
-    const value = { n: 0 };
-    const decimals = (el.dataset.count!.split('.')[1] ?? '').length;
-    intro.add(value, { n: end, duration: 900, onUpdate: () => { el.textContent = value.n.toFixed(decimals); } }, 200);
-  });
+    document.querySelectorAll<HTMLElement>('[data-count]').forEach((el) => {
+      const end = Number(el.dataset.count);
+      if (!Number.isFinite(end)) return;
+      const value = { n: 0 };
+      const decimals = (el.dataset.count!.split('.')[1] ?? '').length;
+      intro.add(value, { n: end, duration: 900, onUpdate: () => { el.textContent = value.n.toFixed(decimals); } }, 200);
+    });
 
-  // Reveals fire once and always finish, even if the block scrolls away mid-animation.
-  const io = new IntersectionObserver((entries) => {
-    for (const e of entries) {
-      if (!e.isIntersecting) continue;
-      io.unobserve(e.target);
-      animate(e.target as HTMLElement, { opacity: [0, 1], translateY: [14, 0], duration: 700, ease: 'outQuad' });
-    }
-  }, { rootMargin: '0px 0px -40px 0px' });
-  document.querySelectorAll<HTMLElement>('[data-reveal]').forEach((el) => io.observe(el));
+    // Reveals fire once and always finish, even if the block scrolls away mid-animation.
+    const io = new IntersectionObserver((entries) => {
+      for (const e of entries) {
+        if (!e.isIntersecting) continue;
+        io.unobserve(e.target);
+        animate(e.target as HTMLElement, { opacity: [0, 1], translateY: [14, 0], duration: 700, ease: 'outQuad' });
+      }
+    }, { rootMargin: '0px 0px -40px 0px' });
+    document.querySelectorAll<HTMLElement>('[data-reveal]').forEach((el) => io.observe(el));
 
-  // Hero asteroid turns and recedes as the hero scrolls away.
-  const hero = document.querySelector<HTMLElement>('.hero');
-  type Handle = { setScroll(p: number): void };
-  const bind = (h: Handle | null | undefined) => {
-    if (!h || !hero) return;
-    onScroll({ target: hero, enter: 'top top', leave: 'top bottom', sync: true, onUpdate: (o) => h.setScroll(o.progress) });
-  };
-  const w = window as unknown as { suroguoAsteroid?: Handle };
-  if (w.suroguoAsteroid) bind(w.suroguoAsteroid);
-  else document.addEventListener('asteroid:ready', (e) => bind((e as CustomEvent<Handle | null>).detail), { once: true });
+    // Hero asteroid turns and recedes as the hero scrolls away.
+    const hero = document.querySelector<HTMLElement>('.hero');
+    type Handle = { setScroll(p: number): void };
+    const bind = (h: Handle | null | undefined) => {
+      if (!h || !hero) return;
+      onScroll({ target: hero, enter: 'top top', leave: 'top bottom', sync: true, onUpdate: (o) => h.setScroll(o.progress) });
+    };
+    const w = window as unknown as { suroguoAsteroid?: Handle };
+    if (w.suroguoAsteroid) bind(w.suroguoAsteroid);
+    else document.addEventListener('asteroid:ready', (e) => bind((e as CustomEvent<Handle | null>).detail), { once: true });
+  }
+  done(); // only now does the 2.5 s failsafe in Base.astro stand down
+} catch (err) {
+  // never leave [data-reveal] content hidden: drop every start state
+  root.classList.add('motion-off');
+  done();
+  console.warn('Motion disabled after an error.', err);
 }

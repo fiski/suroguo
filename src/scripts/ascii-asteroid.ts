@@ -38,6 +38,7 @@ function measureCell(pre: HTMLElement): { w: number; h: number } {
  */
 export async function startAsciiAsteroid(pre: HTMLPreElement, box: HTMLElement): Promise<AsteroidHandle | null> {
   const setState = (s: State) => (pre.dataset.state = s);
+  const fallbackText = pre.textContent ?? '';
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   try {
@@ -151,11 +152,22 @@ export async function startAsciiAsteroid(pre: HTMLPreElement, box: HTMLElement):
 
     layout();
     draw();
+    /** A lost GPU context (e.g. a mobile GPU reset) would read back blank frames: put the still frame back. */
+    const onContextLost = (stop: () => void) => {
+      canvas.addEventListener('webglcontextlost', () => {
+        stop();
+        pre.textContent = fallbackText;
+        setState('static');
+      }, { once: true });
+    };
+
     if (reduced) {
       setState('paused');
       const ro = new ResizeObserver(() => { layout(); draw(); });
       ro.observe(box);
-      return { setScroll() {}, stop() { ro.disconnect(); renderer.dispose(); } };
+      const stop = () => { ro.disconnect(); target?.dispose(); renderer.dispose(); };
+      onContextLost(stop);
+      return { setScroll() {}, stop };
     }
 
     let raf = 0, last = 0, visible = true, onScreen = true;
@@ -184,15 +196,18 @@ export async function startAsciiAsteroid(pre: HTMLPreElement, box: HTMLElement):
     ro.observe(box);
     sync();
 
+    const stop = () => {
+      cancelAnimationFrame(raf); raf = 0;
+      io.disconnect(); ro.disconnect();
+      document.removeEventListener('visibilitychange', onVis);
+      removeEventListener('pointermove', onMove);
+      target?.dispose(); renderer.dispose();
+    };
+    onContextLost(stop);
+
     return {
       setScroll(p: number) { scroll = Math.min(Math.max(p, 0), 1); },
-      stop() {
-        cancelAnimationFrame(raf); raf = 0;
-        io.disconnect(); ro.disconnect();
-        document.removeEventListener('visibilitychange', onVis);
-        removeEventListener('pointermove', onMove);
-        target?.dispose(); renderer.dispose();
-      },
+      stop,
     };
   } catch (err) {
     console.warn('ASCII asteroid unavailable, keeping the static frame.', err);
