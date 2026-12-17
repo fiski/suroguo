@@ -39,3 +39,10 @@ export function filterDocs<T extends DocLike>(docs: T[], f: DocFilter): T[] {
 export function sortDocs<T extends DocLike>(docs: T[]): T[] {
   return [...docs].sort((a, b) => b.data.date.localeCompare(a.data.date));
 }
+
+/** In-world document number, e.g. SMC-2027-0412. Stable per document id. */
+export function docNumber(id: string, date: string): string {
+  let h = 0;
+  for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return `SMC-${date.slice(0, 4)}-${String(h % 10000).padStart(4, '0')}`;
+}

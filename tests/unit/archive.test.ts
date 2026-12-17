@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { checkLoreLinks, filterDocs, sortDocs, type MissionLike, type DocLike } from '../../src/lib/archive';
+import { checkLoreLinks, docNumber, filterDocs, sortDocs, type MissionLike, type DocLike } from '../../src/lib/archive';
 
 const ryugu: MissionLike = {
   id: 'ryugu',
@@ -49,5 +49,17 @@ describe('sortDocs', () => {
   it('puts the newest in-world date first', () => {
     const sorted = sortDocs([doc('old', { date: '2021-11-30' }), doc('new', { date: '2022-03-01' })]);
     expect(sorted.map((d) => d.id)).toEqual(['new', 'old']);
+  });
+});
+
+describe('docNumber', () => {
+  it('formats as SMC-<year>-<4 digits>', () => {
+    expect(docNumber('crew-welcome', '2027-01-10')).toMatch(/^SMC-2027-\d{4}$/);
+  });
+  it('is stable for the same document', () => {
+    expect(docNumber('crew-welcome', '2027-01-10')).toBe(docNumber('crew-welcome', '2027-01-10'));
+  });
+  it('differs between documents', () => {
+    expect(docNumber('a', '2027-01-01')).not.toBe(docNumber('b', '2027-01-01'));
   });
 });
