@@ -1,0 +1,45 @@
+import { test, expect } from '@playwright/test';
+
+test('submits without network', async ({ page }) => {
+  await page.goto('/apply');
+  await page.waitForLoadState('networkidle');
+  const requests: string[] = [];
+  page.on('request', (r) => requests.push(r.url()));
+  await page.getByLabel('Full name').fill('Ada Test');
+  await page.getByLabel('Role').selectOption({ index: 1 });
+  await page.getByLabel(/serve mankind/).fill('Because someone has to go first.');
+  await page.getByLabel(/deployment lasts several years/).check();
+  await page.getByRole('button', { name: /submit/i }).click();
+  await expect(page.locator('#apply-confirmation')).toBeVisible();
+  await expect(page.locator('#apply-confirmation')).toContainText('under review');
+  expect(requests).toEqual([]);
+});
+
+test('no sensitive fields', async ({ page }) => {
+  await page.goto('/apply');
+  await expect(page.locator('#apply-form')).toHaveCount(1);
+  await expect(page.locator('input[type=file], input[type=tel], input[type=password]')).toHaveCount(0);
+  const labels = await page.locator('#apply-form label').allInnerTexts();
+  const names = await page.locator('#apply-form [name]').evaluateAll((els) => els.map((e) => e.getAttribute('name') ?? ''));
+  for (const text of [...labels, ...names]) {
+    expect(text).not.toMatch(/address|passport|ssn|personnummer|card|iban|id number/i);
+  }
+});
+
+test('no follow-up promise', async ({ page }) => {
+  await page.goto('/apply');
+  const text = await page.locator('#apply-confirmation').textContent();
+  expect(text ?? '').toMatch(/under review/);
+  expect(text ?? '').not.toMatch(/we will contact|we'll email|you will hear/i);
+});
+
+test('required fields', async ({ page }) => {
+  await page.goto('/apply');
+  await page.getByRole('button', { name: /submit/i }).click();
+  await expect(page.locator('#apply-confirmation')).toBeHidden();
+});
+
+test('role is preselected from careers link', async ({ page }) => {
+  await page.goto('/apply?role=eva-specialist');
+  await expect(page.getByLabel('Role')).toHaveValue('eva-specialist');
+});

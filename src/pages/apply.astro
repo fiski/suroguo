@@ -1,0 +1,66 @@
+---
+import Base from '../layouts/Base.astro';
+import { ROLES } from '../lib/roles';
+---
+<Base title="Apply" description="Apply to join Voyage 2022.">
+  <section class="wrap apply">
+    <h1>Apply</h1>
+    <p class="ruled">Voyage 2022 departs in September. Tell us who you are and why you want to go. There are no wrong answers, only honest ones.</p>
+
+    <form id="apply-form">
+      <label for="name">Full name</label>
+      <input id="name" name="name" type="text" autocomplete="off" required />
+
+      <label for="role">Role</label>
+      <select id="role" name="role" required>
+        <option value="">Choose a role</option>
+        {ROLES.map((r) => <option value={r.id}>{r.title}</option>)}
+      </select>
+
+      <label for="why">Why do you want to serve mankind?</label>
+      <textarea id="why" name="why" rows="6" required></textarea>
+
+      <label class="check"><input type="checkbox" name="commit" required /> I understand that deployment lasts several years and that communication with Earth is limited.</label>
+
+      <button class="button" type="submit">Submit application</button>
+    </form>
+
+    <div id="apply-confirmation" class="confirmation" role="status" tabindex="-1" hidden>
+      <h2>Thank you.</h2>
+      <p>Your application is under review by the Selection Committee.</p>
+      <p class="muted">Whatever the outcome, you have already done what most people never do: you looked up.</p>
+    </div>
+  </section>
+</Base>
+
+<script>
+  const form = document.getElementById('apply-form') as HTMLFormElement;
+  const confirmation = document.getElementById('apply-confirmation') as HTMLElement;
+  const role = new URLSearchParams(location.search).get('role');
+  const select = form.querySelector<HTMLSelectElement>('#role');
+  if (role && select && [...select.options].some((o) => o.value === role)) select.value = role;
+
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    if (!form.reportValidity()) return;
+    form.hidden = true;
+    confirmation.hidden = false;
+    confirmation.focus();
+  });
+</script>
+
+<style>
+  .apply { padding-top: 4rem; max-width: 48rem; }
+  form { display: grid; gap: 0.5rem; margin-top: 3rem; }
+  label { font-size: var(--step--1); color: var(--accent); text-transform: uppercase; letter-spacing: 0.08em; margin-top: 1rem; }
+  input[type='text'], select, textarea {
+    font: inherit; color: var(--fg); background: var(--bg-raised);
+    border: 1px solid var(--line); padding: 0.75rem; width: 100%;
+  }
+  input:focus, select:focus, textarea:focus { border-color: var(--accent); outline: none; }
+  .check { display: flex; gap: 0.75rem; align-items: flex-start; text-transform: none; letter-spacing: 0; color: var(--muted); font-size: var(--step-0); }
+  .check input { margin-top: 0.35rem; accent-color: var(--accent); }
+  button { margin-top: 2rem; justify-self: start; }
+  .confirmation { margin-top: 3rem; }
+  .confirmation[tabindex] { outline: none; }
+</style>
