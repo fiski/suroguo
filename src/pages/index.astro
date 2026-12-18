@@ -7,6 +7,7 @@ import HeroAsteroid from '../components/HeroAsteroid.astro';
 import HudReadout from '../components/HudReadout.astro';
 import SectionHeader from '../components/SectionHeader.astro';
 import OrbitDiagram from '../components/OrbitDiagram.astro';
+import OperationsTeaser from '../components/OperationsTeaser.astro';
 import { countdown } from '../lib/countdown';
 import { HERO_LINES } from '../lib/typewriter';
 
@@ -31,13 +32,18 @@ const missions = (await getCollection('missions')).sort((a, b) => a.data.order -
     {missions.map((m, i) => <MissionBlock mission={m} flip={i % 2 === 1} />)}
   </section>
 
+  <section class="wrap ops-teaser" aria-label="Operations">
+    <SectionHeader index="01" label="Operations" />
+    <OperationsTeaser />
+  </section>
+
   <section class="wrap survey-section" aria-labelledby="survey-h">
-    <SectionHeader index="01" label="Survey" />
+    <SectionHeader index="02" label="Survey" />
     <SurveyGrid />
   </section>
 
   <section class="closing" aria-labelledby="closing-h">
-    <div class="wrap"><SectionHeader index="02" label="Join" /></div>
+    <div class="wrap"><SectionHeader index="03" label="Join" /></div>
     <div class="orbit-band"><div class="wrap"><OrbitDiagram /></div></div>
     <div class="wrap">
       <HudReadout class="countdown-hud" items={[{ label: 'T-minus', value: tMinus, id: 'hud-countdown' }]} />
@@ -96,6 +102,7 @@ const missions = (await getCollection('missions')).sort((a, b) => a.data.order -
   .closing-grid { display: flex; justify-content: space-between; align-items: flex-end; gap: 1.5rem 3rem; flex-wrap: wrap; margin-top: clamp(1.5rem, 4vw, 3rem); }
   .closing-grid h2 { margin-bottom: 0.75rem; }
   .orbit-band { overflow-x: clip; }
+  .ops-teaser { padding-block: 4rem 2rem; }
   .survey-section { padding-block: 4rem; }
   .closing { padding-block: 4rem 6rem; }
   .closing p { color: var(--muted); }

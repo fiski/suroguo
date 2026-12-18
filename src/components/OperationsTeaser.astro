@@ -1,0 +1,33 @@
+---
+/** Home-page pointer to /operations: one line, five tiny dot tracks (one per stage), a link. */
+import { STAGES } from '../lib/operations';
+const TRACK = 12;
+---
+<div class="ops-teaser-body">
+  <p class="pitch">From first survey to first fuel: how we open Bennu.</p>
+  <ol class="tracks" aria-label="The five stages">
+    {STAGES.map((s) => {
+      const on = Math.round((s.dots.filled / s.dots.total) * TRACK);
+      return (
+        <li>
+          <span class="label"><span class="idx">{s.n}</span> / {s.title}</span>
+          <span class="track" aria-hidden="true">{Array.from({ length: TRACK }, (_, i) => <span class:list={['dot', { on: i < on }]}></span>)}</span>
+        </li>
+      );
+    })}
+  </ol>
+  <a class="link-more" href="/operations">See how we open Bennu <span aria-hidden="true">→</span></a>
+</div>
+
+<style>
+  .pitch { font-family: var(--font-head); font-size: var(--step-2); line-height: 1.3; margin-bottom: 2rem; }
+  .tracks { list-style: none; margin: 0 0 2rem; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1.5rem; }
+  .tracks li { display: grid; gap: 0.7rem; padding-top: 0.8rem; border-top: 1px solid var(--hair); }
+  .tracks .label { white-space: nowrap; }
+  .idx { color: var(--fg); }
+  .track { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+  .dot { width: 0.4rem; height: 0.4rem; border-radius: 50%; border: 1px solid var(--hair); }
+  .dot.on { background: var(--fg); border-color: var(--fg); }
+  @media (max-width: 60rem) { .tracks { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 30rem) { .tracks { grid-template-columns: 1fr; gap: 1rem; } .tracks li { grid-template-columns: 11rem 1fr; column-gap: 0.75rem; align-items: center; } }
+</style>
