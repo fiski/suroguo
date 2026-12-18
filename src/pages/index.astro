@@ -28,17 +28,16 @@ const missions = (await getCollection('missions')).sort((a, b) => a.data.order -
   </section>
 
   <section class="wrap targets">
-    <SectionHeader index="01" label="Targets" />
     {missions.map((m, i) => <MissionBlock mission={m} flip={i % 2 === 1} />)}
   </section>
 
   <section class="wrap survey-section" aria-labelledby="survey-h">
-    <SectionHeader index="02" label="Survey" />
+    <SectionHeader index="01" label="Survey" />
     <SurveyGrid />
   </section>
 
   <section class="closing" aria-labelledby="closing-h">
-    <div class="wrap"><SectionHeader index="03" label="Join" /></div>
+    <div class="wrap"><SectionHeader index="02" label="Join" /></div>
     <div class="orbit-band"><div class="wrap"><OrbitDiagram /></div></div>
     <div class="wrap">
       <HudReadout class="countdown-hud" items={[{ label: 'T-minus', value: tMinus, id: 'hud-countdown' }]} />

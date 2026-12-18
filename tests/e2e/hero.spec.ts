@@ -107,7 +107,7 @@ for (const [w, h] of [[1440, 900], [375, 800]] as const) {
     const bottom = await page.locator('.hero').evaluate((e) => e.getBoundingClientRect().bottom);
     expect(bottom).toBeGreaterThanOrEqual(h * 0.74);
     expect(bottom).toBeLessThanOrEqual(h * 0.86);
-    const targets = await page.locator('.targets .section-header').first().evaluate((e) => e.getBoundingClientRect().top);
+    const targets = await page.locator('.targets').evaluate((e) => e.getBoundingClientRect().top + parseFloat(getComputedStyle(e).paddingTop));
     expect(targets).toBeLessThan(h);
   });
 }
@@ -218,4 +218,10 @@ test('no header line cuts across the hero; other pages keep it', async ({ page }
   expect(await border()).toBe('0px');
   await page.goto('/missions');
   expect(await border()).toBe('1px');
+});
+
+test('no "Targets" section line; the remaining sections are numbered 01 and 02', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('.targets .section-header')).toHaveCount(0);
+  await expect(page.locator('.section-header')).toHaveText([/01\s*\/\s*Survey/i, /02\s*\/\s*Join/i]);
 });
