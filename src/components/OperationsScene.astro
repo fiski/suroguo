@@ -18,7 +18,7 @@
   .stage :global(.ops-canvas) { animation: fade-in 0.8s ease both; transition: opacity 0.9s cubic-bezier(0.16, 1, 0.3, 1); }
   .stage[data-moment] :global(.ops-canvas) { opacity: 0.35; }
   @keyframes fade-in { from { opacity: 0; } }
-  .labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+  .labels { position: absolute; inset: 0; z-index: 1; pointer-events: none; overflow: hidden; } /* above the canvas, which is appended later */
   .labels :global(.ops-label) {
     position: absolute; left: 0; top: 0; white-space: nowrap;
     font-size: 0.6875rem; letter-spacing: var(--track); text-transform: uppercase; color: var(--fg);

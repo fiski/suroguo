@@ -70,12 +70,16 @@ test('countdown shows days to departure', async ({ page }) => {
   await expect(page.locator('.closing #hud-countdown')).toHaveText(/T-\d+D \d{2}:\d{2}:\d{2}/);
 });
 
-test('three.js loads on the home page only', async ({ page }) => {
+test('three.js loads only on the home and operations pages', async ({ page }) => {
   const urls: string[] = [];
   page.on('request', (r) => urls.push(r.url()));
   await page.goto('/missions');
   await page.waitForLoadState('networkidle');
   expect(urls.filter((u) => /three|asteroid\.glb|draco/.test(u))).toEqual([]);
+  urls.length = 0;
+  await page.goto('/careers');
+  await page.waitForLoadState('networkidle');
+  expect(urls.filter((u) => /three|asteroid\.glb|bennu\.glb|draco/.test(u))).toEqual([]);
 });
 
 test('WebGL context loss restores the still image', async ({ page }) => {
