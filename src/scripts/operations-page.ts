@@ -5,6 +5,7 @@
  */
 import { activeStage } from '../lib/operations';
 import { startOperationsScene, type OpsHandle } from './operations-scene';
+import { typeIn } from './typewriter';
 
 const story = document.querySelector<HTMLElement>('.story');
 const scene = document.getElementById('ops-scene');
@@ -46,4 +47,26 @@ if (story && scene && labels) {
   addEventListener('resize', onScroll, { passive: true });
   addEventListener('hashchange', onScroll);
   addEventListener('pageshow', onScroll); // back/forward cache restores the scroll position without a scroll event
+}
+
+// Cinematic lines type in the first time their band arrives (not under reduced motion: they stay whole).
+if (!document.documentElement.classList.contains('reduced')) {
+  const bands = [...document.querySelectorAll<HTMLElement>('.moment')];
+  const typer = new IntersectionObserver((entries) => {
+    for (const e of entries) {
+      if (!e.isIntersecting) continue;
+      typer.unobserve(e.target);
+      const line = e.target.querySelector<HTMLElement>('.moment-line');
+      const text = line?.dataset.text;
+      if (line && text) typeIn(line, text);
+    }
+  }, { rootMargin: '0px 0px -25% 0px' });
+  for (const band of bands) {
+    const line = band.querySelector<HTMLElement>('.moment-line');
+    if (!line) continue;
+    line.dataset.text = line.textContent ?? '';
+    line.style.minHeight = `${line.offsetHeight}px`; // keep the band still while the letters arrive
+    line.textContent = '';
+    typer.observe(band);
+  }
 }

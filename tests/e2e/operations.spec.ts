@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { LINES } from '../../src/lib/operations';
 
 const LIVE = { timeout: 15000 };
 const BENNU = '**/models/bennu.glb';
@@ -155,4 +156,28 @@ test('WebGL context loss restores the still', async ({ page }) => {
   await expect(stage).toHaveAttribute('data-state', 'static');
   await expect(stage.locator('canvas')).toHaveCount(0);
   await expect(stage.locator('img.still')).toBeVisible();
+});
+
+const dotOpacities = (page: Page, sel: string) => page.locator(sel).evaluateAll((els) => els.map((e) => getComputedStyle(e).opacity));
+
+test('dots fill in when their stage arrives (motion on)', async ({ page }) => {
+  await page.goto('/operations');
+  await page.waitForTimeout(500);
+  const before = await dotOpacities(page, '#extraction .dot.on');
+  expect(before.at(-1)).not.toBe('1');
+  await page.locator('#extraction .dots').scrollIntoViewIfNeeded();
+  await page.waitForTimeout(1500);
+  expect((await dotOpacities(page, '#extraction .dot.on')).every((o) => o === '1')).toBe(true);
+});
+
+test('a cinematic line types in when it arrives, and reads in full to screen readers from the start', async ({ page }) => {
+  await page.goto('/operations');
+  const band = page.locator('[data-moment="1"]');
+  expect(await band.ariaSnapshot()).toContain(LINES[1]);
+  await band.evaluate((e) => e.scrollIntoView({ block: 'center' }));
+  await page.waitForTimeout(300);
+  const partial = await band.locator('.moment-line').textContent();
+  expect(partial!.length).toBeLessThan(LINES[1].length);
+  expect(await band.ariaSnapshot()).toContain(LINES[1]);
+  await expect(band.locator('.moment-line')).toHaveText(LINES[1], { timeout: 4000 });
 });

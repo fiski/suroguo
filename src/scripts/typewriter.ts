@@ -77,3 +77,22 @@ export function startTypewriter(el: HTMLElement, lines: readonly string[], timin
     },
   };
 }
+
+/**
+ * Types `text` into `el` once, letter by letter (`typeFrames('', text)`), with `data-typing` set meanwhile.
+ * Resolves when the whole text is shown.
+ */
+export function typeIn(el: HTMLElement, text: string, ms = 35): Promise<void> {
+  const frames = typeFrames('', text);
+  el.textContent = '';
+  el.dataset.typing = '';
+  return new Promise((resolve) => {
+    const step = () => {
+      const next = frames.shift();
+      if (next === undefined) { delete el.dataset.typing; resolve(); return; }
+      el.textContent = next;
+      window.setTimeout(step, ms);
+    };
+    step();
+  });
+}

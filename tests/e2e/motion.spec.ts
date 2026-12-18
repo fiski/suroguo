@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { LINES } from '../../src/lib/operations';
 
 const opacities = (page: import('@playwright/test').Page, sel: string) =>
   page.locator(sel).evaluateAll((els) => els.map((e) => getComputedStyle(e).opacity));
@@ -53,4 +54,21 @@ test('a runtime error in the motion script still reveals everything', async ({ p
   await page.goto('/');
   await page.waitForTimeout(3200);
   expect((await opacities(page, '[data-reveal]')).every((o) => o === '1')).toBe(true);
+});
+
+test('operations, reduced motion: dots drawn and cinematic lines complete at load', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/operations');
+  await page.waitForTimeout(500);
+  expect((await opacities(page, '.dot.on')).every((o) => o === '1')).toBe(true);
+  await expect(page.locator('.moment-line')).toHaveText([...LINES]);
+});
+
+test.describe('operations without javascript', () => {
+  test.use({ javaScriptEnabled: false });
+  test('dots drawn and cinematic lines complete at load', async ({ page }) => {
+    await page.goto('/operations');
+    expect((await opacities(page, '.dot.on')).every((o) => o === '1')).toBe(true);
+    await expect(page.locator('.moment-line')).toHaveText([...LINES]);
+  });
 });

@@ -3,8 +3,10 @@
 interface Props { text: string; index: number }
 const { text, index } = Astro.props;
 ---
-<section class="moment" data-moment={index} aria-label={text} style={`--row: ${index * 2 + 2}`}>
-  <p class="moment-line">{text}</p>
+<section class="moment" data-moment={index} style={`--row: ${index * 2 + 2}`}>
+  <p class="sr-only">{text}</p>
+  <!-- the visible copy types in (src/scripts/operations-page.ts); screen readers get the line above, whole -->
+  <p class="moment-line" aria-hidden="true">{text}</p>
 </section>
 
 <style>
@@ -17,5 +19,8 @@ const { text, index } = Astro.props;
     margin: 0; max-width: 18ch;
     font-family: var(--font-head); font-weight: 500; font-size: clamp(2.25rem, 7vw, 6rem); line-height: 1.02; letter-spacing: -0.01em;
     text-shadow: 0 0 2rem #000, 0 0 0.6rem #000;
+  }
+  .moment-line[data-typing]::after {
+    content: ''; display: inline-block; width: 1px; height: 0.9em; margin-left: 0.08em; vertical-align: -0.1em; background: currentColor;
   }
 </style>

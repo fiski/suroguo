@@ -6,6 +6,7 @@ import { animate, createTimeline, onScroll, splitText, stagger, svg } from 'anim
  *   data-type   – text that types in letter by letter
  *   data-count  – a number that ticks up to the value in its text
  *   data-reveal – a block that rises in when it scrolls into view
+ *   data-dots   – a dot count whose filled dots fill in one by one when it scrolls into view
  * Hidden start states live in global.css under html.js:not(.reduced):not(.motion-off),
  * so nothing is hidden without JavaScript or under reduced motion.
  */
@@ -55,6 +56,17 @@ try {
       }
     }, { rootMargin: '0px 0px -40px 0px' });
     document.querySelectorAll<HTMLElement>('[data-reveal]').forEach((el) => io.observe(el));
+
+    // Dot counts fill in once, first dot to last, within 900 ms.
+    const dotIo = new IntersectionObserver((entries) => {
+      for (const e of entries) {
+        if (!e.isIntersecting) continue;
+        dotIo.unobserve(e.target);
+        const on = e.target.querySelectorAll<HTMLElement>('.dot.on');
+        if (on.length) animate(on, { opacity: [0.18, 1], duration: 250, delay: stagger(Math.min(650 / on.length, 20)), ease: 'outQuad' });
+      }
+    }, { rootMargin: '0px 0px -10% 0px' });
+    document.querySelectorAll<HTMLElement>('[data-dots]').forEach((el) => dotIo.observe(el));
 
     // Hero asteroid turns and recedes as the hero scrolls away.
     const hero = document.querySelector<HTMLElement>('.hero');
