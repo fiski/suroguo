@@ -5,7 +5,6 @@ import MissionBlock from '../components/MissionBlock.astro';
 import SurveyGrid from '../components/SurveyGrid.astro';
 import HeroAsteroid from '../components/HeroAsteroid.astro';
 import HudReadout from '../components/HudReadout.astro';
-import SectionHeader from '../components/SectionHeader.astro';
 import OrbitDiagram from '../components/OrbitDiagram.astro';
 import OperationsTeaser from '../components/OperationsTeaser.astro';
 import { countdown } from '../lib/countdown';
@@ -33,17 +32,14 @@ const missions = (await getCollection('missions')).sort((a, b) => a.data.order -
   </section>
 
   <section class="wrap ops-teaser" aria-label="Operations">
-    <SectionHeader index="01" label="Operations" />
     <OperationsTeaser />
   </section>
 
   <section class="wrap survey-section" aria-labelledby="survey-h">
-    <SectionHeader index="02" label="Survey" />
     <SurveyGrid />
   </section>
 
   <section class="closing" aria-labelledby="closing-h">
-    <div class="wrap"><SectionHeader index="03" label="Join" /></div>
     <div class="orbit-band"><div class="wrap"><OrbitDiagram /></div></div>
     <div class="wrap">
       <HudReadout class="countdown-hud" items={[{ label: 'T-minus', value: tMinus, id: 'hud-countdown' }]} />

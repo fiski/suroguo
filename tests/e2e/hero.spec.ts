@@ -224,9 +224,8 @@ test('no header line cuts across the hero; other pages keep it', async ({ page }
   expect(await border()).toBe('1px');
 });
 
-test('no "Targets" section line; the remaining sections are numbered 01 to 03', async ({ page }) => {
+test('no numbered section rules on the home page; the operations teaser links through', async ({ page }) => {
   await page.goto('/');
-  await expect(page.locator('.targets .section-header')).toHaveCount(0);
-  await expect(page.locator('.section-header')).toHaveText([/01\s*\/\s*Operations/i, /02\s*\/\s*Survey/i, /03\s*\/\s*Join/i]);
+  await expect(page.locator('.section-header')).toHaveCount(0);
   await expect(page.locator('.ops-teaser a[href="/operations"]')).toBeVisible();
 });

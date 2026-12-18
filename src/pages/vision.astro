@@ -1,26 +1,31 @@
 ---
 import Base from '../layouts/Base.astro';
 import BracketFrame from '../components/BracketFrame.astro';
-import SectionHeader from '../components/SectionHeader.astro';
 import HairlineFigure from '../components/HairlineFigure.astro';
 ---
 <Base title="Mission & Vision" description="Why Suroguo exists.">
   <article class="wrap vision">
-    <SectionHeader index="00" label="Charter" />
-    <h1>Our Mission &amp; Vision</h1>
-    <BracketFrame class="hero-img">
+    <header class="v-hero">
+      <h1><span>Our Mission</span> <span>&amp; Vision</span></h1>
+      <div class="v-foot">
+        <p class="v-tag">[Charter]</p>
+        <p class="v-statement">Our mission is to make sure that we, the humans, continue to strive for <span class="nowrap">self-actualization.</span> We serve the needs of mankind, at any cost.</p>
+        <a class="v-down" href="#charter" aria-label="Read the charter">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v19M4 13l8 8 8-8" /></svg>
+        </a>
+      </div>
+    </header>
+    <BracketFrame class="hero-img" id="charter">
       <img src="/images/oumuamua.jpg" alt="An elongated dark asteroid tumbling through space, lit from one side" loading="lazy" />
     </BracketFrame>
     <div class="ruled manifesto">
-      <p>Our mission is to make sure that we, the humans, continue to strive for self-actualization.</p>
-      <p>We serve the needs of mankind, at any cost. We earn the trust of society and of our partners through our respect for humanity and through what we are able to achieve. We are recognised as best in class because of determination and innovation, qualities that help us build a better future and deliver growth, year on year.</p>
+      <p>We earn the trust of society and of our partners through our respect for humanity and through what we are able to achieve. We are recognised as best in class because of determination and innovation, qualities that help us build a better future and deliver growth, year on year.</p>
       <p>Earth has carried us for two hundred thousand years. Its water is running short, its metals are running thin, and the people who need them most are the ones who can least afford them. Above us, millions of worlds hold more than we could use in a thousand years.</p>
       <p>Someone has to go and get it. Someone has to go first.</p>
       <p>We believe the people who go will be remembered the way we remember the first sailors, the first flyers and the first to walk on the Moon. We believe the work is worth the risk. And we believe that what we bring home belongs, in the end, to everyone.</p>
     </div>
 
     <section class="values" aria-labelledby="values-h" data-reveal>
-      <SectionHeader index="01" label="Principles" />
       <h2 id="values-h">What we hold to</h2>
       <dl>
         <div><dt>Mankind first</dt><dd>Every decision is measured against one question: does it move humanity forward?</dd></div>
@@ -40,9 +45,29 @@ import HairlineFigure from '../components/HairlineFigure.astro';
 </Base>
 
 <style>
-  .vision { padding-top: 5rem; }
-  h1 { font-weight: 400; margin-bottom: 3rem; }
-  .hero-img { margin: 0 0 5rem; }
+  /* Hero fills the first screen minus the header; the image peeks in under the fold line. */
+  .v-hero {
+    min-height: clamp(30rem, calc(92svh - 6.5rem), 62rem);
+    display: flex; flex-direction: column; justify-content: center; gap: clamp(3rem, 9vh, 7rem);
+    padding-block: clamp(3rem, 10vh, 7rem) clamp(2.5rem, 6vh, 4rem);
+  }
+  h1 { font-size: clamp(3.5rem, 11vw, 11rem); line-height: 0.92; letter-spacing: -0.02em; margin: 0; }
+  h1 span { display: block; }
+  .v-foot { display: grid; grid-template-columns: minmax(7rem, 1fr) minmax(0, 3fr) auto; gap: 1.5rem 2rem; align-items: end; }
+  .v-tag { font-family: var(--font-mono); font-size: var(--step--1); letter-spacing: 0.06em; text-transform: uppercase; margin: 0; }
+  .v-statement {
+    font-family: var(--font-head); font-size: clamp(1.1rem, 1.7vw, 1.6rem); line-height: 1.12;
+    text-transform: uppercase; letter-spacing: 0.005em; max-width: 40ch; margin: 0;
+  }
+  .v-down { color: var(--fg); display: block; width: 2.25rem; height: 2.25rem; }
+  .v-down svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.5; }
+  .nowrap { white-space: nowrap; }
+  @media (max-width: 40rem) {
+    .v-hero { min-height: 0; gap: 2.5rem; padding-block: 3.5rem 3rem; }
+    .v-foot { grid-template-columns: 1fr auto; }
+    .v-statement { grid-column: 1 / -1; grid-row: 1; }
+  }
+  .vision :global(.hero-img) { margin: 0 0 5rem; }
   .hero-img img { width: 100%; aspect-ratio: 21 / 9; object-fit: cover; filter: grayscale(0.7) brightness(0.8); }
   .figures { display: grid; grid-template-columns: 1fr 1fr; align-items: center; justify-items: center; gap: 3rem; margin-top: 7rem; padding-top: 3rem; border-top: 1px solid var(--hair); }
   @media (max-width: 40rem) { .figures { grid-template-columns: 1fr; } }

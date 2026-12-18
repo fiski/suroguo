@@ -4,7 +4,6 @@ import Base from '../../layouts/Base.astro';
 import Timeline from '../../components/Timeline.astro';
 import BracketFrame from '../../components/BracketFrame.astro';
 import HudReadout from '../../components/HudReadout.astro';
-import SectionHeader from '../../components/SectionHeader.astro';
 
 export async function getStaticPaths() {
   const missions = await getCollection('missions');
@@ -35,8 +34,7 @@ const facts = [
     <div class="facts"><HudReadout items={facts} /></div>
 
     <section aria-labelledby="record">
-      <SectionHeader index="01" label="Mission record" />
-      <h2 id="record" class="sr-only">Mission record</h2>
+      <h2 id="record">Mission record</h2>
       <Timeline events={m.timeline} />
     </section>
 
@@ -51,6 +49,7 @@ const facts = [
   .facts { margin: 4rem 0; padding: 2rem 0; border-block: 1px solid var(--hair); }
   .facts :global(dd) { white-space: normal; }
   .eyebrow.label { font-family: var(--font-mono); font-size: var(--step--1); }
+  #record { margin-bottom: 2.5rem; }
   .cta { margin-top: 4rem; }
   @media (max-width: 48rem) { .head { grid-template-columns: 1fr; } }
 </style>

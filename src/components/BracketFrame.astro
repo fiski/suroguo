@@ -1,9 +1,9 @@
 ---
 /** Four 1px corner brackets around the slotted content (HUD targeting frame). */
-interface Props { as?: string; class?: string; inset?: string }
-const { as: Tag = 'div', class: cls, inset = '0.75rem' } = Astro.props;
+interface Props { as?: string; class?: string; inset?: string; id?: string }
+const { as: Tag = 'div', class: cls, inset = '0.75rem', id } = Astro.props;
 ---
-<Tag class:list={['bracket', cls]} style={`--inset:${inset}`}>
+<Tag id={id} class:list={['bracket', cls]} style={`--inset:${inset}`}>
   <span class="c tl" aria-hidden="true"></span><span class="c tr" aria-hidden="true"></span>
   <span class="c bl" aria-hidden="true"></span><span class="c br" aria-hidden="true"></span>
   <slot />

@@ -2,13 +2,11 @@
 import Base from '../layouts/Base.astro';
 
 import { ROLES } from '../lib/roles';
-import SectionHeader from '../components/SectionHeader.astro';
 import HairlineFigure from '../components/HairlineFigure.astro';
 ---
 <Base title="Careers" description="Open roles on Voyage 2030.">
   <section class="wrap intro">
     <div>
-    <SectionHeader index="00" label="Crew selection" />
     <h1>Careers</h1>
     <div class="ruled">
       <p>We are not looking for the most experienced people. We are looking for the people who believe.</p>
@@ -19,8 +17,7 @@ import HairlineFigure from '../components/HairlineFigure.astro';
   </section>
 
   <section class="wrap" aria-labelledby="roles-h">
-    <SectionHeader index="01" label="Open roles" />
-    <h2 id="roles-h" class="sr-only">Open roles</h2>
+    <h2 id="roles-h">Open roles</h2>
     <ul class="roles">
       {ROLES.map((r) => (
         <li data-role={r.id}>
@@ -36,7 +33,6 @@ import HairlineFigure from '../components/HairlineFigure.astro';
   </section>
 
   <section class="wrap who" aria-labelledby="who-h" data-reveal>
-    <SectionHeader index="02" label="Profile" />
     <h2 id="who-h">Who we're looking for</h2>
     <ul>
       <li>You describe your motivation in terms of purpose, not pay.</li>
