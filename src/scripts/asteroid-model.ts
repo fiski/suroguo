@@ -4,6 +4,8 @@ import type { Group } from 'three';
 export const SURVEY_MODEL = '/models/asteroid.glb';
 /** The home-hero asteroid (pack model A2, see docs/superpowers/plans/2026-12-18-asteroid-hero.md). */
 export const HERO_MODEL = '/models/hero-asteroid.glb';
+/** Bennu for /operations (NASA SVS 5069 OSIRIS-REx shape model; ~/Developer/Blender/scripts/bennu/). Spin axis = Y. */
+export const BENNU_MODEL = '/models/bennu.glb';
 const DRACO_PATH = '/draco/';
 
 const pending = new Map<string, Promise<Group>>();
