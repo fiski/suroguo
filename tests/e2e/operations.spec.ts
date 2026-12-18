@@ -181,3 +181,54 @@ test('a cinematic line types in when it arrives, and reads in full to screen rea
   expect(await band.ariaSnapshot()).toContain(LINES[1]);
   await expect(band.locator('.moment-line')).toHaveText(LINES[1], { timeout: 4000 });
 });
+
+// ---- final review fixes
+const effects = (page: Page) => page.evaluate(() => (window as unknown as { suroguoOps: { effects: number[] } }).suroguoOps.effects);
+
+test('scrolling on while the model loads: the first live frame already shows the reached stage', async ({ page }) => {
+  await page.route(BENNU, async (r) => { await new Promise((f) => setTimeout(f, 3000)); await r.continue(); });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/operations');
+  await page.waitForTimeout(400); // the scene has started loading at the Survey stage
+  await center(page, '#processing');
+  await expect(page.locator('#ops-scene')).toHaveAttribute('data-state', 'live', LIVE);
+  const fx = await effects(page);
+  expect(fx[0]).toBeLessThan(0.1); // survey grid not shown
+  expect(fx[3]).toBeGreaterThan(0.9); // fuel line already there
+});
+
+test('the moment dim eases rather than snapping', async ({ page }) => {
+  await page.goto('/operations');
+  await page.locator('#survey').scrollIntoViewIfNeeded();
+  await expect(page.locator('#ops-scene')).toHaveAttribute('data-state', 'live', LIVE);
+  await page.waitForTimeout(1200); // the canvas fade-in has finished
+  const samples = await page.evaluate(async () => {
+    const c = document.querySelector('#ops-scene canvas')!;
+    document.getElementById('ops-scene')!.dataset.moment = '';
+    const out: number[] = [];
+    for (let i = 0; i < 12; i++) { await new Promise((r) => setTimeout(r, 30)); out.push(Number(getComputedStyle(c).opacity)); }
+    return out;
+  });
+  expect(samples.some((o) => o > 0.4 && o < 0.95)).toBe(true);
+});
+
+test('labels dim with the scene during a moment', async ({ page }) => {
+  await page.goto('/operations');
+  await center(page, '#landing');
+  await expect(page.locator('#ops-scene')).toHaveAttribute('data-state', 'live', LIVE);
+  await center(page, '[data-moment="1"]');
+  await expect.poll(async () => (await ops(page))?.moment).toBe(true);
+  await expect.poll(() => page.locator('#ops-scene .labels').evaluate((e) => Number(getComputedStyle(e).opacity))).toBeLessThan(0.5);
+});
+
+test('reduced motion always draws the survey frame (matching the still), whatever stage the visitor lands on', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 375, height: 800 });
+  await page.goto('/operations#depot');
+  await expect(page.locator('#ops-scene')).toHaveAttribute('data-state', 'paused', LIVE);
+  const fx = await effects(page);
+  expect(fx[0]).toBe(1);
+  expect(fx[4]).toBe(0);
+  expect((await ops(page))!.stage).toBe(0);
+  expect(await page.locator('#ops-scene .ops-label').evaluate((e) => getComputedStyle(e).opacity)).toBe('0');
+});

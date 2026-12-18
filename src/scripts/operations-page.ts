@@ -34,7 +34,7 @@ if (story && scene && labels) {
   const io = new IntersectionObserver(([e]) => {
     if (!e.isIntersecting) return;
     io.disconnect();
-    startOperationsScene(scene, labels, read().stage).then((h) => {
+    startOperationsScene(scene, labels, () => read().stage).then((h) => { // read once the model is in
       if (!h) return;
       handle = h;
       (window as unknown as { suroguoOps?: OpsHandle }).suroguoOps = h;

@@ -16,6 +16,8 @@ export interface OpsHandle {
   readonly frame: number;
   readonly stage: number;
   readonly moment: boolean;
+  /** Current strength 0..1 of each stage's effects (grid, station, extraction, fuel line, route), for tests. */
+  readonly effects: readonly number[];
 }
 
 const STAGES = 5;
@@ -27,7 +29,12 @@ const LABELS = ['', 'Station · ridge', 'Extraction · 412 t/day', 'H₂O → H�
 /** Exponential approach: frame-rate independent, starts fast and settles (an expo-out feel). */
 const approach = (v: number, target: number, rate: number, dt: number) => v + (target - v) * (1 - Math.exp(-rate * dt));
 
-export async function startOperationsScene(stage: HTMLElement, labels: HTMLElement, initialStage: number): Promise<OpsHandle | null> {
+/**
+ * `initialStage` may be a getter: it is read once the model has loaded, so a visitor who scrolled on meanwhile
+ * gets a first frame already at the stage they reached. Under reduced motion the scene always shows stage 0
+ * (the survey frame, matching the still), since it never follows scroll.
+ */
+export async function startOperationsScene(stage: HTMLElement, labels: HTMLElement, initialStage: number | (() => number)): Promise<OpsHandle | null> {
   const setState = (s: State) => (stage.dataset.state = s);
   const showStill = () => { delete stage.dataset.moment; setState('static'); };
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -229,7 +236,7 @@ export async function startOperationsScene(stage: HTMLElement, labels: HTMLEleme
     };
 
     // ---- state
-    let target = clampStage(initialStage);
+    let target = reduced ? 0 : clampStage(typeof initialStage === 'function' ? initialStage() : initialStage);
     let moment = false;
     let t = 0, frame = 0;
     const fx = Array.from({ length: STAGES }, () => 0);
@@ -348,6 +355,7 @@ export async function startOperationsScene(stage: HTMLElement, labels: HTMLEleme
       get frame() { return frame; },
       get stage() { return target; },
       get moment() { return moment; },
+      get effects() { return [...fx]; },
     });
 
     if (reduced) {

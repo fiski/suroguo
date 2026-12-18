@@ -15,10 +15,11 @@
   .still, .stage :global(.ops-canvas) { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
   .still { object-fit: contain; transition: opacity 0.8s ease; }
   .stage:not([data-state='static']) .still { opacity: 0; }
-  .stage :global(.ops-canvas) { animation: fade-in 0.8s ease both; transition: opacity 0.9s cubic-bezier(0.16, 1, 0.3, 1); }
-  .stage[data-moment] :global(.ops-canvas) { opacity: 0.35; }
+  /* fill mode backwards, not both: a finished animation holding opacity would stop the moment dim from easing */
+  .stage :global(.ops-canvas) { animation: fade-in 0.8s ease backwards; transition: opacity 0.9s cubic-bezier(0.16, 1, 0.3, 1); }
+  .stage[data-moment] :global(.ops-canvas), .stage[data-moment] .labels { opacity: 0.35; }
   @keyframes fade-in { from { opacity: 0; } }
-  .labels { position: absolute; inset: 0; z-index: 1; pointer-events: none; overflow: hidden; } /* above the canvas, which is appended later */
+  .labels { position: absolute; inset: 0; z-index: 1; pointer-events: none; overflow: hidden; transition: opacity 0.9s cubic-bezier(0.16, 1, 0.3, 1); } /* above the canvas, which is appended later */
   .labels :global(.ops-label) {
     position: absolute; left: 0; top: 0; white-space: nowrap;
     font-size: 0.6875rem; letter-spacing: var(--track); text-transform: uppercase; color: var(--fg);
@@ -26,7 +27,7 @@
     transition: opacity 0.9s cubic-bezier(0.16, 1, 0.3, 1);
   }
   @media (prefers-reduced-motion: reduce) {
-    .still, .stage :global(.ops-canvas), .labels :global(.ops-label) { transition: none; }
+    .still, .stage :global(.ops-canvas), .labels, .labels :global(.ops-label) { transition: none; }
     .stage :global(.ops-canvas) { animation: none; }
   }
 </style>
