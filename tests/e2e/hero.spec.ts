@@ -211,3 +211,11 @@ for (const [w, h, mode] of [[1440, 900, 'wide'], [1024, 768, 'wide'], [820, 1180
     else expect(box).toBe(hero);
   });
 }
+
+test('no header line cuts across the hero; other pages keep it', async ({ page }) => {
+  const border = () => page.locator('.site-header').evaluate((e) => getComputedStyle(e).borderBottomWidth);
+  await page.goto('/');
+  expect(await border()).toBe('0px');
+  await page.goto('/missions');
+  expect(await border()).toBe('1px');
+});
