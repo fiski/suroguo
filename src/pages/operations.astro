@@ -1,0 +1,82 @@
+---
+/**
+ * /operations — "Opening Bennu": five stage documents scroll past a pinned live Bennu (OperationsScene), with a
+ * cinematic line between stages. Every word, number and link is plain HTML; the scene only illustrates.
+ * Content lives in src/lib/operations.ts. Rule: no stay length and no promise of return on this page.
+ */
+import Base from '../layouts/Base.astro';
+import StageDoc from '../components/StageDoc.astro';
+import CinematicLine from '../components/CinematicLine.astro';
+import OperationsScene from '../components/OperationsScene.astro';
+import Seal from '../components/Seal.astro';
+import { STAGES, LINES, FACTS } from '../lib/operations';
+---
+<Base title="Opening Bennu" description="How Suroguo opens a mine on 101955 Bennu, stage by stage, and who does the work.">
+  <section class="wrap intro">
+    <p class="label eyebrow">Operations · Voyage 2030 target</p>
+    <h1>Opening Bennu</h1>
+    <p class="lede">From the first survey to the first fuel shipped: how a crew of forty-eight opens a mine on another world.</p>
+    <dl class="facts">
+      {FACTS.map((f) => <div><dt class="label">{f.label}</dt><dd>{f.value}</dd></div>)}
+    </dl>
+  </section>
+
+  <section class="story wrap" aria-label="The five stages">
+    <div class="scene-slot"><OperationsScene /></div>
+    {STAGES.map((s, i) => (
+      <>
+        <StageDoc stage={s} index={i} />
+        {i < LINES.length && <CinematicLine text={LINES[i]} index={i} />}
+      </>
+    ))}
+  </section>
+
+  <section class="wrap close" aria-labelledby="close-h">
+    <div class="close-text">
+      <h2 id="close-h">Your place is on the station.</h2>
+      <p>Every stage needs people who can do the work. Choose yours.</p>
+      <a class="button" href="/apply">Join the journey</a>
+    </div>
+    <Seal text="SUROGUO MINING CORPORATION · FOR MANKIND · " />
+  </section>
+</Base>
+
+<style>
+  .intro { padding-block: clamp(3rem, 8vw, 6rem) clamp(2rem, 5vw, 4rem); }
+  .eyebrow { margin-bottom: 1.25rem; }
+  .intro h1 { margin-bottom: 1rem; }
+  .lede { font-family: var(--font-head); font-size: var(--step-2); line-height: 1.3; max-width: 34rem; color: var(--muted); }
+  .facts {
+    display: grid; grid-template-columns: repeat(4, minmax(0, max-content)); gap: 1rem clamp(1.5rem, 5vw, 4.5rem);
+    margin: 2.5rem 0 0; padding-top: 1.25rem; border-top: 1px solid var(--hair);
+  }
+  .facts dt { margin-bottom: 0.3rem; }
+  .facts dd { margin: 0; font-family: var(--font-head); font-size: var(--step-2); font-variant-numeric: tabular-nums; }
+
+  /* wide: documents left (~45%), the scene pinned right (~55%); moments span both columns, over the scene */
+  .story {
+    display: grid; grid-template-columns: minmax(0, 45fr) minmax(0, 55fr);
+    grid-template-rows: repeat(9, auto); column-gap: clamp(1rem, 3vw, 3rem);
+  }
+  .scene-slot { grid-column: 2; grid-row: 1 / -1; align-self: start; position: sticky; top: 0; height: 100svh; z-index: 1; }
+  .story :global(.stage-doc) { grid-column: 1; grid-row: var(--row); }
+  .story :global(.moment) { grid-column: 1 / -1; grid-row: var(--row); }
+
+  /* tall (same condition as TALL_LAYOUT in src/scripts/hero-asteroid.ts): scene sticky on top, documents beneath */
+  @media (max-width: 48rem), (orientation: portrait) {
+    .story { display: block; }
+    .scene-slot {
+      height: 45svh; margin-inline: calc(-1 * var(--gutter));
+      background: var(--bg); border-bottom: 1px solid var(--hair);
+    }
+    .story :global(.stage-doc) { max-width: none; scroll-margin-top: 45svh; } /* anchor jumps land below the scene */
+  }
+  @media (max-width: 40rem) { .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+  .close {
+    display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 2rem 3rem;
+    padding-block: clamp(4rem, 10vw, 8rem) clamp(4rem, 8vw, 6rem); border-top: 1px solid var(--hair);
+  }
+  .close h2 { margin-bottom: 0.75rem; }
+  .close p { color: var(--muted); margin-bottom: 1.75rem; }
+</style>

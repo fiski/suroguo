@@ -4,7 +4,7 @@ import { FRONT_ROUTES } from './routes';
 test('home has header nav', async ({ page }) => {
   await page.goto('/');
   const nav = page.getByRole('navigation', { name: 'Main' });
-  for (const name of ['About', 'Missions', 'Careers', 'Sign up']) {
+  for (const name of ['About', 'Missions', 'Operations', 'Careers', 'Sign up']) {
     await expect(nav.getByRole('link', { name, exact: true })).toBeVisible();
   }
 });
@@ -58,7 +58,7 @@ test('header: crew id under the button on desktop, not on phones', async ({ page
   await expect(page.locator('.site-header .badge')).toBeVisible();
   await page.setViewportSize({ width: 375, height: 800 });
   await expect(page.locator('.site-header .badge')).toBeHidden();
-  for (const name of ['About', 'Missions', 'Careers', 'Sign up']) {
+  for (const name of ['About', 'Missions', 'Operations', 'Careers', 'Sign up']) {
     await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name, exact: true })).toBeVisible();
   }
 });

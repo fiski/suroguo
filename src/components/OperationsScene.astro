@@ -1,0 +1,32 @@
+---
+/**
+ * The pinned Bennu scene of /operations. Shows the still until the live canvas is up (src/scripts/operations-scene.ts),
+ * and keeps it on failure, without JS and under reduced motion. Labels are decorative overlays; the documents carry the facts.
+ */
+---
+<div id="ops-scene" class="stage" data-state="static" role="img"
+  aria-label="101955 Bennu, a dark, boulder-covered asteroid shaped like a spinning top, turning slowly in sunlight">
+  <img class="still" src="/images/bennu-still.webp" alt="" aria-hidden="true" decoding="async" />
+  <div class="labels" aria-hidden="true"></div>
+</div>
+
+<style>
+  .stage { position: relative; width: 100%; height: 100%; }
+  .still, .stage :global(.ops-canvas) { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .still { object-fit: contain; transition: opacity 0.8s ease; }
+  .stage:not([data-state='static']) .still { opacity: 0; }
+  .stage :global(.ops-canvas) { animation: fade-in 0.8s ease both; transition: opacity 0.9s cubic-bezier(0.16, 1, 0.3, 1); }
+  .stage[data-moment] :global(.ops-canvas) { opacity: 0.35; }
+  @keyframes fade-in { from { opacity: 0; } }
+  .labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+  .labels :global(.ops-label) {
+    position: absolute; left: 0; top: 0; white-space: nowrap;
+    font-size: 0.6875rem; letter-spacing: var(--track); text-transform: uppercase; color: var(--fg);
+    padding: 0.1rem 0.35rem; background: rgba(0, 0, 0, 0.6); border-left: 1px solid var(--fg);
+    transition: opacity 0.9s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .still, .stage :global(.ops-canvas), .labels :global(.ops-label) { transition: none; }
+    .stage :global(.ops-canvas) { animation: none; }
+  }
+</style>

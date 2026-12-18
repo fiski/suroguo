@@ -1,0 +1,21 @@
+---
+/** A full-width band between two stage documents: one large sentence that passes over the pinned scene. */
+interface Props { text: string; index: number }
+const { text, index } = Astro.props;
+---
+<section class="moment" data-moment={index} aria-label={text} style={`--row: ${index * 2 + 2}`}>
+  <p class="moment-line">{text}</p>
+</section>
+
+<style>
+  .moment {
+    position: relative; z-index: 2;
+    min-height: 70svh; display: flex; align-items: center;
+    pointer-events: none;
+  }
+  .moment-line {
+    margin: 0; max-width: 18ch;
+    font-family: var(--font-head); font-weight: 500; font-size: clamp(2.25rem, 7vw, 6rem); line-height: 1.02; letter-spacing: -0.01em;
+    text-shadow: 0 0 2rem #000, 0 0 0.6rem #000;
+  }
+</style>

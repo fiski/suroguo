@@ -9,6 +9,7 @@ const { overlay = false } = Astro.props;
 const links = [
   { href: '/vision', label: 'About' },
   { href: '/missions', label: 'Missions' },
+  { href: '/operations', label: 'Operations' },
   { href: '/careers', label: 'Careers' },
 ];
 const path = Astro.url.pathname;
@@ -57,7 +58,7 @@ const path = Astro.url.pathname;
     font-family: var(--font-mono); font-size: 0.6875rem; letter-spacing: var(--track); text-transform: uppercase; color: var(--muted);
   }
 
-  /* phones: wordmark and button on top, the three links spread across underneath */
+  /* phones: wordmark and button on top, the four links spread across underneath */
   @media (max-width: 48rem) {
     .site-header { grid-template-columns: 1fr; row-gap: 0.9rem; padding-block: 1rem 0.8rem; }
     .name { font-size: 1.05rem; }

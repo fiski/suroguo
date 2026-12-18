@@ -1,0 +1,39 @@
+---
+/** One stage of /operations as a Department-of-Time sheet: number over a rule, title, sentence, dot count, spec, roles. */
+import DotGrid from './DotGrid.astro';
+import { ROLES } from '../lib/roles';
+import type { Stage } from '../lib/operations';
+interface Props { stage: Stage; index: number }
+const { stage, index } = Astro.props;
+const roles = stage.roles.map((id) => ROLES.find((r) => r.id === id)!).filter(Boolean);
+---
+<article class="stage-doc" id={stage.id} data-stage={index} aria-labelledby={`${stage.id}-h`} style={`--row: ${index * 2 + 1}`}>
+  <p class="label num"><span class="idx">{stage.n}</span> / {stage.title}</p>
+  <h2 id={`${stage.id}-h`}>{stage.title}</h2>
+  <p class="sentence">{stage.sentence}</p>
+  <DotGrid {...stage.dots} />
+  <dl class="spec">
+    {stage.spec.map((s) => <div><dt class="label">{s.label}</dt><dd>{s.value}</dd></div>)}
+  </dl>
+  <div class="who">
+    <p class="label">Who does this</p>
+    <ul>
+      {roles.map((r) => <li><a href={`/apply?role=${r.id}`}>Sign up as {r.title}<span aria-hidden="true">&nbsp;→</span></a></li>)}
+    </ul>
+  </div>
+</article>
+
+<style>
+  .stage-doc { padding-block: clamp(3rem, 12svh, 7rem); max-width: 34rem; }
+  .num { margin: 0 0 1.25rem; padding-bottom: 0.7rem; border-bottom: 1px solid var(--hair); }
+  .idx { color: var(--fg); }
+  h2 { margin-bottom: 1rem; }
+  .sentence { font-family: var(--font-head); font-size: var(--step-1); line-height: 1.4; margin-bottom: 2rem; }
+  .spec { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin: 2rem 0; padding-top: 1rem; border-top: 1px solid var(--hair); }
+  .spec dt { margin-bottom: 0.25rem; }
+  .spec dd { margin: 0; font-variant-numeric: tabular-nums; }
+  .who .label { margin-bottom: 0.6rem; }
+  .who ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4rem; }
+  .who a { color: var(--fg); text-decoration: none; border-bottom: 1px solid var(--hair); }
+  .who a:hover { color: var(--accent); border-color: var(--accent); }
+</style>
