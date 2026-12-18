@@ -40,3 +40,4 @@
 
 - Department of Time-style dot-matrix info documents: warm grey or black backgrounds, Helvetica-style titles with a thin rule, dot grids where filled and dim dots count something (ore extracted, delta-v spent, progress through stages).
 - Add Anduril-style cinematic moments. It should fit the existing archive-record technical-document look.
+- [x] Done as `/operations` ("Opening Bennu"): spec `docs/superpowers/specs/2026-12-18-operations-page-design.md`, plan `docs/superpowers/plans/2026-12-18-operations-page.md`. NASA Bennu model, five stage documents with dot counts and role links, pinned live scene, cinematic lines, home teaser and nav link.

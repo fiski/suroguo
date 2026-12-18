@@ -76,6 +76,32 @@ cd ~/Developer/Blender/scripts && python3 asteroid_09/11b_ascii_map.py ../export
 
 The character ramp lives in `src/lib/ascii.ts` and must match `RAMP` in `11b_ascii_map.py`. The 1K normal map the export uses (`export/textures/A09_normal_web.png`) is a resized copy of `A09_normal.png`.
 
+## The operations page (`/operations`, "Opening Bennu")
+
+The recruiting pitch in its most concrete form: five stage documents (Survey, Landing, Extraction, Processing, Depot) scroll past a pinned live 3D Bennu, with a cinematic line between stages, and every stage names the crew roles that do the work (links to `/apply?role=<id>`). It's linked from the header nav ("Operations") and from the `01 / Operations` teaser on the home page (`src/components/OperationsTeaser.astro`).
+
+- **Content** is typed data in `src/lib/operations.ts`: `STAGES` (sentence, dot count, spec rows, role ids), `LINES` (the four cinematic lines), `FACTS` (the intro row). Roles must be ones placed at the Bennu station or with Voyage 2030 in `src/lib/roles.ts`.
+- **No promise of return.** The front never says how long crews stay or that they come home (the archive treats "return guarantees" questions as a red flag). No stay lengths, "come home", "return to Earth" or similar anywhere on the page; unit and e2e tests check the banned phrases.
+- **Readable without 3D.** Stage documents (`StageDoc.astro`), dot counts (`DotGrid.astro`) and lines (`CinematicLine.astro`) are plain HTML. Without JS, before 3D and under reduced motion, the still (`public/images/bennu-still.webp`) sits in the slot, dots are drawn filled and lines are whole.
+- **Stage ↔ scene.** `src/scripts/operations-page.ts` starts the scene when the story is within 600px, and on scroll/resize (rAF-throttled) works out the active stage with `activeStage()` (the last document whose top has crossed the viewport middle) and whether a cinematic band covers the middle (the "moment": the canvas dims to 35%, the camera pushes in, the key light sweeps). `src/scripts/operations-scene.ts` draws stage 0 a 1px survey grid on the lit hemisphere, 1 a station marker on the equatorial ridge, 2 a work light and faint dust plume, 3 a fuel line streaming off the station, 4 the camera backed off with a dashed route arc; effects ease in and out (≤ 0.9 s). The scene starts at whatever stage the visitor has reached, pauses off-screen, falls back to the still on failure or context loss, and under reduced motion draws one frame and ignores scroll. Tests reach it through `window.suroguoOps` (`stage`, `moment`, `frame`).
+- **Motion.** `[data-dots]` filled dots start dim and fill in once (anime.js stagger, `src/scripts/motion.ts`); cinematic lines type in once with `typeIn()` (`src/scripts/typewriter.ts`), while a visually hidden copy gives screen readers the whole line.
+- **Still.** `node scripts/render-hero-still.mjs` (against a running preview) also writes `bennu-still.webp`: the scene's reduced-motion frame at stage 0, labels hidden, cropped square.
+
+**The model.** `public/models/bennu.glb` (474 KB) is NASA's OSIRIS-REx global shape model of 101955 Bennu (NASA SVS 5069, `bennu_OLA_v21_PTM_very-high.glb`, 17.9M triangles, public domain under NASA media guidelines; credited on `/credits`; raw file in the gitignored `assets-src/bennu/`, source URL in `assets-src/SOURCES.txt`). It's aligned on its principal axes with the shortest (the spin axis) as glTF Y, scaled to 2 units across, decimated to 24k triangles, UV-unwrapped on a smoothed copy (Smart UV directly on the bouldery low mesh shatters into thousands of islands), and normal + ambient-occlusion maps are baked from the full model. The material is a uniform coal-dark base colour (albedo 0.045) with the normal map and the AO as `occlusionTexture`. Scripts in `~/Developer/Blender/scripts/bennu/`:
+
+```bash
+cd ~/Developer/Blender/scripts/bennu
+R=<blender-agent-skills>/skills/blender-core/scripts/run_in_blender.py
+python3 $R 01_prepare.py                                              # → out/bennu/matched.blend (high + low), ~4 min
+python3 $R --blend ../../out/bennu/matched.blend 01b_unwrap.py        # UVs on bennu_low
+cd ../../out/bennu && python3 $R --blend matched.blend --tool bake_maps -- --low bennu_low --high bennu_high --maps normal ao --res 2048 --samples 32 --margin-px 16 --out //maps
+cd ../../scripts/bennu && python3 $R --blend ../../out/bennu/matched.blend 02_export.py
+python3 -I ../asteroid_library/02_glb_textures.py 1024 ../../out/bennu/bennu.glb
+cp ../../out/bennu/bennu.glb ~/Developer/Suroguo/public/models/bennu.glb
+```
+
+three.js loads only on `/` and `/operations` (an e2e test checks other pages).
+
 ## Motion
 
 `src/scripts/motion.ts` (anime.js) reads data attributes: `data-reveal` (block rises in when scrolled to), `data-type` (text types in), `data-draw` (SVG line draws in), `data-count` (number ticks up). Nothing is hidden without JavaScript or under reduced motion.

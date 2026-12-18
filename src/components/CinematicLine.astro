@@ -5,7 +5,7 @@ const { text, index } = Astro.props;
 ---
 <section class="moment" data-moment={index} style={`--row: ${index * 2 + 2}`}>
   <p class="sr-only">{text}</p>
-  <!-- the visible copy types in (src/scripts/operations-page.ts); screen readers get the line above, whole -->
+  {/* the visible copy types in (src/scripts/operations-page.ts); screen readers get the line above, whole */}
   <p class="moment-line" aria-hidden="true">{text}</p>
 </section>
 
