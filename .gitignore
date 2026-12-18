@@ -5,3 +5,7 @@ test-results/
 playwright-report/
 .superpowers/
 .vercel/
+
+# Raw source assets (models, textures, references) — not shipped
+assets-src/
+*:Zone.Identifier

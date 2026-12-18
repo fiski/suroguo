@@ -23,22 +23,45 @@ npm run test:e2e   # browser tests against the built site on port 4322 (run `npm
 
 The first time you run browser tests: `npx playwright install chromium`. On Linux, if it complains about missing libraries, also run `sudo npx playwright install-deps chromium`.
 
-## The ASCII asteroid (home hero)
+## The home hero asteroid
 
-The hero renders `public/models/asteroid.glb` live with three.js and draws it as text. Until it loads — and with JavaScript off, without WebGL, or if the model fails — the page shows the still frame in `src/assets/asteroid-ascii.txt`. Under reduced motion it renders one still frame and stops.
+The hero renders `public/models/hero-asteroid.glb` live in 3D with three.js (`src/scripts/hero-asteroid.ts`) on a transparent canvas over the starfield (`src/components/Starfield.astro`, generated at build time, on every public page). Until the model loads — and with JavaScript off, without WebGL, or if the model fails — the page shows the still `public/images/asteroid-hero.webp`. Under reduced motion it renders one frame and stops.
 
-Both files come from the Blender project in `~/Developer/Blender` (`asteroid_09.blend`, scene `Asteroid_09`). To regenerate them, Blender doesn't need to be open:
+The still is the scene's own first frame. After changing the model, lighting or framing, regenerate it against a running preview (`npm run build && npm run preview -- --port 4322`):
+
+```bash
+node scripts/render-hero-still.mjs   # → public/images/asteroid-hero.webp
+```
+
+`hero-asteroid.glb` is model A2 from the TurboSquid asteroid pack (raw files in the gitignored `assets-src/`, download origins in `assets-src/SOURCES.txt`; check the licence before launch). It was converted with the scripts in `~/Developer/Blender/scripts/asteroid_library/`: `01_convert.py` runs in Blender and exports Draco GLBs for every pack model, then `02_glb_textures.py` shrinks the embedded textures to 1024² WebP. The exporter ignores downsized images, which is why that second step exists. The other candidates and a contact sheet are in `~/Developer/Blender/out/asteroid_library/`.
+
+```bash
+cd ~/Developer/Blender/scripts/asteroid_library
+python3 <blender-agent-skills>/skills/blender-core/scripts/run_in_blender.py 01_convert.py
+python3 -I 02_glb_textures.py 1024 ../../out/asteroid_library/a?.glb ../../out/asteroid_library/r?.glb
+cp ../../out/asteroid_library/a2.glb ~/Developer/Suroguo/public/models/hero-asteroid.glb
+```
+
+The survey grid still uses `public/models/asteroid.glb`, which comes from the Blender project in `~/Developer/Blender` (`asteroid_09.blend`, scene `Asteroid_09`):
 
 ```bash
 B="/mnt/c/Program Files/Blender Foundation/Blender 5.2/blender.exe"
 W='\\wsl.localhost\Ubuntu\home\maximilian\Developer\Blender'
 cd /mnt/c
 "$B" -b "$W\\asteroid_09.blend" -S Asteroid_09 --python "$W\\scripts\\asteroid_09\\10_web_export.py"     # → public/models/asteroid.glb
+```
+
+### ASCII asteroid (parked)
+
+The ASCII version (`src/components/AsciiAsteroid.astro`, `src/scripts/ascii-asteroid.ts`, `src/lib/ascii.ts`, still frame `src/assets/asteroid-ascii.txt`) is no longer on the home page. It's kept for mission-detail views. To regenerate its still frame:
+
+```bash
+cd /mnt/c
 "$B" -b "$W\\asteroid_09.blend" -S Asteroid_09 --python "$W\\scripts\\asteroid_09\\11_ascii_fallback.py"  # → export/ascii_frame.png
 cd ~/Developer/Blender/scripts && python3 asteroid_09/11b_ascii_map.py ../export/ascii_frame.png                  # → src/assets/asteroid-ascii.txt
 ```
 
-The 1K normal map the export uses (`export/textures/A09_normal_web.png`) is a resized copy of `A09_normal.png`. The character ramp lives in `src/lib/ascii.ts` and must match `RAMP` in `11b_ascii_map.py`.
+The character ramp lives in `src/lib/ascii.ts` and must match `RAMP` in `11b_ascii_map.py`. The 1K normal map the export uses (`export/textures/A09_normal_web.png`) is a resized copy of `A09_normal.png`.
 
 ## Motion
 

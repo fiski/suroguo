@@ -2,11 +2,11 @@
 import { getCollection } from 'astro:content';
 import Base from '../layouts/Base.astro';
 import MissionBlock from '../components/MissionBlock.astro';
-import ScanFrame from '../components/ScanFrame.astro';
-import AsciiAsteroid from '../components/AsciiAsteroid.astro';
+import SurveyGrid from '../components/SurveyGrid.astro';
+import HeroAsteroid from '../components/HeroAsteroid.astro';
 import HudReadout from '../components/HudReadout.astro';
 import SectionHeader from '../components/SectionHeader.astro';
-import Seal from '../components/Seal.astro';
+import OrbitDiagram from '../components/OrbitDiagram.astro';
 import { countdown } from '../lib/countdown';
 
 const c = countdown(new Date());
@@ -16,7 +16,8 @@ const tMinus = c.departed ? 'DEPARTED' : `T-${c.days}D ${pad(c.hours)}:${pad(c.m
 const missions = (await getCollection('missions')).sort((a, b) => a.data.order - b.data.order);
 ---
 <Base title="Suroguo">
-  <section class="hero hairline-grid">
+  <section class="hero">
+    <div class="hero-asteroid"><HeroAsteroid /></div>
     <div class="wrap hero-grid">
       <HudReadout class="hud-tl" items={[
         { label: 'Designation', value: 'Survey target 09 · Candidate' },
@@ -28,7 +29,6 @@ const missions = (await getCollection('missions')).sort((a, b) => a.data.order -
         { label: 'Dec', value: '−62° 40′ 46″' },
         { label: 'T-minus', value: tMinus, id: 'hud-countdown' },
       ]} />
-      <div class="hero-asteroid"><AsciiAsteroid /></div>
       <div class="hero-text">
         <p class="eyebrow label">Suroguo Mining Corporation</p>
         <h1>Voyage 2030</h1>
@@ -47,27 +47,20 @@ const missions = (await getCollection('missions')).sort((a, b) => a.data.order -
     {missions.map((m, i) => <MissionBlock mission={m} flip={i % 2 === 1} />)}
   </section>
 
-  <section class="wrap scans" aria-labelledby="scan-h" data-reveal>
-    <div class="scan-head"><SectionHeader index="02" label="Survey" /></div>
-    <div class="scan-text ruled">
-      <h2 id="scan-h">Every tonne, accounted for</h2>
-      <p>Our survey teams map each target to the metre before a single crew member leaves Earth. Nothing is left to chance, because the people we send are the most valuable thing we have.</p>
-    </div>
-    <div class="scan-pair">
-      <ScanFrame src="/images/ryugu.jpg" alt="Ryugu surface survey, visible light" />
-      <ScanFrame src="/images/ryugu.jpg" alt="Ryugu surface survey, mineral density overlay" variant="cyan" />
-    </div>
+  <section class="wrap survey-section" aria-labelledby="survey-h">
+    <SectionHeader index="02" label="Survey" />
+    <SurveyGrid />
   </section>
 
-  <section class="wrap closing" data-reveal>
-    <SectionHeader index="03" label="Join" />
-    <div class="closing-grid">
+  <section class="closing" aria-labelledby="closing-h">
+    <div class="wrap"><SectionHeader index="03" label="Join" /></div>
+    <div class="orbit-band"><div class="wrap"><OrbitDiagram /></div></div>
+    <div class="wrap closing-grid" data-reveal>
       <div>
-        <h2>Mankind was not made to stay home.</h2>
+        <h2 id="closing-h">Mankind was not made to stay home.</h2>
         <p>If you have ever looked up and felt that someone should go, it might be you.</p>
-        <a class="button" href="/apply">Join Voyage 2030</a>
       </div>
-      <Seal text="Suroguo Mining Corporation · For mankind · " size={150} />
+      <a class="button" href="/apply">Join Voyage 2030</a>
     </div>
   </section>
 </Base>
@@ -85,31 +78,37 @@ const missions = (await getCollection('missions')).sort((a, b) => a.data.order -
 </script>
 
 <style>
-  .hero { position: relative; overflow: hidden; border-bottom: 1px solid var(--hair); }
+  .hero {
+    position: relative; overflow: hidden; border-bottom: 1px solid var(--hair);
+    min-height: clamp(36rem, calc(100svh - 4.5rem), 60rem); display: flex;
+  }
+  /* the asteroid floats in the right two thirds, bleeding off the edge; text sits over its dark side */
+  .hero-asteroid { position: absolute; top: 0; bottom: 0; right: 0; width: 70%; pointer-events: none; }
   .hero-grid {
-    display: grid; grid-template-columns: 1fr 1fr; grid-template-areas: 'tl tr' 'ast ast' 'text text';
+    position: relative; z-index: 1; flex: 1;
+    display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto 1fr auto; grid-template-areas: 'tl tr' '. .' 'text text';
     gap: 1.5rem 2rem; padding-block: 2rem clamp(3rem, 8vh, 6rem);
   }
   .hud-tl { grid-area: tl; }
   .hud-tr { grid-area: tr; justify-self: end; }
-  .hero-asteroid { grid-area: ast; min-width: 0; }
-  .hero-text { grid-area: text; }
+  .hero-text { grid-area: text; max-width: 34rem; }
+  .hero-text h1 { text-shadow: 0 0 2rem #000; }
   .eyebrow.label { font-family: var(--font-mono); font-size: var(--step--1); margin-bottom: 1rem; }
   @media (max-width: 48rem) {
-    .hero-grid { grid-template-columns: 1fr; grid-template-areas: 'tl' 'ast' 'text' 'tr'; }
+    .hero { min-height: 0; }
+    .hero-asteroid { top: 7rem; bottom: auto; right: -12%; width: 124%; height: min(118vw, 30rem); }
+    .hero-grid { grid-template-columns: 1fr; grid-template-rows: auto; grid-template-areas: 'tl' 'ast' 'text' 'tr'; }
+    .hero-grid::before { content: ''; grid-area: ast; height: min(88vw, 23rem); }
     .hud-tr { justify-self: start; }
   }
   .lede { font-family: var(--font-head); font-size: var(--step-2); margin: 0 0 0.5rem; }
   .sub { color: var(--muted); }
   .actions { display: flex; flex-wrap: wrap; gap: 1rem; margin-top: 2rem; }
   .targets { padding-top: clamp(4rem, 9vw, 7rem); }
-  .scan-head { grid-column: 1 / -1; }
-  .closing-grid { display: flex; justify-content: space-between; align-items: center; gap: 3rem; flex-wrap: wrap; }
-  .scans { display: grid; grid-template-columns: 1fr 2fr; gap: clamp(2rem, 5vw, 5rem); align-items: center; padding-block: 4rem; }
-  .scan-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; }
-  .closing { padding-block: 6rem 0; }
+  .closing-grid { display: flex; justify-content: space-between; align-items: flex-end; gap: 1.5rem 3rem; flex-wrap: wrap; margin-top: clamp(1.5rem, 4vw, 3rem); }
+  .closing-grid h2 { margin-bottom: 0.75rem; }
+  .orbit-band { overflow-x: clip; }
+  .survey-section { padding-block: 4rem; }
+  .closing { padding-block: 4rem 6rem; }
   .closing p { color: var(--muted); }
-  @media (max-width: 48rem) {
-    .scans, .scan-pair { grid-template-columns: 1fr; }
-  }
 </style>

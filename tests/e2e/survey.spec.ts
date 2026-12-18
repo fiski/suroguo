@@ -1,0 +1,48 @@
+import { test, expect, type Page } from '@playwright/test';
+
+const LIVE = { timeout: 15000 };
+const frames = (page: Page) => page.evaluate(() => (window as unknown as { suroguoSurvey: { frame: number } }).suroguoSurvey.frame);
+
+test('survey grid goes live when scrolled to and animates', async ({ page }) => {
+  await page.goto('/');
+  const stage = page.locator('#survey-grid');
+  await stage.scrollIntoViewIfNeeded();
+  await expect(stage).toHaveAttribute('data-state', 'live', LIVE);
+  await expect(stage.locator('.cell-label').first()).toContainText(/\d\.\d{2} Mt/);
+  const a = await frames(page);
+  await page.waitForTimeout(600);
+  expect(await frames(page)).toBeGreaterThan(a);
+});
+
+test('survey grid pauses off-screen', async ({ page }) => {
+  await page.goto('/');
+  const stage = page.locator('#survey-grid');
+  await stage.scrollIntoViewIfNeeded();
+  await expect(stage).toHaveAttribute('data-state', 'live', LIVE);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect(stage).toHaveAttribute('data-state', 'paused');
+});
+
+test('model failure keeps the survey still', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.route('**/models/asteroid.glb', (r) => r.abort());
+  await page.goto('/');
+  const stage = page.locator('#survey-grid');
+  await stage.scrollIntoViewIfNeeded();
+  await page.waitForTimeout(1500);
+  await expect(stage).toHaveAttribute('data-state', 'static');
+  const still = stage.locator('img.still');
+  await expect(still).toBeVisible();
+  await expect.poll(() => still.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0);
+  expect(errors).toEqual([]);
+});
+
+test('orbit chart labels the voyage and draws in', async ({ page }) => {
+  await page.goto('/');
+  const chart = page.locator('.orbit');
+  await chart.scrollIntoViewIfNeeded();
+  await expect(chart.getByText('Voyage 2030')).toBeVisible();
+  await expect(chart.getByText('Survey target 09')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Join Voyage 2030' })).toHaveAttribute('href', '/apply');
+});

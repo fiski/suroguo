@@ -1,10 +1,10 @@
 :root {
   /* Sampled from Figma "Suroguo" frame 2001:2 */
-  --bg: #111010;
-  --bg-raised: #191818;
+  --bg: #000000;       /* space */
+  --bg-raised: #0d0d0e;
   --fg: #ecebe8;
   --muted: #8f8d88;
-  --line: #2e2c2b;
+  --line: #262628;
   --accent: #b6b47c; /* olive rule + nav */
   --scan: #69dddf;   /* cyan scan frame, Figma vector 2001:12 */
   --hair: rgba(236, 235, 232, 0.22);        /* 1px instrument lines */

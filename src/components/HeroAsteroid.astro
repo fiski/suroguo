@@ -1,0 +1,36 @@
+---
+/**
+ * The home-hero asteroid: a live three.js render of public/models/hero-asteroid.glb on a transparent canvas.
+ * The still (public/images/asteroid-hero.webp) shows until the model is up, and stays without JS or WebGL.
+ */
+---
+<div id="hero-asteroid" class="stage" data-state="static" role="img"
+  aria-label="Survey target 09, an elongated cratered asteroid, lit hard from one side">
+  <img class="still" src="/images/asteroid-hero.webp" alt="" aria-hidden="true" decoding="async" fetchpriority="high" />
+</div>
+
+<script>
+  import { startHeroAsteroid } from '../scripts/hero-asteroid';
+  const stage = document.getElementById('hero-asteroid');
+  if (stage) {
+    startHeroAsteroid(stage).then((handle) => {
+      if (handle) (window as unknown as { suroguoAsteroid?: typeof handle }).suroguoAsteroid = handle;
+      document.dispatchEvent(new CustomEvent('asteroid:ready', { detail: handle }));
+    });
+  }
+</script>
+
+<style>
+  .stage { position: relative; width: 100%; height: 100%; }
+  .still, .stage :global(.asteroid-canvas) {
+    position: absolute; inset: 0; width: 100%; height: 100%; display: block;
+  }
+  .still { object-fit: contain; transition: opacity 0.8s ease; }
+  .stage :global(.asteroid-canvas) { animation: fade-in 0.8s ease both; }
+  .stage:not([data-state='static']) .still { opacity: 0; }
+  @keyframes fade-in { from { opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) {
+    .still { transition: none; }
+    .stage :global(.asteroid-canvas) { animation: none; }
+  }
+</style>

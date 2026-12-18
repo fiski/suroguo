@@ -1,0 +1,152 @@
+---
+/**
+ * Orbit chart behind the closing call to action: the Sun cut off at the left edge, Earth's orbit, the
+ * eccentric orbit of survey target 09, Mars, and the dashed Voyage 2030 transfer. Lines are SVG; labels are
+ * HTML placed by percentage so they keep their type size at any width. Not to scale.
+ * The lines draw in when the chart scrolls into view (never without JS or under reduced motion).
+ */
+const W = 1200, H = 560;
+const S = { x: -720, y: 300 };           // the Sun's centre, off the left edge
+const SUN_R = 840;
+const R_EARTH = 1150, R_MARS = 1150 * 1.42;
+const deg = Math.PI / 180;
+const polar = (r: number, a: number) => ({ x: S.x + r * Math.cos(a * deg), y: S.y + r * Math.sin(a * deg) });
+const f = (n: number) => n.toFixed(1);
+
+/** Arc of a circle around the Sun between two angles (degrees, y down). */
+const arc = (r: number, a0: number, a1: number) => {
+  const p0 = polar(r, a0), p1 = polar(r, a1);
+  return `M${f(p0.x)} ${f(p0.y)} A${r} ${r} 0 0 1 ${f(p1.x)} ${f(p1.y)}`;
+};
+
+// target 09: a tilted loop that crosses Earth's orbit inside the chart (the chart is not to scale)
+const T = { cx: 760, cy: 250, rx: 400, ry: 140, rot: -14 };
+const onTarget = (a: number) => {
+  const c = Math.cos(T.rot * deg), s = Math.sin(T.rot * deg);
+  const x = T.rx * Math.cos(a * deg), y = T.ry * Math.sin(a * deg);
+  return { x: T.cx + x * c - y * s, y: T.cy + x * s + y * c };
+};
+const targetPath = (() => {
+  const p0 = onTarget(0), p1 = onTarget(180);
+  return `M${f(p0.x)} ${f(p0.y)} A${T.rx} ${T.ry} ${T.rot} 1 1 ${f(p1.x)} ${f(p1.y)} A${T.rx} ${T.ry} ${T.rot} 1 1 ${f(p0.x)} ${f(p0.y)}`;
+})();
+
+const earthA = 7;
+const earth = polar(R_EARTH, earthA);
+const target = onTarget(-62);
+// transfer: leave Earth, swing out, meet the target ahead on its loop
+const mid = { x: (earth.x + target.x) / 2 + 150, y: (earth.y + target.y) / 2 + 60 };
+const transfer = `M${f(earth.x)} ${f(earth.y)} Q${f(mid.x)} ${f(mid.y)} ${f(target.x)} ${f(target.y)}`;
+
+// minor ticks along Earth's orbit, like a chart's graduations
+const ticks = [-12, -8, -4, 0, 4, 12].map((a) => {
+  const p0 = polar(R_EARTH - 7, a), p1 = polar(R_EARTH + 7, a);
+  return `M${f(p0.x)} ${f(p0.y)} L${f(p1.x)} ${f(p1.y)}`;
+});
+
+const pct = (p: { x: number; y: number }) => `left:${((p.x / W) * 100).toFixed(2)}%;top:${((p.y / H) * 100).toFixed(2)}%`;
+const leader = (p: { x: number; y: number }, dx: number, dy: number) => `M${f(p.x)} ${f(p.y)} l${dx} ${dy} h${dx > 0 ? 40 : -40}`;
+const earthLabel = { x: earth.x + 98, y: earth.y + 50 };
+const targetLabel = { x: target.x - 98, y: target.y - 40 };
+const transferLabelAt = { x: 540, y: 262 };
+const marsLabel = polar(R_MARS + 14, -10);
+---
+<div class="orbit" aria-hidden="true">
+  <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMinYMid meet">
+    <defs>
+      <filter id="sun-grain" x="0" y="0" width="100%" height="100%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.06 0.09" numOctaves="3" seed="7" />
+        <feColorMatrix type="saturate" values="0" />
+        <feComponentTransfer>
+          <feFuncR type="linear" slope="0.7" intercept="-0.02" />
+          <feFuncG type="linear" slope="0.7" intercept="-0.02" />
+          <feFuncB type="linear" slope="0.7" intercept="-0.02" />
+        </feComponentTransfer>
+      </filter>
+      <clipPath id="sun-clip"><circle cx={S.x} cy={S.y} r={SUN_R} /></clipPath>
+    </defs>
+
+    <g clip-path="url(#sun-clip)">
+      <rect x="0" y="0" width="140" height={H} filter="url(#sun-grain)" />
+    </g>
+    <circle class="ring" cx={S.x} cy={S.y} r={SUN_R} />
+    <path class="ring faint" data-orbit d={arc(SUN_R + 22, -22, 22)} />
+    <path class="ring faint" data-orbit d={arc(SUN_R + 30, -22, 22)} />
+
+    <path class="ring" data-orbit d={arc(R_EARTH, -16, 16)} />
+    {ticks.map((d) => <path class="ring faint" data-orbit d={d} />)}
+    <path class="ring" data-orbit d={targetPath} />
+    <path class="ring faint" data-orbit d={arc(R_MARS, -12, 12)} />
+
+    <path class="transfer" data-orbit-late d={transfer} />
+
+    <g class="body" data-orbit-late>
+      <circle cx={earth.x} cy={earth.y} r="16" class="ring" />
+      <circle cx={earth.x} cy={earth.y} r="7" class="fill" />
+      <path class="ring" d={leader(earth, 50, 50)} />
+    </g>
+    <g class="body" data-orbit-late>
+      <circle cx={target.x} cy={target.y} r="3.5" class="fill" />
+      <path class="ring" d={`M${f(target.x - 18)} ${f(target.y)} h10 M${f(target.x + 8)} ${f(target.y)} h10 M${f(target.x)} ${f(target.y - 18)} v10 M${f(target.x)} ${f(target.y + 8)} v10`} />
+      <path class="ring" d={leader(target, -50, -40)} />
+    </g>
+  </svg>
+
+  <span class="lbl sun" style={`left:2%;top:${((S.y / H) * 100).toFixed(2)}%`}>The Sun</span>
+  <span class="lbl" data-orbit-late style={pct(earthLabel)}>Earth</span>
+  <span class="lbl end" data-orbit-late style={pct(targetLabel)}>Survey target 09</span>
+  <span class="lbl faint" style={pct(marsLabel)}>Mars</span>
+  <span class="lbl transfer-lbl" data-orbit-late style={pct(transferLabelAt)}>Voyage 2030<br /><span>Dep. 01.09.2030 · 212 days</span></span>
+</div>
+
+<script>
+  import { animate, stagger, svg, utils } from 'animejs';
+  const root = document.documentElement;
+  const chart = document.querySelector<HTMLElement>('.orbit');
+  if (chart && !root.classList.contains('reduced')) {
+    try {
+      const lines = svg.createDrawable(chart.querySelectorAll<SVGPathElement>('[data-orbit]'));
+      const late = chart.querySelectorAll<Element>('[data-orbit-late]');
+      utils.set(lines, { draw: '0 0' });
+      utils.set(late, { opacity: 0 });
+      const io = new IntersectionObserver(([e]) => {
+        if (!e.isIntersecting) return;
+        io.disconnect();
+        animate(lines, { draw: ['0 0', '0 1'], duration: 1600, ease: 'inOutQuad', delay: stagger(90) });
+        animate(late, { opacity: [0, 1], duration: 700, ease: 'outQuad', delay: stagger(140, { start: 1100 }) });
+      }, { threshold: 0.3 });
+      io.observe(chart);
+    } catch (err) {
+      console.warn('Orbit chart motion disabled.', err);
+    }
+  }
+</script>
+
+<style>
+  .orbit { position: relative; width: 100%; aspect-ratio: 1200 / 560; }
+  svg {
+    position: absolute; inset: 0; width: 100%; height: 100%; overflow: hidden;
+    -webkit-mask-image: linear-gradient(to bottom, transparent, #000 14%, #000 86%, transparent);
+    mask-image: linear-gradient(to bottom, transparent, #000 14%, #000 86%, transparent);
+  }
+  .ring { fill: none; stroke: var(--hair-strong); stroke-width: 1; vector-effect: non-scaling-stroke; }
+  .ring.faint { stroke: var(--hair); }
+  .fill { fill: var(--fg); }
+  .transfer { fill: none; stroke: var(--fg); stroke-width: 1.25; stroke-dasharray: 5 6; vector-effect: non-scaling-stroke; }
+
+  .lbl {
+    position: absolute; transform: translateY(-50%); white-space: nowrap;
+    font-size: var(--step--1); text-transform: uppercase; letter-spacing: var(--track); color: var(--fg); line-height: 1.4;
+  }
+  .lbl.end { transform: translate(-100%, -50%); }
+  .lbl.faint { color: var(--muted); }
+  .lbl.sun { color: var(--fg); font-family: var(--font-head); letter-spacing: 0.3em; }
+  .transfer-lbl span { color: var(--muted); letter-spacing: 0.08em; }
+
+  @media (max-width: 48rem) {
+    /* keep labels legible: widen the chart past the screen and let the Sun fall off the left edge */
+    .orbit { width: 150%; margin-left: -40%; }
+    .lbl.sun { display: none; }
+    .lbl { font-size: 0.625rem; letter-spacing: 0.1em; }
+  }
+</style>

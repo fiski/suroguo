@@ -1,0 +1,116 @@
+---
+/**
+ * "Every tonne, accounted for": target 09 as a point cloud over its survey grid (src/scripts/survey-grid.ts),
+ * with a keyword strip underneath. The still (public/images/survey-grid.webp) shows until the scene is up.
+ */
+---
+<div class="survey">
+  <div class="intro">
+    <h2 id="survey-h">Every tonne, accounted for</h2>
+    <p class="title-sub">Survey target 09 · surface model</p>
+    <p class="claim">Our survey teams map each target to the metre before a single crew member leaves Earth.</p>
+    <span class="tick" aria-hidden="true"></span>
+    <p class="claim">Nothing is left to chance, because the people we send are the most valuable thing we have.</p>
+    <span class="tick" aria-hidden="true"></span>
+  </div>
+
+  <div id="survey-grid" class="stage" data-state="static" role="img"
+    aria-label="Point-cloud model of survey target 09 above a grid of survey cells; lit cells show their estimated tonnage">
+    <img class="still" src="/images/survey-grid.webp" alt="" aria-hidden="true" loading="lazy" decoding="async" />
+    <div class="labels" aria-hidden="true"></div>
+  </div>
+
+  <div class="strip">
+    <p class="strip-head">Survey</p>
+    <div class="kw">
+      <svg viewBox="0 0 40 40" aria-hidden="true"><g class="ico">
+        {[0, 1, 2, 3].map((r) => [0, 1, 2, 3].map((c) => <rect x={4 + c * 8.5} y={4 + r * 8.5} width="6" height="6" class={r === 1 && c === 2 ? 'on' : ''} />))}
+      </g></svg>
+      <dl><dt>Survey cell</dt><dd>50 × 50 m of surface. 14,208 cells, every one mapped.</dd></dl>
+    </div>
+    <div class="kw">
+      <svg viewBox="0 0 40 40" aria-hidden="true"><g class="ico">
+        <path d="M20 5 34 13v14L20 35 6 27V13Z M6 13l14 8 14-8 M20 21v14" />
+      </g></svg>
+      <dl><dt>Mass</dt><dd>2.0 × 10¹⁰ tonnes, estimated cell by cell, to ±3%.</dd></dl>
+    </div>
+    <div class="kw">
+      <svg viewBox="0 0 40 40" aria-hidden="true"><g class="ico">
+        {[[10, 12], [22, 8], [30, 18], [14, 26], [26, 30], [20, 19]].map(([x, y], i) => <circle cx={x} cy={y} r={i === 5 ? 3 : 1.6} class={i === 5 ? 'on' : ''} />)}
+      </g></svg>
+      <dl><dt>Composition</dt><dd>Nickel-iron 31%, carbon 12%, water ice 8%.</dd></dl>
+    </div>
+  </div>
+</div>
+
+<script>
+  import { startSurveyGrid } from '../scripts/survey-grid';
+  const stage = document.getElementById('survey-grid');
+  const labels = stage?.querySelector<HTMLElement>('.labels');
+  if (stage && labels) {
+    // start only when the section comes near, so the hero gets the first frames to itself
+    const io = new IntersectionObserver(([e]) => {
+      if (!e.isIntersecting) return;
+      io.disconnect();
+      startSurveyGrid(stage, labels).then((handle) => {
+        if (handle) (window as unknown as { suroguoSurvey?: typeof handle }).suroguoSurvey = handle;
+      });
+    }, { rootMargin: '600px 0px' });
+    io.observe(stage);
+  }
+</script>
+
+<style>
+  .survey {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2.2fr);
+    grid-template-areas: 'intro stage' 'strip strip';
+    gap: 0 clamp(1rem, 3vw, 3rem);
+  }
+  .intro { grid-area: intro; position: relative; z-index: 1; padding-top: 1rem; }
+  .intro h2 { margin-bottom: 0.4rem; }
+  .title-sub { color: var(--scan); font-family: var(--font-head); font-size: var(--step-1); margin-bottom: 2.5rem; }
+  .claim { font-family: var(--font-head); font-size: var(--step-1); line-height: 1.35; max-width: 20rem; margin-bottom: 1.25rem; }
+  .tick { display: block; width: 1.5rem; height: 1px; background: var(--hair-strong); margin-bottom: 1.75rem; }
+
+  .stage { grid-area: stage; position: relative; aspect-ratio: 16 / 10; min-height: 20rem; }
+  .still, .stage :global(.survey-canvas) { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .still { object-fit: cover; transition: opacity 0.8s ease; }
+  .stage:not([data-state='static']) .still { opacity: 0; }
+  .stage :global(.survey-canvas) { animation: fade-in 0.8s ease both; }
+  @keyframes fade-in { from { opacity: 0; } }
+  .labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+  .labels :global(.cell-label) {
+    position: absolute; left: 0; top: 0; white-space: nowrap;
+    font-size: 0.6875rem; letter-spacing: 0.06em; color: var(--fg);
+    padding: 0.1rem 0.35rem; background: rgba(0, 0, 0, 0.6); border-left: 1px solid var(--fg);
+    font-variant-numeric: tabular-nums;
+  }
+  .labels :global(.cell-label b) { font-weight: 500; color: var(--muted); margin-right: 0.4em; }
+
+  .strip {
+    grid-area: strip; margin: 2.5rem 0 0; padding-top: 1.75rem; border-top: 1px solid var(--hair);
+    display: grid; grid-template-columns: 8rem repeat(3, minmax(0, 1fr)); gap: 1.5rem;
+  }
+  .strip-head { margin: 0; color: var(--scan); font-size: var(--step--1); text-transform: uppercase; letter-spacing: var(--track); }
+  .kw { display: grid; grid-template-columns: 2.5rem 1fr; gap: 1rem; padding-left: 1.5rem; border-left: 1px solid var(--hair); }
+  .kw svg { width: 2.5rem; height: 2.5rem; }
+  .ico { fill: none; stroke: var(--hair-strong); stroke-width: 1; }
+  .ico .on { fill: var(--fg); stroke: var(--fg); }
+  .kw dl { margin: 0; }
+  .kw dt { font-size: var(--step--1); text-transform: uppercase; letter-spacing: var(--track); color: var(--fg); margin-bottom: 0.4rem; }
+  .kw dd { margin: 0; font-size: var(--step--1); color: var(--muted); line-height: 1.5; }
+
+  @media (max-width: 60rem) {
+    .survey { grid-template-columns: 1fr; grid-template-areas: 'intro' 'stage' 'strip'; }
+    .claim { max-width: var(--measure); }
+    .stage { margin-inline: calc(-1 * var(--gutter)); aspect-ratio: auto; min-height: 0; height: clamp(18rem, 75vw, 30rem); }
+    .strip { grid-template-columns: 1fr; }
+    .kw { padding-left: 0; border-left: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .still { transition: none; }
+    .stage :global(.survey-canvas) { animation: none; }
+  }
+</style>

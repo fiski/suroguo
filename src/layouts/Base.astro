@@ -6,6 +6,7 @@ import '@fontsource/ibm-plex-sans-condensed/500.css';
 import '../styles/global.css';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
+import Starfield from '../components/Starfield.astro';
 
 interface Props { title: string; description?: string; bare?: boolean }
 const { title, description = 'Suroguo recruits the crews who will carry mankind into the asteroid belt.', bare = false } = Astro.props;
@@ -30,6 +31,7 @@ const fullTitle = title === 'Suroguo' ? title : `${title} — Suroguo`;
     </script>
   </head>
   <body>
+    {!bare && <Starfield />}
     {!bare && <Header />}
     <main id="main"><slot /></main>
     {!bare && <Footer />}

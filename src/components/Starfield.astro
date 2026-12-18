@@ -1,0 +1,47 @@
+---
+/**
+ * Fixed star layer behind every public page. Generated at build time from a seed, so the sky is the
+ * same on every visit and costs no JavaScript. A few stars twinkle (not under reduced motion).
+ */
+function rng(seed: number) {
+  return () => {
+    seed |= 0; seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const W = 1600, H = 1000;
+const r = rng(2030);
+const stars = Array.from({ length: 520 }, () => {
+  const m = r();
+  const big = m > 0.985;
+  return {
+    x: +(r() * W).toFixed(1),
+    y: +(r() * H).toFixed(1),
+    rad: +(big ? 0.9 + r() * 0.5 : 0.35 + Math.pow(r(), 3) * 0.55).toFixed(2),
+    o: +(big ? 0.85 : 0.18 + Math.pow(r(), 2) * 0.6).toFixed(2),
+    // a faint colour cast: most white, some cool, a few warm
+    fill: m < 0.12 ? '#c9dcff' : m > 0.93 ? '#ffe2c2' : '#ffffff',
+    tw: r() < 0.06 ? +(2.5 + r() * 4).toFixed(1) : 0,
+    delay: +(r() * 5).toFixed(1),
+  };
+});
+---
+<div class="starfield" aria-hidden="true">
+  <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid slice">
+    {stars.map((s) => (
+      <circle cx={s.x} cy={s.y} r={s.rad} fill={s.fill} opacity={s.o}
+        class={s.tw ? 'tw' : undefined}
+        style={s.tw ? `--tw:${s.tw}s;--d:-${s.delay}s` : undefined} />
+    ))}
+  </svg>
+</div>
+
+<style>
+  .starfield { position: fixed; inset: 0; z-index: -1; pointer-events: none; }
+  .starfield svg { width: 100%; height: 100%; display: block; }
+  .tw { animation: twinkle var(--tw) ease-in-out var(--d) infinite; }
+  @keyframes twinkle { 0%, 100% { opacity: 0.9; } 50% { opacity: 0.15; } }
+  @media (prefers-reduced-motion: reduce) { .tw { animation: none; } }
+</style>
