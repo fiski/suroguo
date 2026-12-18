@@ -80,17 +80,19 @@ export function startTypewriter(el: HTMLElement, lines: readonly string[], timin
 
 /**
  * Types `text` into `el` once, letter by letter (`typeFrames('', text)`), with `data-typing` set meanwhile.
+ * Paced by elapsed time, not by a timer per letter, so a busy main thread skips ahead instead of dragging on.
  * Resolves when the whole text is shown.
  */
 export function typeIn(el: HTMLElement, text: string, ms = 35): Promise<void> {
   const frames = typeFrames('', text);
+  const start = performance.now();
   el.textContent = '';
   el.dataset.typing = '';
   return new Promise((resolve) => {
     const step = () => {
-      const next = frames.shift();
-      if (next === undefined) { delete el.dataset.typing; resolve(); return; }
-      el.textContent = next;
+      const n = Math.min(Math.floor((performance.now() - start) / ms) + 1, frames.length);
+      el.textContent = frames[n - 1] ?? '';
+      if (n >= frames.length) { delete el.dataset.typing; resolve(); return; }
       window.setTimeout(step, ms);
     };
     step();
