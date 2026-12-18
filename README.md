@@ -39,14 +39,21 @@ node scripts/render-hero-still.mjs   # → asteroid-hero.webp, asteroid-hero-pho
 
 **Readouts** that used to sit in the hero corners now live further down: the target data in the Survey section (`.survey-hud`), the T-minus countdown under the orbit diagram (`.countdown-hud`, `#hud-countdown`).
 
-**The model.** `hero-asteroid.glb` is model A2 from the TurboSquid asteroid pack (raw files in the gitignored `assets-src/`, download origins in `assets-src/SOURCES.txt`; **check the licence before launch**), straightened onto its principal axes (long → X) and stretched ×1.75 to about 3.5:1. It is built by the scripts in `~/Developer/Blender/scripts/asteroid_library/`: `01_convert.py` runs in Blender and exports Draco GLBs (job `hero` adds the alignment and stretch), then `02_glb_textures.py` shrinks the embedded textures to 1024² WebP. The exporter ignores downsized images, which is why that second step exists. The other converted candidates and a contact sheet are in `~/Developer/Blender/out/asteroid_library/`.
+**The model.** `hero-asteroid.glb` is ESO's 3D model of 1I/ʻOumuamua (ESO/M. Kornmesser, CC BY 4.0, credited on `/credits`; raw files in the gitignored `assets-src/oumuamua/`). The 786k-triangle original is aligned onto its principal axes (long → X), scaled to 2 units long (it is ≈ 5.85:1), reduced to 24k triangles, and its surface detail is baked into a normal map; the colour is ESO's iron-meteorite texture. Scripts in `~/Developer/Blender/scripts/oumuamua/`:
 
 ```bash
-cd ~/Developer/Blender/scripts/asteroid_library
-python3 <blender-agent-skills>/skills/blender-core/scripts/run_in_blender.py 01_convert.py -- --only hero
-python3 -I 02_glb_textures.py 1024 ../../out/asteroid_library/hero.glb
-cp ../../out/asteroid_library/hero.glb ~/Developer/Suroguo/public/models/hero-asteroid.glb
+cd ~/Developer/Blender/scripts/oumuamua
+R=<blender-agent-skills>/skills/blender-core/scripts/run_in_blender.py
+python3 $R 01_prepare.py                                              # → out/oumuamua/matched.blend (high + low)
+cd ../../out/oumuamua && python3 $R --blend matched.blend --tool bake_maps -- --low oumu_low --high oumu_high --maps normal --res 2048 --samples 16 --margin-px 16 --out //maps
+cd ../../scripts/oumuamua && python3 $R --blend ../../out/oumuamua/matched.blend 02_export.py
+python3 -I ../asteroid_library/02_glb_textures.py 1024 ../../out/oumuamua/oumuamua.glb
+cp ../../out/oumuamua/oumuamua.glb ~/Developer/Suroguo/public/models/hero-asteroid.glb
 ```
+
+**Floating.** While live, the rock drifts and wobbles slightly and rolls slowly about its long axis (`src/lib/float.ts`, ≈ 1.4°/s); every offset is zero at the start, so the still and the canvas line up.
+
+The earlier pack-based candidates (TurboSquid; A2 was the hero before) and their conversion scripts are in `~/Developer/Blender/scripts/asteroid_library/` and `~/Developer/Blender/out/asteroid_library/`.
 
 The survey grid still uses `public/models/asteroid.glb`, which comes from the Blender project in `~/Developer/Blender` (`asteroid_09.blend`, scene `Asteroid_09`):
 

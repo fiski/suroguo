@@ -1,3 +1,5 @@
+import { floatPose } from '../lib/float';
+
 export interface AsteroidHandle {
   /** 0 = hero at rest, 1 = scrolled past the hero. */
   setScroll(p: number): void;
@@ -35,10 +37,10 @@ const outExpo = (x: number) => (x >= 1 ? 1 : 1 - Math.pow(2, -10 * x));
  */
 function framing(mode: Framing, aspect: number) {
   const vfov = 28.6;
-  if (mode === 'wide') return { vfov, tilt: 0.36, dist: 2.25, x: 0.36, y: 0.27 };
+  if (mode === 'wide') return { vfov, tilt: 0.36, dist: 2.1, x: 0.44, y: 0.34 };
   const width = 1.55; // visible width in model units
   const dist = width / aspect / (2 * Math.tan((vfov * Math.PI) / 360));
-  return { vfov, tilt: 0.62, dist, x: 0.06, y: 0.09 };
+  return { vfov, tilt: 0.62, dist, x: 0.1, y: 0.17 };
 }
 
 /**
@@ -75,7 +77,7 @@ export async function startHeroAsteroid(stage: HTMLElement): Promise<AsteroidHan
       if (mesh.isMesh) {
         const m = mesh.material as import('three').MeshStandardMaterial;
         if (!m.map) m.color.set(0x5c5955); // untextured fallback: dark carbonaceous grey
-        else m.color.setScalar(0.62); // darken the texture towards a coal-dark rock
+        else m.color.setScalar(0.8); // darken the iron-meteorite texture a little towards a coal-dark rock
         m.roughness = 0.95;
         m.metalness = 0;
         if (m.normalMap) m.normalScale.set(1.3, 1.3);
@@ -88,7 +90,7 @@ export async function startHeroAsteroid(stage: HTMLElement): Promise<AsteroidHan
     const pivot = new THREE.Group(); // rolls about the long axis
     pivot.add(model);
     pivot.scale.setScalar(2 / Math.max(size.x, size.y, size.z));
-    const tumble = new THREE.Group(); // tilts the rock onto the diagonal, places it in the frame
+    const tumble = new THREE.Group(); // tilts the rock onto the diagonal, places it in the frame, floats it
     tumble.add(pivot);
     scene.add(tumble);
 
@@ -107,6 +109,7 @@ export async function startHeroAsteroid(stage: HTMLElement): Promise<AsteroidHan
     const tallQuery = matchMedia(TALL_LAYOUT);
     let mode: Framing = tallQuery.matches ? 'tall' : 'wide';
     let w = 0, h = 0;
+    let rest = { tilt: 0, x: 0, y: 0 }; // framed rest pose; the float is added to it
     /** Sizes renderer and camera to the stage; returns false when nothing changed. */
     const layout = () => {
       const nw = stage.clientWidth, nh = stage.clientHeight;
@@ -120,8 +123,7 @@ export async function startHeroAsteroid(stage: HTMLElement): Promise<AsteroidHan
       camera.position.set(0, 0, f.dist);
       camera.lookAt(0, 0, 0);
       camera.updateProjectionMatrix();
-      tumble.rotation.z = f.tilt;
-      tumble.position.set(f.x, f.y, 0);
+      rest = { tilt: f.tilt, x: f.x, y: f.y };
       return true;
     };
 
@@ -145,7 +147,11 @@ export async function startHeroAsteroid(stage: HTMLElement): Promise<AsteroidHan
         .applyAxisAngle(axisX, -pointer.ey * 0.26);
       sun.intensity = 7 * (0.04 + 0.96 * e);
       rim.intensity = 1.1 * (0.3 + 0.7 * e);
-      pivot.rotation.x = 2.6 + t * 0.012 + scroll * 0.6; // a craggy face to camera, barely rolling
+      // floating: a slow drift and wobble, and a steady roll about the long axis (all 0 at t = 0, the still's pose)
+      const fp = floatPose(t);
+      tumble.position.set(rest.x + fp.x, rest.y + fp.y, fp.z);
+      tumble.rotation.set(0, fp.yaw, rest.tilt + fp.tilt);
+      pivot.rotation.x = 2.6 + fp.roll + scroll * 0.6; // 2.6: a craggy face to camera at rest
       tumble.scale.setScalar(1 - scroll * 0.15);
       renderer.render(scene, camera);
       frame++;

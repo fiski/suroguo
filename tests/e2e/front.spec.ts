@@ -42,6 +42,7 @@ test('careers', async ({ page }) => {
 test('credits', async ({ page }) => {
   await page.goto('/credits');
   for (const source of ['ESO', 'NASA', 'JAXA']) await expect(page.locator('main')).toContainText(source);
+  await expect(page.locator('main')).toContainText('Home page asteroid (3D model of 1I/ʻOumuamua)');
 });
 
 for (const route of FRONT_ROUTES) {
