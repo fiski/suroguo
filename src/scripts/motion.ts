@@ -17,15 +17,23 @@ try {
   if (!reduced) {
     // Typed text is split into letters only while it types in; reverting afterwards leaves plain text,
     // so copying a label gives its value once (splitText keeps a hidden duplicate for screen readers).
-    const splits: { revert(): unknown }[] = [];
-    const intro = createTimeline({ defaults: { ease: 'outQuad' }, onComplete: () => splits.forEach((s) => s.revert()) });
+    // A split whose letters were replaced meanwhile (e.g. the ticking countdown) keeps its live text:
+    // revert() would restore the HTML captured at split time, i.e. the build-time value.
+    const splits: { el: HTMLElement; split: { chars: Element[]; revert(): unknown } }[] = [];
+    const unsplit = () => splits.forEach(({ el, split }) => {
+      const replaced = !split.chars[0]?.isConnected;
+      const live = el.textContent;
+      split.revert();
+      if (replaced) el.textContent = live;
+    });
+    const intro = createTimeline({ defaults: { ease: 'outQuad' }, onComplete: unsplit });
 
     const lines = document.querySelectorAll<SVGGeometryElement>('[data-draw]');
     if (lines.length) intro.add(svg.createDrawable(lines), { draw: ['0 0', '0 1'], duration: 700, delay: stagger(60) }, 0);
 
     document.querySelectorAll<HTMLElement>('[data-type]').forEach((el, i) => {
       const split = splitText(el, { chars: true });
-      splits.push(split);
+      splits.push({ el, split });
       const { chars } = split;
       intro.add(chars, { opacity: [0, 1], duration: 30, delay: stagger(14) }, 150 + i * 70);
     });

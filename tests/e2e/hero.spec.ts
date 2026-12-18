@@ -180,3 +180,34 @@ test('reduced motion draws exactly one frame', async ({ page }) => {
   await page.waitForTimeout(1000); // let the resize observer's first callback run
   expect((await handle(page)).frame).toBe(1);
 });
+
+test('countdown never jumps back to its build-time value', async ({ page }) => {
+  await page.goto('/');
+  const secs = (s: string) => {
+    const m = /T-(\d+)D (\d{2}):(\d{2}):(\d{2})/.exec(s);
+    return m ? ((+m[1] * 24 + +m[2]) * 60 + +m[3]) * 60 + +m[4] : NaN;
+  };
+  const seen: number[] = [];
+  for (let i = 0; i < 30; i++) {
+    seen.push(secs((await page.locator('#hud-countdown').textContent()) ?? ''));
+    await page.waitForTimeout(100);
+  }
+  // after the first live tick, time to departure only goes down
+  const live = seen.slice(seen.findIndex((v, i) => i > 0 && v !== seen[0]) >= 0 ? 1 : 0);
+  for (let i = 1; i < live.length; i++) expect(live[i]).toBeLessThanOrEqual(live[i - 1]);
+});
+
+for (const [w, h, mode] of [[1440, 900, 'wide'], [1024, 768, 'wide'], [820, 1180, 'tall'], [768, 1024, 'tall'], [375, 800, 'tall']] as const) {
+  test(`3D framing, still and layout agree: ${w}x${h}`, async ({ page }) => {
+    await page.setViewportSize({ width: w, height: h });
+    await page.goto('/');
+    await expect(page.locator('#hero-asteroid')).toHaveAttribute('data-state', 'live', LIVE);
+    expect(await page.evaluate(() => (window as unknown as { suroguoAsteroid: { framing: string } }).suroguoAsteroid.framing)).toBe(mode);
+    const src = await page.locator('#hero-asteroid img.still').evaluate((i: HTMLImageElement) => i.currentSrc);
+    expect(src.endsWith(mode === 'tall' ? '/asteroid-hero-phone.webp' : '/asteroid-hero.webp')).toBe(true);
+    const box = await page.locator('.hero-asteroid').evaluate((e) => e.getBoundingClientRect().height);
+    const hero = await page.locator('.hero').evaluate((e) => e.getBoundingClientRect().height);
+    if (mode === 'tall') expect(box).toBeLessThan(hero);
+    else expect(box).toBe(hero);
+  });
+}
