@@ -52,3 +52,16 @@ test('target readouts live in the survey section', async ({ page }) => {
   await expect(page.locator('.survey .survey-hud')).toContainText('Survey target 09 · Candidate');
   await expect(page.locator('.survey .survey-hud')).toContainText('−62° 40′ 46″');
 });
+
+test('survey target sits in a HUD frame: corners, SMC tag and a live UTC clock', async ({ page }) => {
+  await page.goto('/');
+  const hud = page.locator('#survey-grid .hud');
+  await expect(hud.locator('.corner')).toHaveCount(4);
+  await expect(hud.locator('.smc')).toHaveText('SMC');
+  await expect(hud).toContainText('Survey · target 09');
+  const clock = hud.locator('.clock');
+  await expect(clock).toHaveText(/^\d{2}:\d{2}:\d{2} UTC$/);
+  const a = await clock.textContent();
+  await page.waitForTimeout(1300);
+  expect(await clock.textContent()).not.toBe(a);
+});

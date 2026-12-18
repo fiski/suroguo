@@ -40,3 +40,32 @@ test('bennu timeline has the 2030 departure', async ({ page }) => {
   await page.goto('/missions/bennu');
   await expect(page.locator('#voyage-2030')).toContainText('Voyage 2030 departs');
 });
+
+test('header: heavy two-line wordmark and a solid sign-up button', async ({ page }) => {
+  await page.goto('/missions');
+  const brand = page.locator('.site-header .brand');
+  await expect(brand).toContainText('Suroguo');
+  await expect(brand).toContainText('Mining Corporation');
+  const cta = page.locator('.site-header a.cta[href="/apply"]');
+  await expect(cta).toBeVisible();
+  await expect(cta).toHaveText(/Sign up/);
+  expect(await cta.evaluate((e) => getComputedStyle(e).backgroundColor)).not.toBe('rgba(0, 0, 0, 0)');
+});
+
+test('header: crew id under the button on desktop, not on phones', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('.site-header .badge')).toHaveText(/SMC-2030-48/);
+  await expect(page.locator('.site-header .badge')).toBeVisible();
+  await page.setViewportSize({ width: 375, height: 800 });
+  await expect(page.locator('.site-header .badge')).toBeHidden();
+  for (const name of ['About', 'Missions', 'Careers', 'Sign up']) {
+    await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name, exact: true })).toBeVisible();
+  }
+});
+
+test('footer: poster masthead with the voyage rows and numbered columns', async ({ page }) => {
+  await page.goto('/');
+  const mast = page.locator('footer .mast');
+  for (const row of ['Voyage 2030', 'Crew selection open', 'Departs 01.09.2030']) await expect(mast).toContainText(row);
+  await expect(page.locator('footer .cols .label')).toHaveText([/^01\s*Company/, /^02\s*Missions/, /^03\s*System/]);
+});

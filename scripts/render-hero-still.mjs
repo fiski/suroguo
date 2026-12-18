@@ -9,7 +9,7 @@ import { chromium } from '@playwright/test';
 import sharp from 'sharp';
 
 const BASE = process.env.BASE_URL ?? 'http://localhost:4322/';
-const HIDE_ALL = '.starfield, .site-header, .hero-text, footer, .section-header, .intro, .strip, .orbit';
+const HIDE_ALL = '.starfield, .site-header, .hero-text, footer, .section-header, .intro, .strip, .orbit, #survey-grid .hud';
 const shots = [
   { stage: '#hero-asteroid', w: 1600, h: 1000, dpr: 1, out: 'public/images/asteroid-hero.webp' },
   { stage: '#hero-asteroid', w: 390, h: 844, dpr: 2, out: 'public/images/asteroid-hero-phone.webp' },
