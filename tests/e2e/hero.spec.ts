@@ -58,7 +58,8 @@ test('resize to phone keeps no horizontal scroll', async ({ page }) => {
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
 });
 
-test('countdown shows days to departure', async ({ page }) => {
+// Task 3 re-homes the readouts
+test.fixme('countdown shows days to departure', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('#hud-countdown')).toHaveText(/T-\d+D \d{2}:\d{2}:\d{2}/);
 });
@@ -91,4 +92,34 @@ test('WebGL context loss restores the still image', async ({ page }) => {
   await expect(stage).toHaveAttribute('data-state', 'static');
   await expect(stage.locator('canvas')).toHaveCount(0);
   await expect(stage.locator('img.still')).toBeVisible();
+});
+
+for (const [w, h] of [[1440, 900], [375, 800]] as const) {
+  test(`hero is about 80% of the viewport and Targets peeks in: ${w}`, async ({ page }) => {
+    await page.setViewportSize({ width: w, height: h });
+    await page.goto('/');
+    const bottom = await page.locator('.hero').evaluate((e) => e.getBoundingClientRect().bottom);
+    expect(bottom).toBeGreaterThanOrEqual(h * 0.74);
+    expect(bottom).toBeLessThanOrEqual(h * 0.86);
+    const targets = await page.locator('.targets .section-header').first().evaluate((e) => e.getBoundingClientRect().top);
+    expect(targets).toBeLessThan(h);
+  });
+}
+
+test('hero is calm: no readouts, one button', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('.hero dl.hud')).toHaveCount(0);
+  await expect(page.locator('.hero a.button')).toHaveCount(1);
+  await expect(page.locator('.hero a[href="/missions"]')).toHaveCount(0);
+});
+
+test('header overlays the hero on the home page only', async ({ page }) => {
+  await page.goto('/');
+  const [hdr, hero] = await Promise.all([
+    page.locator('.site-header').evaluate((e) => e.getBoundingClientRect().top),
+    page.locator('.hero').evaluate((e) => e.getBoundingClientRect().top),
+  ]);
+  expect(hero).toBe(hdr);
+  await page.goto('/missions');
+  await expect(page.locator('.site-header')).not.toHaveClass(/overlay/);
 });

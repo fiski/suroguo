@@ -5,9 +5,12 @@ const links = [
   { href: '/careers', label: 'Careers' },
   { href: '/apply', label: 'Sign up' },
 ];
+/** overlay: float over the page's first section (the home hero) instead of pushing it down. */
+interface Props { overlay?: boolean }
+const { overlay = false } = Astro.props;
 const path = Astro.url.pathname;
 ---
-<header class="site-header wrap">
+<header class:list={['site-header', 'wrap', { overlay }]}>
   <a href="/" class="brand" aria-label="Suroguo home">
     <img src="/images/logo.png" alt="" width="36" height="45" />
     <span>Suroguo</span>
@@ -27,6 +30,7 @@ const path = Astro.url.pathname;
     padding-block: 1.25rem; position: relative; z-index: 2;
     border-bottom: 1px solid var(--hair);
   }
+  .site-header.overlay { position: absolute; top: 0; left: 0; right: 0; background: transparent; }
   .brand { display: flex; align-items: center; gap: 0.75rem; text-decoration: none; font-family: var(--font-head); font-weight: 500; font-size: var(--step-1); letter-spacing: 0.2em; text-transform: uppercase; }
   .brand img { width: 28px; height: auto; }
   ul { list-style: none; display: flex; gap: clamp(0.9rem, 3vw, 2.5rem); margin: 0; padding: 0; }

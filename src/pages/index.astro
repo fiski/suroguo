@@ -15,30 +15,14 @@ const tMinus = c.departed ? 'DEPARTED' : `T-${c.days}D ${pad(c.hours)}:${pad(c.m
 
 const missions = (await getCollection('missions')).sort((a, b) => a.data.order - b.data.order);
 ---
-<Base title="Suroguo">
+<Base title="Suroguo" overlayHeader>
   <section class="hero">
     <div class="hero-asteroid"><HeroAsteroid /></div>
-    <div class="wrap hero-grid">
-      <HudReadout class="hud-tl" items={[
-        { label: 'Designation', value: 'Survey target 09 · Candidate' },
-        { label: 'Length', value: '5.1 km' },
-        { label: 'Status', value: 'Surveyed' },
-      ]} />
-      <HudReadout class="hud-tr" align="right" items={[
-        { label: 'RA', value: '14h 29m 43s' },
-        { label: 'Dec', value: '−62° 40′ 46″' },
-        { label: 'T-minus', value: tMinus, id: 'hud-countdown' },
-      ]} />
-      <div class="hero-text">
-        <p class="eyebrow label">Suroguo Mining Corporation</p>
-        <h1>Voyage 2030</h1>
-        <p class="lede">Recruiting starts now.</p>
-        <p class="sub">Forty-eight places. One asteroid. The first permanent human presence beyond the Moon.</p>
-        <div class="actions">
-          <a class="button" href="/apply">Join the journey</a>
-          <a class="button ghost" href="/missions">Our missions</a>
-        </div>
-      </div>
+    <div class="wrap hero-text">
+      <p class="eyebrow label">Suroguo Mining Corporation</p>
+      <h1>Voyage 2030</h1>
+      <p class="lede">Recruiting starts now.</p>
+      <div class="actions"><a class="button" href="/apply">Join the journey</a></div>
     </div>
   </section>
 
@@ -78,32 +62,21 @@ const missions = (await getCollection('missions')).sort((a, b) => a.data.order -
 </script>
 
 <style>
+  /* The long asteroid fills the hero; the header floats over it (Base overlayHeader). Hero + header = 80% of the screen. */
   .hero {
-    position: relative; overflow: hidden; border-bottom: 1px solid var(--hair);
-    min-height: clamp(36rem, calc(100svh - 4.5rem), 60rem); display: flex;
+    position: relative; overflow: hidden;
+    height: clamp(32rem, 80svh, 56rem); display: flex; align-items: flex-end;
   }
-  /* the asteroid floats in the right two thirds, bleeding off the edge; text sits over its dark side */
-  .hero-asteroid { position: absolute; top: 0; bottom: 0; right: 0; width: 70%; pointer-events: none; }
-  .hero-grid {
-    position: relative; z-index: 1; flex: 1;
-    display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto 1fr auto; grid-template-areas: 'tl tr' '. .' 'text text';
-    gap: 1.5rem 2rem; padding-block: 2rem clamp(3rem, 8vh, 6rem);
-  }
-  .hud-tl { grid-area: tl; }
-  .hud-tr { grid-area: tr; justify-self: end; }
-  .hero-text { grid-area: text; max-width: 34rem; }
-  .hero-text h1 { text-shadow: 0 0 2rem #000; }
+  .hero-asteroid { position: absolute; inset: 0; pointer-events: none; }
+  .hero-text { position: relative; z-index: 1; padding-bottom: clamp(2.5rem, 7vh, 5rem); }
+  .hero-text h1 { text-shadow: 0 0 2rem #000; margin-bottom: 0.75rem; }
   .eyebrow.label { font-family: var(--font-mono); font-size: var(--step--1); margin-bottom: 1rem; }
   @media (max-width: 48rem) {
-    .hero { min-height: 0; }
-    .hero-asteroid { top: 7rem; bottom: auto; right: -12%; width: 124%; height: min(118vw, 30rem); }
-    .hero-grid { grid-template-columns: 1fr; grid-template-rows: auto; grid-template-areas: 'tl' 'ast' 'text' 'tr'; }
-    .hero-grid::before { content: ''; grid-area: ast; height: min(88vw, 23rem); }
-    .hud-tr { justify-self: start; }
+    /* the rock takes the upper part of the box; the text sits under it */
+    .hero-asteroid { bottom: auto; height: 68%; }
   }
   .lede { font-family: var(--font-head); font-size: var(--step-2); margin: 0 0 0.5rem; }
-  .sub { color: var(--muted); }
-  .actions { display: flex; flex-wrap: wrap; gap: 1rem; margin-top: 2rem; }
+  .actions { margin-top: 1.75rem; }
   .targets { padding-top: clamp(4rem, 9vw, 7rem); }
   .closing-grid { display: flex; justify-content: space-between; align-items: flex-end; gap: 1.5rem 3rem; flex-wrap: wrap; margin-top: clamp(1.5rem, 4vw, 3rem); }
   .closing-grid h2 { margin-bottom: 0.75rem; }
