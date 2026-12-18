@@ -10,7 +10,7 @@ import { chromium } from '@playwright/test';
 import sharp from 'sharp';
 
 const BASE = process.env.BASE_URL ?? 'http://localhost:4322/';
-const HIDE_ALL = '.starfield, .site-header, .hero-text, footer, .section-header, .intro, .strip, .orbit, #survey-grid .hud, .stage-doc, .moment, .close, #ops-scene .labels';
+const HIDE_ALL = '.starfield, .site-header, .hero-text, footer, .intro, .strip, .orbit, #survey-grid .hud, .stage-doc, .moment, .close, #ops-scene .labels';
 const shots = [
   { stage: '#hero-asteroid', w: 1600, h: 1000, dpr: 1, out: 'public/images/asteroid-hero.webp' },
   { stage: '#hero-asteroid', w: 390, h: 844, dpr: 2, out: 'public/images/asteroid-hero-phone.webp' },
@@ -28,7 +28,7 @@ for (const s of shots) {
       width: ${s.w}px !important; height: ${s.h}px !important; z-index: 10; aspect-ratio: auto !important; }` : '';
   await p.addStyleTag({ content: `
     html, body { background: transparent !important; }
-    ${HIDE_ALL}, ${s.stage} .still { visibility: hidden !important; }
+    ${HIDE_ALL}, ${s.stage} .still${s.stage === '#hero-asteroid' ? '' : ', #hero-asteroid'} { visibility: hidden !important; }
     ${fixed}
   ` });
   await p.locator(s.stage).scrollIntoViewIfNeeded();
