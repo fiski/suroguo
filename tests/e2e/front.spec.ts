@@ -4,7 +4,7 @@ import { FRONT_ROUTES } from './routes';
 test('home hero', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1, name: 'Voyage 2030' })).toBeVisible();
-  await expect(page.getByText('Recruiting starts now')).toBeVisible();
+  await expect(page.locator('.hero .type-line')).toHaveText('Recruiting starts now.');
   await expect(page.locator('main a[href="/apply"]').first()).toBeVisible();
   await expect(page.locator('main a[href="/missions/bennu"]').first()).toBeVisible();
   await expect(page.locator('main a[href="/missions/ryugu"]').first()).toBeVisible();

@@ -8,6 +8,7 @@ import HudReadout from '../components/HudReadout.astro';
 import SectionHeader from '../components/SectionHeader.astro';
 import OrbitDiagram from '../components/OrbitDiagram.astro';
 import { countdown } from '../lib/countdown';
+import { HERO_LINES } from '../lib/typewriter';
 
 const c = countdown(new Date());
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -21,7 +22,7 @@ const missions = (await getCollection('missions')).sort((a, b) => a.data.order -
     <div class="wrap hero-text">
       <p class="eyebrow label">Suroguo Mining Corporation</p>
       <h1>Voyage 2030</h1>
-      <p class="lede">Recruiting starts now.</p>
+      <p class="lede"><span class="sr-only">{HERO_LINES.join(' ')}</span><span class="type-line" aria-hidden="true">{HERO_LINES[0]}</span></p>
       <div class="actions"><a class="button" href="/apply">Join the journey</a></div>
     </div>
   </section>
@@ -54,6 +55,12 @@ const missions = (await getCollection('missions')).sort((a, b) => a.data.order -
 
 <script>
   import { countdown } from '../lib/countdown';
+  import { HERO_LINES } from '../lib/typewriter';
+  import { startTypewriter } from '../scripts/typewriter';
+
+  const line = document.querySelector<HTMLElement>('.hero .type-line');
+  if (line && !document.documentElement.classList.contains('reduced')) startTypewriter(line, HERO_LINES);
+
   const el = document.getElementById('hud-countdown');
   const pad = (n: number) => String(n).padStart(2, '0');
   const tick = () => {
@@ -78,7 +85,12 @@ const missions = (await getCollection('missions')).sort((a, b) => a.data.order -
     /* the rock takes the upper part of the box; the text sits under it */
     .hero-asteroid { bottom: auto; height: 68%; }
   }
-  .lede { font-family: var(--font-head); font-size: var(--step-2); margin: 0 0 0.5rem; }
+  /* one line, fixed height: cycling never wraps or moves the button */
+  .lede { font-family: var(--font-head); font-size: var(--step-2); line-height: 1.3; height: 1.3em; white-space: nowrap; margin: 0; }
+  .type-line[data-typing]::after {
+    content: ''; display: inline-block; width: 1px; height: 0.95em; margin-left: 0.12em;
+    vertical-align: -0.12em; background: currentColor;
+  }
   .actions { margin-top: 1.75rem; }
   .targets { padding-top: clamp(4rem, 9vw, 7rem); }
   .closing-grid { display: flex; justify-content: space-between; align-items: flex-end; gap: 1.5rem 3rem; flex-wrap: wrap; margin-top: clamp(1.5rem, 4vw, 3rem); }
