@@ -94,9 +94,10 @@ export async function startHeroAsteroid(stage: HTMLElement): Promise<AsteroidHan
     const camera = new THREE.PerspectiveCamera(28.6, 1, 0.1, 100);
 
     let w = 0, h = 0;
+    /** Sizes renderer and camera to the stage; returns false when nothing changed. */
     const layout = () => {
       const nw = stage.clientWidth, nh = stage.clientHeight;
-      if (!nw || !nh || (nw === w && nh === h)) return;
+      if (!nw || !nh || (nw === w && nh === h)) return false;
       w = nw; h = nh;
       renderer.setSize(w, h, false);
       const f = framing(w / h);
@@ -107,6 +108,7 @@ export async function startHeroAsteroid(stage: HTMLElement): Promise<AsteroidHan
       camera.updateProjectionMatrix();
       tumble.rotation.z = f.tilt;
       tumble.position.set(f.x, f.y, 0);
+      return true;
     };
 
     const pointer = { x: 0, y: 0, ex: 0, ey: 0 };
@@ -158,7 +160,7 @@ export async function startHeroAsteroid(stage: HTMLElement): Promise<AsteroidHan
 
     if (reduced) {
       setState('paused');
-      const ro = new ResizeObserver(() => { layout(); draw(); });
+      const ro = new ResizeObserver(() => { if (layout()) draw(); }); // its first callback is not a resize
       ro.observe(stage);
       const stop = () => { ro.disconnect(); renderer.dispose(); };
       onContextLost(stop);
@@ -188,7 +190,7 @@ export async function startHeroAsteroid(stage: HTMLElement): Promise<AsteroidHan
       pointer.y = (e.clientY / innerHeight) * 2 - 1;
     };
     addEventListener('pointermove', onMove, { passive: true });
-    const ro = new ResizeObserver(() => { layout(); if (!raf) draw(); });
+    const ro = new ResizeObserver(() => { if (layout() && !raf) draw(); });
     ro.observe(stage);
     sync();
 

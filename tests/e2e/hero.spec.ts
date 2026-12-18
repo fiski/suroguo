@@ -172,3 +172,11 @@ test('model failure shows the still at once', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('#hero-asteroid')).toHaveAttribute('data-still', 'shown', { timeout: 1500 });
 });
+
+test('reduced motion draws exactly one frame', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  await expect(page.locator('#hero-asteroid')).toHaveAttribute('data-state', 'paused', LIVE);
+  await page.waitForTimeout(1000); // let the resize observer's first callback run
+  expect((await handle(page)).frame).toBe(1);
+});
