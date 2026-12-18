@@ -9,7 +9,8 @@
 <div id="hero-asteroid" class="stage" data-state="static" data-still="wait" role="img"
   aria-label="Survey target 09, a long dark asteroid, its edge catching the sun">
   <picture>
-    <source media="(max-width: 48rem)" srcset="/images/asteroid-hero-phone.webp" />
+    <!-- same condition as TALL_LAYOUT in src/scripts/hero-asteroid.ts and the tall hero layout in index.astro -->
+    <source media="(max-width: 48rem), (orientation: portrait)" srcset="/images/asteroid-hero-phone.webp" />
     <img class="still" src="/images/asteroid-hero.webp" alt="" aria-hidden="true" decoding="async" fetchpriority="high" />
   </picture>
 </div>

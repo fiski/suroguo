@@ -8,7 +8,17 @@ export interface AsteroidHandle {
   readonly sunrise: boolean;
   /** 0..1; advances only while the loop runs. 1 when there is no sunrise. */
   readonly sunriseProgress: number;
+  /** Which framing is in use: `tall` matches the CSS tall layout and the phone still. */
+  readonly framing: Framing;
 }
+
+type Framing = 'wide' | 'tall';
+
+/**
+ * The one condition for the tall (phone / portrait) hero. The same query is written in
+ * src/pages/index.astro (hero layout) and src/components/HeroAsteroid.astro (phone still): keep all three equal.
+ */
+export const TALL_LAYOUT = '(max-width: 48rem), (orientation: portrait)';
 
 type State = 'static' | 'live' | 'paused';
 
@@ -19,15 +29,16 @@ const outExpo = (x: number) => (x >= 1 ? 1 : 1 - Math.pow(2, -10 * x));
 
 /**
  * Framing for the long asteroid (model: long axis X, normalised here to 2 units).
- * Wide boxes: a rising diagonal that runs off the upper right, lower-left end above the text.
- * Tall boxes (phones): steeper, crossing the box and running off both sides.
+ * Wide layout: a rising diagonal that runs off the upper right, lower-left end above the text.
+ * Tall layout (phones, portrait tablets): steeper, crossing the box and running off both sides; the visible
+ * width is fixed, so the phone still cover-fits the box the same way.
  */
-function framing(aspect: number) {
+function framing(mode: Framing, aspect: number) {
   const vfov = 28.6;
-  if (aspect >= 1.2) return { vfov, tilt: 0.36, dist: 2.25, x: 0.36, y: 0.27 };
+  if (mode === 'wide') return { vfov, tilt: 0.36, dist: 2.25, x: 0.36, y: 0.27 };
   const width = 1.55; // visible width in model units
   const dist = width / aspect / (2 * Math.tan((vfov * Math.PI) / 360));
-  return { vfov, tilt: 0.62, dist, x: 0.06, y: 0.02 };
+  return { vfov, tilt: 0.62, dist, x: 0.06, y: 0.09 };
 }
 
 /**
@@ -93,14 +104,17 @@ export async function startHeroAsteroid(stage: HTMLElement): Promise<AsteroidHan
 
     const camera = new THREE.PerspectiveCamera(28.6, 1, 0.1, 100);
 
+    const tallQuery = matchMedia(TALL_LAYOUT);
+    let mode: Framing = tallQuery.matches ? 'tall' : 'wide';
     let w = 0, h = 0;
     /** Sizes renderer and camera to the stage; returns false when nothing changed. */
     const layout = () => {
       const nw = stage.clientWidth, nh = stage.clientHeight;
-      if (!nw || !nh || (nw === w && nh === h)) return false;
-      w = nw; h = nh;
+      const nm: Framing = tallQuery.matches ? 'tall' : 'wide';
+      if (!nw || !nh || (nw === w && nh === h && nm === mode)) return false;
+      w = nw; h = nh; mode = nm;
       renderer.setSize(w, h, false);
-      const f = framing(w / h);
+      const f = framing(mode, w / h);
       camera.fov = f.vfov;
       camera.aspect = w / h;
       camera.position.set(0, 0, f.dist);
@@ -156,6 +170,7 @@ export async function startHeroAsteroid(stage: HTMLElement): Promise<AsteroidHan
       get frame() { return frame; },
       get sunrise() { return sunrise; },
       get sunriseProgress() { return progress(); },
+      get framing() { return mode; },
     });
 
     if (reduced) {

@@ -81,7 +81,8 @@ const missions = (await getCollection('missions')).sort((a, b) => a.data.order -
   .hero-text { position: relative; z-index: 1; padding-bottom: clamp(2.5rem, 7vh, 5rem); }
   .hero-text h1 { text-shadow: 0 0 2rem #000; margin-bottom: 0.75rem; }
   .eyebrow.label { font-family: var(--font-mono); font-size: var(--step--1); margin-bottom: 1rem; }
-  @media (max-width: 48rem) {
+  /* tall layout: same condition as TALL_LAYOUT in src/scripts/hero-asteroid.ts and the phone still */
+  @media (max-width: 48rem), (orientation: portrait) {
     /* the rock takes the upper part of the box; the text sits under it */
     .hero-asteroid { bottom: auto; height: 68%; }
   }
