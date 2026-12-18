@@ -25,21 +25,27 @@ The first time you run browser tests: `npx playwright install chromium`. On Linu
 
 ## The home hero asteroid
 
-The hero renders `public/models/hero-asteroid.glb` live in 3D with three.js (`src/scripts/hero-asteroid.ts`) on a transparent canvas over the starfield (`src/components/Starfield.astro`, generated at build time, on every public page). Until the model loads — and with JavaScript off, without WebGL, or if the model fails — the page shows the still `public/images/asteroid-hero.webp`. Under reduced motion it renders one frame and stops.
+The hero is one long, mostly shadowed asteroid on a rising diagonal, about 80% of the screen tall with the header floating over it (`overlayHeader` on `Base`). It renders `public/models/hero-asteroid.glb` live in 3D with three.js (`src/scripts/hero-asteroid.ts`) on a transparent canvas over the starfield (`src/components/Starfield.astro`). Framing, lights and the sunrise live in that script; tall (phone) boxes get a steeper, larger framing.
 
-The still is the scene's own first frame. After changing the model, lighting or framing, regenerate it against a running preview (`npm run build && npm run preview -- --port 4322`):
+**Sunrise and stills.** With JavaScript, the still waits hidden (`#hero-asteroid[data-still="wait"]`). If the canvas goes live first, the light sweeps round the rock from behind over about 3 s (expo-out, advancing only while the loop runs). If it isn't live within 2.5 s, or 3D fails (no WebGL, model error, lost GPU context), `data-still="shown"` and the still appears; a canvas that arrives later starts already lit. Without JavaScript the still shows at once. Under reduced motion one lit frame renders and nothing moves.
+
+The stills are the scene's own lit frame, one per framing: `public/images/asteroid-hero.webp` (desktop) and `public/images/asteroid-hero-phone.webp` (≤ 48rem, via `<picture>`). After changing the model, lighting or framing, regenerate them against a running preview (`npm run build && npm run preview -- --port 4322`):
 
 ```bash
-node scripts/render-hero-still.mjs   # → public/images/asteroid-hero.webp
+node scripts/render-hero-still.mjs   # → asteroid-hero.webp, asteroid-hero-phone.webp, survey-grid.webp
 ```
 
-`hero-asteroid.glb` is model A2 from the TurboSquid asteroid pack (raw files in the gitignored `assets-src/`, download origins in `assets-src/SOURCES.txt`; check the licence before launch). It was converted with the scripts in `~/Developer/Blender/scripts/asteroid_library/`: `01_convert.py` runs in Blender and exports Draco GLBs for every pack model, then `02_glb_textures.py` shrinks the embedded textures to 1024² WebP. The exporter ignores downsized images, which is why that second step exists. The other candidates and a contact sheet are in `~/Developer/Blender/out/asteroid_library/`.
+**Typewriter line.** Under "Voyage 2030" one line cycles: `Recruiting starts now.` → `Forty-eight places.` → `One asteroid.` → `Leaving September 2030.` (`src/lib/typewriter.ts`, driven by `src/scripts/typewriter.ts`). The first line is in the HTML; screen readers get all four once; it pauses off-screen and doesn't run under reduced motion.
+
+**Readouts** that used to sit in the hero corners now live further down: the target data in the Survey section (`.survey-hud`), the T-minus countdown under the orbit diagram (`.countdown-hud`, `#hud-countdown`).
+
+**The model.** `hero-asteroid.glb` is model A2 from the TurboSquid asteroid pack (raw files in the gitignored `assets-src/`, download origins in `assets-src/SOURCES.txt`; **check the licence before launch**), straightened onto its principal axes (long → X) and stretched ×1.75 to about 3.5:1. It is built by the scripts in `~/Developer/Blender/scripts/asteroid_library/`: `01_convert.py` runs in Blender and exports Draco GLBs (job `hero` adds the alignment and stretch), then `02_glb_textures.py` shrinks the embedded textures to 1024² WebP. The exporter ignores downsized images, which is why that second step exists. The other converted candidates and a contact sheet are in `~/Developer/Blender/out/asteroid_library/`.
 
 ```bash
 cd ~/Developer/Blender/scripts/asteroid_library
-python3 <blender-agent-skills>/skills/blender-core/scripts/run_in_blender.py 01_convert.py
-python3 -I 02_glb_textures.py 1024 ../../out/asteroid_library/a?.glb ../../out/asteroid_library/r?.glb
-cp ../../out/asteroid_library/a2.glb ~/Developer/Suroguo/public/models/hero-asteroid.glb
+python3 <blender-agent-skills>/skills/blender-core/scripts/run_in_blender.py 01_convert.py -- --only hero
+python3 -I 02_glb_textures.py 1024 ../../out/asteroid_library/hero.glb
+cp ../../out/asteroid_library/hero.glb ~/Developer/Suroguo/public/models/hero-asteroid.glb
 ```
 
 The survey grid still uses `public/models/asteroid.glb`, which comes from the Blender project in `~/Developer/Blender` (`asteroid_09.blend`, scene `Asteroid_09`):

@@ -28,6 +28,8 @@
 
 ### Step 3: Brainstorm the new hero
 
+**Done 2026-12-18.** Camera A (portrait of the target) chosen; typewriter option 1. Design: `docs/superpowers/specs/2026-12-18-hero-asteroid-design.md`. Built by `docs/superpowers/plans/2026-12-18-hero-long-asteroid.md`.
+
 - **Concept:** a long asteroid lying diagonally across a dark starfield, with a cold light catching one edge. The user's Figma frame is only a mood reference; design it fresh.
 - **Model:** the most elongated model from the pack, or one stretched in Blender.
 - **Layout and motion:** Anduril-style inset frame, slow drift plus a light sweep along the edge, reveals over about 1 s with `cubic-bezier(0.19,1,0.22,1)`. Study the saved Anduril page for timing and layout only; don't copy its code, font or branding.
