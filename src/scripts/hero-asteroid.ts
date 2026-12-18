@@ -4,22 +4,41 @@ export interface AsteroidHandle {
   stop(): void;
   /** Frames drawn so far (for tests). */
   readonly frame: number;
+  /** True if this load plays the sunrise (the canvas went live before the still appeared). */
+  readonly sunrise: boolean;
+  /** 0..1; advances only while the loop runs. 1 when there is no sunrise. */
+  readonly sunriseProgress: number;
 }
 
 type State = 'static' | 'live' | 'paused';
 
-/** Camera direction from the Blender hero camera (A09_Camera), converted to glTF Y-up. */
-const VIEW_DIR = [0.5, -2.2, 11] as const;
-/** Framing radius around the normalised model (longest side = 2 units). */
-const FRAME_R = 1.2;
+/** Sunrise length in seconds of rendered time. */
+const SUNRISE_S = 3;
+/** Expo-out, the curve of cubic-bezier(0.19, 1, 0.22, 1). */
+const outExpo = (x: number) => (x >= 1 ? 1 : 1 - Math.pow(2, -10 * x));
 
 /**
- * Renders the survey asteroid in 3D on a transparent canvas inside `stage`, over the page's starfield.
- * Until the model is up — and whenever WebGL or the model is unavailable — the still image already in
- * `stage` stays visible. Returns null if it never goes live.
+ * Framing for the long asteroid (model: long axis X, normalised here to 2 units).
+ * Wide boxes: a rising diagonal that runs off the upper right, lower-left end above the text.
+ * Tall boxes (phones): steeper, crossing the box and running off both sides.
+ */
+function framing(aspect: number) {
+  const vfov = 28.6;
+  if (aspect >= 1.2) return { vfov, tilt: 0.36, dist: 2.25, x: 0.36, y: 0.27 };
+  const width = 1.55; // visible width in model units
+  const dist = width / aspect / (2 * Math.tan((vfov * Math.PI) / 360));
+  return { vfov, tilt: 0.62, dist, x: 0.06, y: 0.02 };
+}
+
+/**
+ * Renders the hero asteroid in 3D on a transparent canvas inside `stage`, over the page's starfield.
+ * `stage[data-still]` is `wait` until either the canvas is live (the still never shows; the sunrise plays)
+ * or the inline 2.5 s timer / a failure sets it to `shown` (the still shows; a later canvas starts lit).
+ * Returns null if it never goes live.
  */
 export async function startHeroAsteroid(stage: HTMLElement): Promise<AsteroidHandle | null> {
   const setState = (s: State) => (stage.dataset.state = s);
+  const showStill = () => { stage.dataset.still = 'shown'; setState('static'); };
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   try {
@@ -30,13 +49,13 @@ export async function startHeroAsteroid(stage: HTMLElement): Promise<AsteroidHan
     canvas.className = 'asteroid-canvas';
     canvas.setAttribute('aria-hidden', 'true');
     const gl = canvas.getContext('webgl2', { alpha: true, antialias: true, premultipliedAlpha: true });
-    if (!gl) return null;
+    if (!gl) { showStill(); return null; }
     const renderer = new THREE.WebGLRenderer({ canvas, context: gl, alpha: true, antialias: true });
     renderer.setClearColor(0x000000, 0);
     renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.1;
+    renderer.toneMapping = THREE.AgXToneMapping;
+    renderer.toneMappingExposure = 1.15;
 
     const model = await loadAsteroid(HERO_MODEL);
     const scene = new THREE.Scene();
@@ -44,38 +63,35 @@ export async function startHeroAsteroid(stage: HTMLElement): Promise<AsteroidHan
       const mesh = o as import('three').Mesh;
       if (mesh.isMesh) {
         const m = mesh.material as import('three').MeshStandardMaterial;
-        // dark carbonaceous grey; a textured model keeps its own albedo (the tint would multiply it to near-black)
-        if (!m.map) m.color.set(0x5c5955);
-        m.roughness = 0.97;
+        if (!m.map) m.color.set(0x5c5955); // untextured fallback: dark carbonaceous grey
+        else m.color.setScalar(0.62); // darken the texture towards a coal-dark rock
+        m.roughness = 0.95;
         m.metalness = 0;
-        if (m.normalMap) m.normalScale.set(1.4, 1.4);
+        if (m.normalMap) m.normalScale.set(1.3, 1.3);
       }
     });
-    // centre and normalise: longest side = 2 units
+    // centre and normalise: longest side (X) = 2 units
     const bounds = new THREE.Box3().setFromObject(model);
     const size = bounds.getSize(new THREE.Vector3());
     model.position.sub(bounds.getCenter(new THREE.Vector3()));
-    const pivot = new THREE.Group();
+    const pivot = new THREE.Group(); // rolls about the long axis
     pivot.add(model);
     pivot.scale.setScalar(2 / Math.max(size.x, size.y, size.z));
-    pivot.rotation.order = 'XYZ';
-    const tumble = new THREE.Group();
+    const tumble = new THREE.Group(); // tilts the rock onto the diagonal, places it in the frame
     tumble.add(pivot);
-    tumble.rotation.z = 0.32; // long axis on a rising diagonal, like the reference stills
     scene.add(tumble);
 
-    // one hard sun, raking low from the side; a faint cool bounce on the far limb; almost no fill
-    const sun = new THREE.DirectionalLight(0xfff6ec, 6);
-    const sunBase = new THREE.Vector3(-3, 1.8, -0.2);
-    sun.position.copy(sunBase);
+    // warm key from upper left and a little behind the rock: most of the face in shadow, a lit spine
+    const sun = new THREE.DirectionalLight(0xfff1e2, 7);
+    const sunBase = new THREE.Vector3(-1, 0.42, -0.38).normalize().multiplyScalar(5);
     scene.add(sun);
-    const rim = new THREE.DirectionalLight(0x9db8e8, 0.25);
-    rim.position.set(2.5, -1.5, 1);
+    // cold rim from behind right
+    const rim = new THREE.DirectionalLight(0xb4ccff, 1.1);
+    rim.position.set(0.6, -0.1, -0.8).multiplyScalar(5);
     scene.add(rim);
-    scene.add(new THREE.AmbientLight(0xffffff, 0.015));
+    scene.add(new THREE.AmbientLight(0xffffff, 0.01));
 
-    const camera = new THREE.PerspectiveCamera(28, 1, 0.1, 100);
-    const viewDir = new THREE.Vector3(...VIEW_DIR).normalize();
+    const camera = new THREE.PerspectiveCamera(28.6, 1, 0.1, 100);
 
     let w = 0, h = 0;
     const layout = () => {
@@ -83,26 +99,37 @@ export async function startHeroAsteroid(stage: HTMLElement): Promise<AsteroidHan
       if (!nw || !nh || (nw === w && nh === h)) return;
       w = nw; h = nh;
       renderer.setSize(w, h, false);
-      const aspect = w / h;
-      camera.aspect = aspect;
-      const vHalf = THREE.MathUtils.degToRad(camera.fov / 2);
-      const dist = Math.max(FRAME_R / Math.tan(vHalf), FRAME_R / (Math.tan(vHalf) * aspect));
-      camera.position.copy(viewDir).multiplyScalar(dist);
+      const f = framing(w / h);
+      camera.fov = f.vfov;
+      camera.aspect = w / h;
+      camera.position.set(0, 0, f.dist);
       camera.lookAt(0, 0, 0);
       camera.updateProjectionMatrix();
+      tumble.rotation.z = f.tilt;
+      tumble.position.set(f.x, f.y, 0);
     };
 
     const pointer = { x: 0, y: 0, ex: 0, ey: 0 };
     let scroll = 0, t = 0, frame = 0;
+    const sunrise = !reduced && stage.dataset.still !== 'shown';
+    let sunT = sunrise ? 0 : SUNRISE_S;
     const axisY = new THREE.Vector3(0, 1, 0), axisX = new THREE.Vector3(1, 0, 0);
+    const progress = () => Math.min(sunT / SUNRISE_S, 1);
 
     const draw = () => {
-      // ease the sun toward the pointer (±25°) so craters rake in and out of shadow
+      const e = outExpo(progress());
+      // sunrise: the key starts low behind the rock and swings round along its length into place
+      const swing = -(1 - e) * 1.25; // negative: from behind the rock (away from the camera)
+      // after it: a slow drift, and the pointer nudges the key by up to ±15°
       pointer.ex += (pointer.x - pointer.ex) * 0.05;
       pointer.ey += (pointer.y - pointer.ey) * 0.05;
-      sun.position.copy(sunBase).applyAxisAngle(axisY, pointer.ex * 0.44).applyAxisAngle(axisX, -pointer.ey * 0.44);
-      pivot.rotation.x = 1.1 + t * 0.06 + scroll * 0.6; // 1.1: start on the broad, peanut-shaped side
-      pivot.rotation.y = t * 0.025;
+      const drift = Math.sin(t * 0.3) * 0.06;
+      sun.position.copy(sunBase)
+        .applyAxisAngle(axisY, swing + drift + pointer.ex * 0.26)
+        .applyAxisAngle(axisX, -pointer.ey * 0.26);
+      sun.intensity = 7 * (0.04 + 0.96 * e);
+      rim.intensity = 1.1 * (0.3 + 0.7 * e);
+      pivot.rotation.x = 2.6 + t * 0.012 + scroll * 0.6; // a craggy face to camera, barely rolling
       tumble.scale.setScalar(1 - scroll * 0.15);
       renderer.render(scene, camera);
       frame++;
@@ -117,7 +144,7 @@ export async function startHeroAsteroid(stage: HTMLElement): Promise<AsteroidHan
       canvas.addEventListener('webglcontextlost', () => {
         stop();
         canvas.remove();
-        setState('static');
+        showStill();
       }, { once: true });
     };
 
@@ -125,6 +152,8 @@ export async function startHeroAsteroid(stage: HTMLElement): Promise<AsteroidHan
       setScroll(p: number) { scroll = Math.min(Math.max(p, 0), 1); },
       stop,
       get frame() { return frame; },
+      get sunrise() { return sunrise; },
+      get sunriseProgress() { return progress(); },
     });
 
     if (reduced) {
@@ -139,8 +168,10 @@ export async function startHeroAsteroid(stage: HTMLElement): Promise<AsteroidHan
     let raf = 0, last = 0, visible = true, onScreen = true;
     const loop = (now: number) => {
       raf = requestAnimationFrame(loop);
-      t += last ? Math.min(now - last, 100) / 1000 : 0;
+      const dt = last ? Math.min(now - last, 100) / 1000 : 0;
       last = now;
+      t += dt;
+      sunT += dt; // rendered time only, so the sunrise pauses with the loop
       draw();
     };
     const sync = () => {
@@ -172,7 +203,7 @@ export async function startHeroAsteroid(stage: HTMLElement): Promise<AsteroidHan
     return handle(stop);
   } catch (err) {
     console.warn('3D asteroid unavailable, keeping the still image.', err);
-    setState('static');
+    showStill();
     return null;
   }
 }

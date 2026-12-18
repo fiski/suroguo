@@ -10,6 +10,8 @@ test('headline and sign-up visible before 3D loads', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1, name: 'Voyage 2030' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Join the journey' })).toHaveAttribute('href', '/apply');
   await expect(page.locator('#hero-asteroid')).toHaveAttribute('data-state', 'static');
+  await expect(page.locator('#hero-asteroid')).toHaveAttribute('data-still', 'shown', { timeout: 3500 });
+  await expect(page.locator('#hero-asteroid img.still')).toBeVisible();
 });
 
 test('goes live and animates', async ({ page }) => {
@@ -51,11 +53,16 @@ test('pauses off-screen', async ({ page }) => {
 });
 
 test('resize to phone keeps no horizontal scroll', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('/');
   await expect(page.locator('#hero-asteroid')).toHaveAttribute('data-state', 'live', LIVE);
   await page.setViewportSize({ width: 375, height: 800 });
   await page.waitForTimeout(400);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.waitForTimeout(400);
+  expect(errors).toEqual([]);
 });
 
 test('countdown shows days to departure', async ({ page }) => {
@@ -121,4 +128,47 @@ test('header overlays the hero on the home page only', async ({ page }) => {
   expect(hero).toBe(hdr);
   await page.goto('/missions');
   await expect(page.locator('.site-header')).not.toHaveClass(/overlay/);
+});
+
+type H = { sunrise: boolean; sunriseProgress: number; frame: number };
+const handle = (page: Page) => page.evaluate(() => {
+  const h = (window as unknown as { suroguoAsteroid: H }).suroguoAsteroid;
+  return { sunrise: h.sunrise, sunriseProgress: h.sunriseProgress, frame: h.frame };
+});
+
+test('fast load: sunrise from dark, still never shown', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('#hero-asteroid')).toHaveAttribute('data-state', 'live', LIVE);
+  expect((await handle(page)).sunrise).toBe(true);
+  await expect(page.locator('#hero-asteroid')).toHaveAttribute('data-still', 'wait');
+});
+
+test('slow load: still first, then a lit canvas without sunrise', async ({ page }) => {
+  await page.route(HERO_MODEL, async (r) => { await new Promise((f) => setTimeout(f, 4000)); await r.continue(); });
+  await page.goto('/');
+  await expect(page.locator('#hero-asteroid')).toHaveAttribute('data-still', 'shown', { timeout: 3500 });
+  await expect(page.locator('#hero-asteroid img.still')).toBeVisible();
+  await expect(page.locator('#hero-asteroid')).toHaveAttribute('data-state', 'live', LIVE);
+  const h = await handle(page);
+  expect(h.sunrise).toBe(false);
+  expect(h.sunriseProgress).toBe(1);
+});
+
+test('sunrise pauses off-screen and continues on return', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('#hero-asteroid')).toHaveAttribute('data-state', 'live', LIVE);
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  await expect(page.locator('#hero-asteroid')).toHaveAttribute('data-state', 'paused');
+  const away = (await handle(page)).sunriseProgress;
+  expect(away).toBeLessThan(1);
+  await page.waitForTimeout(3500);
+  expect((await handle(page)).sunriseProgress).toBe(away);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect.poll(async () => (await handle(page)).sunriseProgress, { timeout: 8000 }).toBe(1);
+});
+
+test('model failure shows the still at once', async ({ page }) => {
+  await page.route(HERO_MODEL, (r) => r.abort());
+  await page.goto('/');
+  await expect(page.locator('#hero-asteroid')).toHaveAttribute('data-still', 'shown', { timeout: 1500 });
 });
