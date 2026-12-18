@@ -37,18 +37,12 @@ test('reduced motion: no hidden states and no split text', async ({ page }) => {
   await expect(page.locator('[data-type] span')).toHaveCount(0);
 });
 
-// Task 3 re-homes the readouts
-test.fixme('typed labels keep their final text for eyes and screen readers', async ({ page }) => {
+test('typed labels hold their text once after typing in', async ({ page }) => {
   await page.goto('/');
-  await page.waitForTimeout(2000);
-  const dd = page.locator('.hud-tl dd').first();
-  // splitText keeps one visually-hidden copy for assistive tech and hides the animated letters from it
-  const parts = await dd.evaluate((el) => {
-    const spoken = el.firstElementChild?.textContent ?? ''; // the visually-hidden copy comes first
-    return { spoken, seen: (el.textContent ?? '').slice(spoken.length) };
-  });
-  expect(parts.spoken).toBe('Survey target 09 · Candidate');
-  expect(parts.seen).toBe('Survey target 09 · Candidate');
+  await page.waitForTimeout(2500);
+  const dd = page.locator('.survey-hud dd').first();
+  expect(await dd.evaluate((el) => el.textContent)).toBe('Survey target 09 · Candidate');
+  await expect(dd.locator('span')).toHaveCount(0);
 });
 
 test('a runtime error in the motion script still reveals everything', async ({ page }) => {

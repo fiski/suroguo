@@ -15,13 +15,18 @@ const done = () => { (window as unknown as { __suroguoMotion?: boolean }).__suro
 
 try {
   if (!reduced) {
-    const intro = createTimeline({ defaults: { ease: 'outQuad' } });
+    // Typed text is split into letters only while it types in; reverting afterwards leaves plain text,
+    // so copying a label gives its value once (splitText keeps a hidden duplicate for screen readers).
+    const splits: { revert(): unknown }[] = [];
+    const intro = createTimeline({ defaults: { ease: 'outQuad' }, onComplete: () => splits.forEach((s) => s.revert()) });
 
     const lines = document.querySelectorAll<SVGGeometryElement>('[data-draw]');
     if (lines.length) intro.add(svg.createDrawable(lines), { draw: ['0 0', '0 1'], duration: 700, delay: stagger(60) }, 0);
 
     document.querySelectorAll<HTMLElement>('[data-type]').forEach((el, i) => {
-      const { chars } = splitText(el, { chars: true });
+      const split = splitText(el, { chars: true });
+      splits.push(split);
+      const { chars } = split;
       intro.add(chars, { opacity: [0, 1], duration: 30, delay: stagger(14) }, 150 + i * 70);
     });
 

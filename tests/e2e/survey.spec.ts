@@ -46,3 +46,9 @@ test('orbit chart labels the voyage and draws in', async ({ page }) => {
   await expect(chart.getByText('Survey target 09')).toBeVisible();
   await expect(page.getByRole('link', { name: 'Join Voyage 2030' })).toHaveAttribute('href', '/apply');
 });
+
+test('target readouts live in the survey section', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('.survey .survey-hud')).toContainText('Survey target 09 · Candidate');
+  await expect(page.locator('.survey .survey-hud')).toContainText('−62° 40′ 46″');
+});

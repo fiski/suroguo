@@ -3,11 +3,19 @@
  * "Every tonne, accounted for": target 09 as a point cloud over its survey grid (src/scripts/survey-grid.ts),
  * with a keyword strip underneath. The still (public/images/survey-grid.webp) shows until the scene is up.
  */
+import HudReadout from './HudReadout.astro';
 ---
 <div class="survey">
   <div class="intro">
     <h2 id="survey-h">Every tonne, accounted for</h2>
     <p class="title-sub">Survey target 09 · surface model</p>
+    <HudReadout class="survey-hud" items={[
+      { label: 'Designation', value: 'Survey target 09 · Candidate' },
+      { label: 'Length', value: '5.1 km' },
+      { label: 'Status', value: 'Surveyed' },
+      { label: 'RA', value: '14h 29m 43s' },
+      { label: 'Dec', value: '−62° 40′ 46″' },
+    ]} />
     <p class="claim">Our survey teams map each target to the metre before a single crew member leaves Earth.</p>
     <span class="tick" aria-hidden="true"></span>
     <p class="claim">Nothing is left to chance, because the people we send are the most valuable thing we have.</p>
@@ -70,7 +78,8 @@
   }
   .intro { grid-area: intro; position: relative; z-index: 1; padding-top: 1rem; }
   .intro h2 { margin-bottom: 0.4rem; }
-  .title-sub { color: var(--scan); font-family: var(--font-head); font-size: var(--step-1); margin-bottom: 2.5rem; }
+  .title-sub { color: var(--scan); font-family: var(--font-head); font-size: var(--step-1); margin-bottom: 1.5rem; }
+  .intro :global(.survey-hud) { margin-bottom: 2.5rem; }
   .claim { font-family: var(--font-head); font-size: var(--step-1); line-height: 1.35; max-width: 20rem; margin-bottom: 1.25rem; }
   .tick { display: block; width: 1.5rem; height: 1px; background: var(--hair-strong); margin-bottom: 1.75rem; }
 

@@ -58,10 +58,9 @@ test('resize to phone keeps no horizontal scroll', async ({ page }) => {
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
 });
 
-// Task 3 re-homes the readouts
-test.fixme('countdown shows days to departure', async ({ page }) => {
+test('countdown shows days to departure', async ({ page }) => {
   await page.goto('/');
-  await expect(page.locator('#hud-countdown')).toHaveText(/T-\d+D \d{2}:\d{2}:\d{2}/);
+  await expect(page.locator('.closing #hud-countdown')).toHaveText(/T-\d+D \d{2}:\d{2}:\d{2}/);
 });
 
 test('three.js loads on the home page only', async ({ page }) => {
