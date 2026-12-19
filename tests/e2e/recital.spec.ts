@@ -55,6 +55,7 @@ test('sign-up asks for the Recital, then shows its result', async ({ page }) => 
 
 test('a failed Recital still lets you sign up', async ({ page }) => {
   await recite(page, (word, i) => (i < 3 ? word : 'Why?'));
+  await expect(page.locator('#recital-result')).toContainText('Off baseline'); // saved once the result shows
   await page.goto('/apply');
   await expect(page.locator('#recital-status')).toContainText('Off baseline');
   await expect(page.getByRole('button', { name: /sign up/i })).toBeEnabled();
