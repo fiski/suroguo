@@ -11,21 +11,13 @@ Design and decisions: `docs/superpowers/specs/2026-12-17-suroguo-site-design.md`
 
 The site's present is **2027**. The voyage being recruited for is **Voyage 2030**, departing **1 September 2030** (the hero's T-minus counts down to it live). Mission and archive history runs up to early 2027, the in-world present. "Suroguo Deep Resource Corporation" exists only in the lore, as a subsidiary of Suroguo Mining Corporation.
 
-## Run it
+## Develop
 
-```bash
-npm install
-npm run dev        # http://localhost:4321
-npm run build      # static site in dist/
-npm test           # unit tests
-npm run test:e2e   # browser tests against the built site on port 4322 (run `npm run build` first)
-```
+`npm run dev` · `npm run build` · `npm test` · `npm run test:e2e` (needs a build and `npx playwright install chromium`). Keep the `@emnapi` overrides in `package.json`: `npm run check` breaks without them.
 
-The first time you run browser tests: `npx playwright install chromium`. On Linux, if it complains about missing libraries, also run `sudo npx playwright install-deps chromium`. Without sudo, point `LD_LIBRARY_PATH` at extracted copies of the libraries instead (this WSL setup keeps them in `~/.cache/ms-playwright/local-libs/root/usr/lib/x86_64-linux-gnu`).
+## Page heroes
 
-`npm run check` (`astro check`) needs the `overrides` in `package.json` that pin `@emnapi/runtime` and `@emnapi/core` to `2.0.0-beta.3`: `@astrojs/astro2tsx` is built against that beta, and with npm's default `1.x` its WASM exports come back undefined (`convertToTsx is not a function`). Drop the overrides once the language server ships a fixed dependency range.
-
-**Page heroes.** Vision, Careers, Missions and Sign-up open with `src/components/PageHero.astro`: a very large title, a foot row with a bracketed tag, the opening statement and an arrow to the page's first section, filling the first screen under the header. An optional `aside` slot puts a Hairline figure beside the title. Role links go to `/apply?role=<id>#sign-up`, so they land on the form, not the hero.
+Vision, Careers, Missions and Sign-up open with `src/components/PageHero.astro`: a very large title, a foot row with a bracketed tag, the opening statement and an arrow to the page's first section, filling the first screen under the header. An optional `aside` slot puts a Hairline figure beside the title. Role links go to `/apply?role=<id>#sign-up`, so they land on the form, not the hero.
 
 ## The home hero asteroid
 
