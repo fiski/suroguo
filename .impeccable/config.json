@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "src/components/CharterScan.astro"
+        ],
+        "createdAt": "2026-12-19T23:17:54.853Z",
+        "reason": "Claude: .ring::after is a centred 0.4rem dot (inset:0; margin:auto) inside a ringed target node, not a side border stripe"
+      }
+    ]
+  }
+}

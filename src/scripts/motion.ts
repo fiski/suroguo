@@ -7,6 +7,7 @@ import { animate, createTimeline, onScroll, splitText, stagger, svg } from 'anim
  *   data-count  – a number that ticks up to the value in its text
  *   data-reveal – a block that rises in when it scrolls into view
  *   data-dots   – a dot count whose filled dots fill in one by one when it scrolls into view
+ *   data-sketch – an SVG drawing whose strokes all draw in when it scrolls into view
  * Hidden start states live in global.css under html.js:not(.reduced):not(.motion-off),
  * so nothing is hidden without JavaScript or under reduced motion.
  */
@@ -56,6 +57,19 @@ try {
       }
     }, { rootMargin: '0px 0px -40px 0px' });
     document.querySelectorAll<HTMLElement>('[data-reveal]').forEach((el) => io.observe(el));
+
+    // Hairline drawings draw themselves in, once, on scroll.
+    const drawIo = new IntersectionObserver((entries) => {
+      for (const e of entries) {
+        if (!e.isIntersecting) continue;
+        drawIo.unobserve(e.target);
+        const el = e.target as SVGElement;
+        el.style.opacity = '1';
+        const parts = el.querySelectorAll<SVGGeometryElement>('path, circle, rect, line, ellipse, polyline');
+        if (parts.length) animate(svg.createDrawable(parts), { draw: ['0 0', '0 1'], duration: 1400, delay: stagger(Math.min(600 / parts.length, 60)), ease: 'outExpo' });
+      }
+    }, { rootMargin: '0px 0px -12% 0px' });
+    document.querySelectorAll<SVGElement>('[data-sketch]').forEach((el) => drawIo.observe(el));
 
     // Dot counts fill in once, first dot to last, within 900 ms.
     const dotIo = new IntersectionObserver((entries) => {

@@ -9,3 +9,6 @@ playwright-report/
 # Raw source assets (models, textures, references) — not shipped
 assets-src/
 *:Zone.Identifier
+
+# Visual references (not shipped)
+inspo/

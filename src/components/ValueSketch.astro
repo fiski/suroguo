@@ -1,0 +1,60 @@
+---
+/**
+ * Abstract hairline drawing for one of the four values on /vision. Decorative (aria-hidden).
+ * The strokes draw themselves in when the drawing scrolls into view (data-sketch, src/scripts/motion.ts);
+ * the accent stroke is the drawing's one point of attention.
+ */
+interface Props { kind: 'mankind' | 'courage' | 'discipline' | 'abundance'; class?: string }
+const { kind, class: cls } = Astro.props;
+
+// Discipline: a dial with 60 minute ticks, every fifth one long
+const ticks = Array.from({ length: 60 }, (_, i) => {
+  const a = (i / 60) * Math.PI * 2;
+  const r1 = 36, r2 = i % 5 === 0 ? 29 : 33;
+  const f = (n: number) => n.toFixed(2);
+  return `M${f(48 + Math.sin(a) * r1)} ${f(48 - Math.cos(a) * r1)}L${f(48 + Math.sin(a) * r2)} ${f(48 - Math.cos(a) * r2)}`;
+}).join('');
+
+// Abundance: an even field of points running past the frame drawn in its middle
+const field: [number, number][] = [];
+for (let y = 8; y <= 88; y += 10) for (let x = 8; x <= 88; x += 10) field.push([x, y]);
+---
+<svg class:list={['sketch', cls]} viewBox="0 0 96 96" aria-hidden="true" data-sketch>
+  {kind === 'mankind' && (
+    <>
+      <circle cx="48" cy="62" r="6" />
+      <circle cx="48" cy="62" r="16" />
+      <circle cx="48" cy="62" r="26" />
+      <path class="hi" d="M48 62V10" />
+      <path class="hi" d="M42 16l6-6 6 6" />
+    </>
+  )}
+  {kind === 'courage' && (
+    <>
+      <circle cx="36" cy="60" r="24" />
+      <circle cx="36" cy="60" r="3" />
+      <path class="hi" d="M60 60C60 40 68 22 90 8" />
+      <circle class="hi" cx="60" cy="60" r="2.5" />
+    </>
+  )}
+  {kind === 'discipline' && (
+    <>
+      <circle cx="48" cy="48" r="40" />
+      <path d={ticks} />
+      <path d="M48 44v8M44 48h8" />
+      <path class="hi" d="M48 48L71 24" />
+    </>
+  )}
+  {kind === 'abundance' && (
+    <>
+      {field.map(([x, y]) => <circle cx={x} cy={y} r="1.3" />)}
+      <rect class="hi" x="33" y="33" width="30" height="30" />
+    </>
+  )}
+</svg>
+
+<style>
+  .sketch { display: block; width: 100%; height: auto; overflow: visible; }
+  .sketch :global(*) { fill: none; stroke: var(--hair-strong); stroke-width: 1; stroke-linecap: round; stroke-linejoin: round; }
+  .sketch :global(.hi) { stroke: var(--accent); }
+</style>

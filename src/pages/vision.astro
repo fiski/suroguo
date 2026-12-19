@@ -1,56 +1,105 @@
 ---
 import Base from '../layouts/Base.astro';
-import BracketFrame from '../components/BracketFrame.astro';
-import HairlineFigure from '../components/HairlineFigure.astro';
+import CharterScan from '../components/CharterScan.astro';
 import PageHero from '../components/PageHero.astro';
+import Seal from '../components/Seal.astro';
+import ValueSketch from '../components/ValueSketch.astro';
+
+const VALUES = [
+  { kind: 'mankind', term: 'Mankind first', text: 'Every decision is measured against one question: does it move humanity forward?' },
+  { kind: 'courage', term: 'Courage', text: 'Progress has never been safe. We do not pretend otherwise, and we honour those who accept the risk.' },
+  { kind: 'discipline', term: 'Discipline', text: 'Deep space forgives nothing. We plan to the metre and to the minute.' },
+  { kind: 'abundance', term: 'Abundance', text: 'Scarcity is a choice the universe does not force on us. We refuse it.' },
+] as const;
 ---
 <Base title="Mission & Vision" description="Why Suroguo exists.">
   <article class="wrap vision">
     <PageHero title={['Our Mission', '& Vision']} tag="Charter" target="charter" targetLabel="Read the charter">
       Our mission is to make sure that we, the humans, continue to strive for <span class="nowrap">self-actualization.</span> We serve the needs of mankind, at any cost.
     </PageHero>
-    <BracketFrame class="hero-img" id="charter">
-      <img src="/images/oumuamua.jpg" alt="An elongated dark asteroid tumbling through space, lit from one side" loading="lazy" />
-    </BracketFrame>
+
+    <CharterScan id="charter" />
+
     <div class="ruled manifesto">
       <p>We earn the trust of society and of our partners through our respect for humanity and through what we are able to achieve. We are recognised as best in class because of determination and innovation, qualities that help us build a better future and deliver growth, year on year.</p>
       <p>Earth has carried us for two hundred thousand years. Its water is running short, its metals are running thin, and the people who need them most are the ones who can least afford them. Above us, millions of worlds hold more than we could use in a thousand years.</p>
-      <p>Someone has to go and get it. Someone has to go first.</p>
+      <p>Someone has to go and get it.</p>
+    </div>
+
+    <!-- page break: one sentence of the charter, set as large as the page allows -->
+    <div class="break">
+      <p class="break-line" data-reveal><span>Someone</span> <span>has to</span> <span>go first.</span></p>
+    </div>
+
+    <div class="ruled manifesto">
       <p>We believe the people who go will be remembered the way we remember the first sailors, the first flyers and the first to walk on the Moon. We believe the work is worth the risk. And we believe that what we bring home belongs, in the end, to everyone.</p>
     </div>
 
-    <section class="values" aria-labelledby="values-h" data-reveal>
-      <h2 id="values-h">What we hold to</h2>
+    <section class="values" aria-labelledby="values-h">
+      <h2 id="values-h" data-reveal>What we hold to</h2>
       <dl>
-        <div><dt>Mankind first</dt><dd>Every decision is measured against one question: does it move humanity forward?</dd></div>
-        <div><dt>Courage</dt><dd>Progress has never been safe. We do not pretend otherwise, and we honour those who accept the risk.</dd></div>
-        <div><dt>Discipline</dt><dd>Deep space forgives nothing. We plan to the metre and to the minute.</dd></div>
-        <div><dt>Abundance</dt><dd>Scarcity is a choice the universe does not force on us. We refuse it.</dd></div>
+        {VALUES.map((v) => (
+          <div class="value">
+            <ValueSketch kind={v.kind} class="value-sketch" />
+            <dt>{v.term}</dt>
+            <dd>{v.text}</dd>
+          </div>
+        ))}
       </dl>
     </section>
 
-    <div class="figures" data-reveal>
-      <HairlineFigure figure="sieve" label="Three test sieves stacked over a pan; the pointer lifts one clear" />
-      <figure class="drill">
-      <img src="/images/drill.png" alt="Suroguo extraction head, side view" width="267" height="287" loading="lazy" />
-      </figure>
-    </div>
+    <section class="close" aria-labelledby="close-h" data-reveal>
+      <div class="close-text">
+        <h2 id="close-h">Crew selection is open.</h2>
+        <p>Voyage 2030 departs 01.09.2030.</p>
+        <div class="actions">
+          <a class="button" href="/apply">Join the journey</a>
+          <a class="button ghost" href="/careers">See the open roles</a>
+        </div>
+      </div>
+      <Seal text="SUROGUO MINING CORPORATION · FOR MANKIND · " />
+    </section>
   </article>
 </Base>
 
 <style>
   .nowrap { white-space: nowrap; }
-  /* the frame's root is BracketFrame's element, outside this page's scope; the img inside is ours */
-  .vision :global(.hero-img) { margin: 0 0 5rem; }
-  .vision :global(.hero-img) img { width: 100%; aspect-ratio: 21 / 9; object-fit: cover; filter: grayscale(0.7) brightness(0.8); }
-  .figures { display: grid; grid-template-columns: 1fr 1fr; align-items: center; justify-items: center; gap: 3rem; margin-top: 7rem; padding-top: 3rem; border-top: 1px solid var(--hair); }
-  @media (max-width: 40rem) { .figures { grid-template-columns: 1fr; } }
-  .manifesto { max-width: var(--measure); margin-inline: auto; }
-  .values { max-width: 60rem; margin: 7rem auto 0; }
-  .values dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 0; margin: 2rem 0 0; border-top: 1px solid var(--hair); }
-  .values dl div { padding: 1.5rem 1.5rem 1.5rem 0; border-bottom: 1px solid var(--hair); }
-  dt { color: var(--accent); font-family: var(--font-head); font-size: var(--step-1); margin-bottom: 0.4rem; }
-  dd { margin: 0; color: var(--muted); }
-  .drill { margin: 0; }
-  .drill img { width: clamp(8rem, 20vw, 14rem); }
+  .vision :global(.cs) { margin-bottom: clamp(4rem, 9vw, 7rem); }
+
+  /* reading column, centred on the page; the ruled border sits outside the measure */
+  .manifesto { width: fit-content; max-width: calc(var(--measure) + 1.75rem + 2px); margin-inline: auto; }
+  .manifesto p:last-child { margin-bottom: 0; }
+
+  /* Anduril-style page break: centred, uppercase, three stacked lines */
+  /* the type is sized off the break's own width, so the widest line ("SOMEONE") spans nearly all of it */
+  .break { margin-block: clamp(4rem, 9vw, 7rem); container-type: inline-size; }
+  .break-line {
+    max-width: none; margin: 0; padding-block: clamp(3rem, 8cqi, 7rem);
+    font-family: var(--font-head); font-weight: 500; font-size: 23cqi;
+    line-height: 0.88; letter-spacing: -0.02em; text-transform: uppercase; text-align: center;
+  }
+  .break-line span { display: block; }
+
+  .values { max-width: 64rem; margin: clamp(6rem, 12vw, 10rem) auto 0; }
+  .values h2 { margin-bottom: 2rem; text-align: center; }
+  .values dl { margin: 0; }
+  .value {
+    display: grid; grid-template-columns: 7rem minmax(9rem, 1fr) minmax(0, 2fr); gap: 0.5rem 2.5rem; align-items: center;
+    padding: 1.75rem 0;
+  }
+  dt { color: var(--accent); font-family: var(--font-head); font-size: var(--step-2); line-height: 1.15; }
+  dd { margin: 0; max-width: var(--measure); }
+
+  .close {
+    display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 2.5rem 3rem;
+    margin-top: clamp(6rem, 12vw, 10rem); padding-bottom: clamp(3rem, 6vw, 4.5rem);
+  }
+  .close h2 { margin-bottom: 0.75rem; }
+  .close p { color: var(--muted); margin-bottom: 1.75rem; font-variant-numeric: tabular-nums; }
+  .actions { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+
+  @media (max-width: 40rem) {
+    .value { grid-template-columns: 4.5rem 1fr; column-gap: 1.25rem; padding: 1.25rem 0; }
+    .value dd { grid-column: 1 / -1; }
+  }
 </style>
