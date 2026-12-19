@@ -18,7 +18,7 @@ const roles = stage.roles.map((id) => ROLES.find((r) => r.id === id)!).filter(Bo
   <div class="who">
     <p class="label">Who does this</p>
     <ul>
-      {roles.map((r) => <li><a href={`/apply?role=${r.id}`}>Sign up as {r.title}<span aria-hidden="true">&nbsp;→</span></a></li>)}
+      {roles.map((r) => <li><a href={`/apply?role=${r.id}#sign-up`}>Sign up as {r.title}<span aria-hidden="true">&nbsp;→</span></a></li>)}
     </ul>
   </div>
 </article>

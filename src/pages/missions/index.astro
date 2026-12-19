@@ -3,23 +3,19 @@ import { getCollection } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import MissionBlock from '../../components/MissionBlock.astro';
 import HairlineFigure from '../../components/HairlineFigure.astro';
+import PageHero from '../../components/PageHero.astro';
 
 const missions = (await getCollection('missions')).sort((a, b) => a.data.order - b.data.order);
 ---
 <Base title="Missions" description="Suroguo's mission targets in the near-Earth asteroid population.">
-  <section class="wrap intro">
-    <div>
-      <h1>Missions</h1>
-      <p class="ruled">Two worlds, chosen from half a million. Each one brings mankind a step further from scarcity.</p>
-    </div>
-    <HairlineFigure figure="terrain" label="Survey relief model: pillars rising where the pointer passes" />
-  </section>
-  <section class="wrap">
+  <div class="wrap">
+    <PageHero title={['Missions']} tag="Targets" target="targets" targetLabel="See the targets">
+      Two worlds, chosen from half a million. Each one brings mankind a step further from scarcity.
+      <HairlineFigure slot="aside" figure="terrain" label="Survey relief model: pillars rising where the pointer passes" />
+    </PageHero>
+  </div>
+  <section class="wrap" id="targets" aria-label="Targets">
     {missions.map((m, i) => <MissionBlock mission={m} flip={i % 2 === 1} />)}
   </section>
 </Base>
 
-<style>
-  .intro { padding-top: 4rem; display: grid; grid-template-columns: 1.3fr 1fr; gap: 3rem; align-items: end; }
-  @media (max-width: 48rem) { .intro { grid-template-columns: 1fr; } }
-</style>

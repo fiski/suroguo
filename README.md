@@ -25,6 +25,8 @@ The first time you run browser tests: `npx playwright install chromium`. On Linu
 
 `npm run check` (`astro check`) needs the `overrides` in `package.json` that pin `@emnapi/runtime` and `@emnapi/core` to `2.0.0-beta.3`: `@astrojs/astro2tsx` is built against that beta, and with npm's default `1.x` its WASM exports come back undefined (`convertToTsx is not a function`). Drop the overrides once the language server ships a fixed dependency range.
 
+**Page heroes.** Vision, Careers, Missions and Sign-up open with `src/components/PageHero.astro`: a very large title, a foot row with a bracketed tag, the opening statement and an arrow to the page's first section, filling the first screen under the header. An optional `aside` slot puts a Hairline figure beside the title. Role links go to `/apply?role=<id>#sign-up`, so they land on the form, not the hero.
+
 ## The home hero asteroid
 
 The hero is one long, mostly shadowed asteroid on a falling diagonal (upper left to lower right, its underside edge lit), about 80% of the screen tall with the header floating over it (`overlayHeader` on `Base`). It renders `public/models/hero-asteroid.glb` live in 3D with three.js (`src/scripts/hero-asteroid.ts`) on a transparent canvas over the starfield (`src/components/Starfield.astro`). Framing, lights and the sunrise live in that script; tall (phone) boxes get a steeper, larger framing.

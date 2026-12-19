@@ -1,22 +1,19 @@
 ---
 import Base from '../layouts/Base.astro';
-
 import { ROLES } from '../lib/roles';
 import HairlineFigure from '../components/HairlineFigure.astro';
+import PageHero from '../components/PageHero.astro';
 ---
 <Base title="Careers" description="Open roles on Voyage 2030.">
-  <section class="wrap intro">
-    <div>
-    <h1>Careers</h1>
-    <div class="ruled">
-      <p>We are not looking for the most experienced people. We are looking for the people who believe.</p>
-      <p>Suroguo crews are idealists, explorers and builders: people who want their lives to count for something larger than themselves. If that is you, we will train you for the rest.</p>
-    </div>
-    </div>
-    <HairlineFigure figure="dish" label="A parabolic dish on a gimbal that turns toward the pointer" />
-  </section>
+  <div class="wrap">
+    <PageHero title={['Careers']} tag="Recruitment" target="roles" targetLabel="See the open roles">
+      We are not looking for the most experienced people. We are looking for the people who believe.
+      <HairlineFigure slot="aside" figure="dish" label="A parabolic dish on a gimbal that turns toward the pointer" />
+    </PageHero>
+  </div>
 
-  <section class="wrap" aria-labelledby="roles-h">
+  <section class="wrap" id="roles" aria-labelledby="roles-h">
+    <p class="ruled intro">Suroguo crews are idealists, explorers and builders: people who want their lives to count for something larger than themselves. If that is you, we will train you for the rest.</p>
     <h2 id="roles-h">Open roles</h2>
     <ul class="roles">
       {ROLES.map((r) => (
@@ -26,7 +23,7 @@ import HairlineFigure from '../components/HairlineFigure.astro';
             <p class="label">{r.place}</p>
             <p>{r.text}</p>
           </div>
-          <a class="button ghost" href={`/apply?role=${r.id}`}>Sign up<span class="sr-only"> as {r.title}</span></a>
+          <a class="button ghost" href={`/apply?role=${r.id}#sign-up`}>Sign up<span class="sr-only"> as {r.title}</span></a>
         </li>
       ))}
     </ul>
@@ -45,11 +42,10 @@ import HairlineFigure from '../components/HairlineFigure.astro';
 </Base>
 
 <style>
-  .intro { padding-top: 4rem; margin-bottom: 5rem; display: grid; grid-template-columns: 1.3fr 1fr; gap: 3rem; align-items: center; }
+  .intro { max-width: var(--measure); margin-bottom: 4rem; }
   .roles { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--hair); }
   .roles li { display: flex; justify-content: space-between; align-items: center; gap: 2rem; padding: 2rem 0; border-bottom: 1px solid var(--hair); }
   .roles .label { margin-bottom: 0.75rem; }
-  @media (max-width: 48rem) { .intro { grid-template-columns: 1fr; } }
   .roles h3 { font-size: var(--step-1); margin-bottom: 0.2rem; }
   .roles p { margin-bottom: 0.5rem; }
   .who { margin-top: 6rem; }

@@ -2,19 +2,13 @@
 import Base from '../layouts/Base.astro';
 import BracketFrame from '../components/BracketFrame.astro';
 import HairlineFigure from '../components/HairlineFigure.astro';
+import PageHero from '../components/PageHero.astro';
 ---
 <Base title="Mission & Vision" description="Why Suroguo exists.">
   <article class="wrap vision">
-    <header class="v-hero">
-      <h1><span>Our Mission</span> <span>&amp; Vision</span></h1>
-      <div class="v-foot">
-        <p class="v-tag">[Charter]</p>
-        <p class="v-statement">Our mission is to make sure that we, the humans, continue to strive for <span class="nowrap">self-actualization.</span> We serve the needs of mankind, at any cost.</p>
-        <a class="v-down" href="#charter" aria-label="Read the charter">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v19M4 13l8 8 8-8" /></svg>
-        </a>
-      </div>
-    </header>
+    <PageHero title={['Our Mission', '& Vision']} tag="Charter" target="charter" targetLabel="Read the charter">
+      Our mission is to make sure that we, the humans, continue to strive for <span class="nowrap">self-actualization.</span> We serve the needs of mankind, at any cost.
+    </PageHero>
     <BracketFrame class="hero-img" id="charter">
       <img src="/images/oumuamua.jpg" alt="An elongated dark asteroid tumbling through space, lit from one side" loading="lazy" />
     </BracketFrame>
@@ -45,30 +39,10 @@ import HairlineFigure from '../components/HairlineFigure.astro';
 </Base>
 
 <style>
-  /* Hero fills the first screen minus the header; the image peeks in under the fold line. */
-  .v-hero {
-    min-height: clamp(30rem, calc(92svh - 6.5rem), 62rem);
-    display: flex; flex-direction: column; justify-content: center; gap: clamp(3rem, 9vh, 7rem);
-    padding-block: clamp(3rem, 10vh, 7rem) clamp(2.5rem, 6vh, 4rem);
-  }
-  h1 { font-size: clamp(3.5rem, 11vw, 11rem); line-height: 0.92; letter-spacing: -0.02em; margin: 0; }
-  h1 span { display: block; }
-  .v-foot { display: grid; grid-template-columns: minmax(7rem, 1fr) minmax(0, 3fr) auto; gap: 1.5rem 2rem; align-items: end; }
-  .v-tag { font-family: var(--font-mono); font-size: var(--step--1); letter-spacing: 0.06em; text-transform: uppercase; margin: 0; }
-  .v-statement {
-    font-family: var(--font-head); font-size: clamp(1.1rem, 1.7vw, 1.6rem); line-height: 1.12;
-    text-transform: uppercase; letter-spacing: 0.005em; max-width: 40ch; margin: 0;
-  }
-  .v-down { color: var(--fg); display: block; width: 2.25rem; height: 2.25rem; }
-  .v-down svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.5; }
   .nowrap { white-space: nowrap; }
-  @media (max-width: 40rem) {
-    .v-hero { min-height: 0; gap: 2.5rem; padding-block: 3.5rem 3rem; }
-    .v-foot { grid-template-columns: 1fr auto; }
-    .v-statement { grid-column: 1 / -1; grid-row: 1; }
-  }
+  /* the frame's root is BracketFrame's element, outside this page's scope; the img inside is ours */
   .vision :global(.hero-img) { margin: 0 0 5rem; }
-  .hero-img img { width: 100%; aspect-ratio: 21 / 9; object-fit: cover; filter: grayscale(0.7) brightness(0.8); }
+  .vision :global(.hero-img) img { width: 100%; aspect-ratio: 21 / 9; object-fit: cover; filter: grayscale(0.7) brightness(0.8); }
   .figures { display: grid; grid-template-columns: 1fr 1fr; align-items: center; justify-items: center; gap: 3rem; margin-top: 7rem; padding-top: 3rem; border-top: 1px solid var(--hair); }
   @media (max-width: 40rem) { .figures { grid-template-columns: 1fr; } }
   .manifesto { max-width: var(--measure); margin-inline: auto; }

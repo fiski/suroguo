@@ -3,12 +3,15 @@ import Base from '../layouts/Base.astro';
 import { ROLES } from '../lib/roles';
 import BracketFrame from '../components/BracketFrame.astro';
 import Seal from '../components/Seal.astro';
+import PageHero from '../components/PageHero.astro';
 ---
 <Base title="Join the journey" description="Sign up for Voyage 2030.">
-  <section class="wrap apply">
-    <h1>Join the journey</h1>
-    <p class="ruled">Voyage 2030 departs in September 2030. Tell us who you are and why you want to go. There are no wrong answers, only honest ones.</p>
-
+  <div class="wrap">
+    <PageHero title={['Join the', 'journey']} tag="Voyage 2030" target="sign-up" targetLabel="Go to the sign-up form">
+      Voyage 2030 departs in September 2030. Tell us who you are and why you want to go. There are no wrong answers, only honest ones.
+    </PageHero>
+  </div>
+  <section class="wrap apply" id="sign-up" aria-label="Sign up">
     <form id="apply-form">
       <label for="name">Full name</label>
       <input id="name" name="name" type="text" autocomplete="off" required />
@@ -59,8 +62,10 @@ import Seal from '../components/Seal.astro';
 </script>
 
 <style>
-  .apply { padding-top: 4rem; max-width: 48rem; }
-  form { display: grid; gap: 0.5rem; margin-top: 3rem; }
+  /* left-aligned under the hero, not centred */
+  .apply { padding-bottom: 2rem; }
+  form, .confirmation { max-width: 48rem; }
+  form { display: grid; gap: 0.5rem; }
   label { font-size: var(--step--1); color: var(--accent); text-transform: uppercase; letter-spacing: 0.08em; margin-top: 1rem; }
   input[type='text'], select, textarea {
     font: inherit; color: var(--fg); background: var(--bg-raised);
