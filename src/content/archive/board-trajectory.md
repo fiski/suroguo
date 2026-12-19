@@ -7,7 +7,6 @@ mission: ryugu
 event: deviation
 type: transcript
 summary: The board decides to move Ryugu.
-placeholder: true
 ---
 
 **Item 4. Ryugu trajectory programme.**

@@ -16,7 +16,6 @@ const missions = defineCollection({
     order: z.number(),
     summary: z.string(),
     timeline: z.array(z.object({ id: z.string(), date: z.string(), title: z.string(), text: z.string() })),
-    placeholder: z.boolean().optional(),
   }),
 });
 
@@ -31,7 +30,6 @@ const archive = defineCollection({
     event: z.string().optional(),
     type: z.string(), // free text: memo, incident report, mission log, transcript, email…
     summary: z.string().optional(),
-    placeholder: z.boolean().optional(),
   }),
 });
 

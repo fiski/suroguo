@@ -21,7 +21,6 @@ timeline:
     date: "2030-09-01"
     title: Voyage 2030 departs
     text: Forty-eight crew will depart to establish the first permanent Suroguo presence on Bennu.
-placeholder: true
 ---
 
 Bennu is where it begins. A small, dark, carbon-rich world that has crossed Earth's path for millions of years, carrying the water and minerals mankind will need to live beyond its cradle.

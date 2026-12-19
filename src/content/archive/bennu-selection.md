@@ -7,7 +7,6 @@ mission: bennu
 event: selection
 type: email
 summary: How Bennu was really chosen.
-placeholder: true
 ---
 
 Confirming that the second instalment to the three committee members has been paid through the Foundation, recorded as research grants.

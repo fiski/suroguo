@@ -5,7 +5,6 @@ author: { name: Office of the Chair, role: "Board of Directors, Suroguo Deep Res
 clearance: BOARD
 type: memo
 summary: The philanthropy plan for Ryugu water.
-placeholder: true
 ---
 
 **Programme Wellspring** will deliver Ryugu water, free of charge, to three regions in long-term drought, starting in 2029.

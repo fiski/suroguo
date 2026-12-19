@@ -7,7 +7,6 @@ mission: bennu
 event: survey-probe
 type: mission log
 summary: First analysis of the Bennu touchdown samples.
-placeholder: true
 ---
 
 Touchdown clean. Sample chamber sealed at 06:12.

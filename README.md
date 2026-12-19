@@ -135,7 +135,7 @@ words, since anything in the file can be found in the page source.
 
 - **Clearance** decides who can read it. CREW is the shallowest, BOARD the deepest.
 - **`event`** links the document to the public version of the same moment. The document page then shows "Public record: …" linking to the mission page. The build fails if the mission or event doesn't exist, so typos are caught.
-- Documents marked `placeholder: true` were written as starters. Rewrite or delete them freely.
+- The documents in the archive are the current lore. Rewrite or delete them freely.
 
 ### Missions and their public timeline
 
@@ -143,7 +143,7 @@ Missions live in `src/content/missions/`. Each has a `timeline` of public events
 
 ## Passwords and clues
 
-There are three levels, each with its own phrase. The current phrases are placeholders:
+There are three levels, each with its own phrase:
 
 | Level | Phrase | Where the clue to it is |
 |---|---|---|

@@ -7,7 +7,6 @@ mission: ryugu
 event: deviation
 type: incident report
 summary: Two crew members lost during the orbital correction.
-placeholder: true
 ---
 
 **Summary.** During the orbital correction burn, two crew members, ███ ███ and ███ ███, were outside the station completing anchor inspections. The burn began 14 minutes ahead of the published schedule. Both were lost.

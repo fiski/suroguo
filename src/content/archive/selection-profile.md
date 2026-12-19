@@ -5,7 +5,6 @@ author: { name: Selection Committee, role: Human Resources }
 clearance: OFFICER
 type: memo
 summary: Updated guidance for choosing Voyage crews.
-placeholder: true
 ---
 
 Following the pioneer cohort review, the profile for Voyage crews is updated as below.

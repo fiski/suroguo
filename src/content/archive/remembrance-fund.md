@@ -6,7 +6,6 @@ clearance: OFFICER
 mission: ryugu
 type: memo
 summary: How families of lost crew will be supported.
-placeholder: true
 ---
 
 To all station officers,

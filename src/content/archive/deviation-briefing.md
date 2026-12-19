@@ -6,7 +6,6 @@ clearance: OFFICER
 mission: ryugu
 type: transcript
 summary: Command officers discuss moving the burn forward.
-placeholder: true
 ---
 
 **VARGA:** The window is tomorrow at 14:00. We have two people on the anchors until 13:30.
@@ -29,5 +28,4 @@ placeholder: true
 
 *[Recording ends.]*
 
-<!-- PLACEHOLDER clue -->
 <p data-clue="board-phrase"><em>Records note: forward to the Board for review. Board phrase as before: the three words that close the first promise in our Vision, "We serve the needs of mankind, …"</em></p>

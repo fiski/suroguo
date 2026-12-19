@@ -26,7 +26,6 @@ timeline:
     date: "2027-03-01"
     title: Record quarterly yield
     text: Station Kanna returned its highest quarterly yield to date. Every tonne brings mankind closer to a future without scarcity.
-placeholder: true
 ---
 
 Ryugu is proof that it can be done. Our pioneer crew turned a spinning pile of rubble into a working station, and every quarter it sends home more of what Earth is running out of.
