@@ -147,7 +147,7 @@ There are three levels, each with its own phrase:
 
 | Level | Phrase | Where the clue to it is |
 |---|---|---|
-| CREW | `BENNU-101955` | Footer "Staff" link → `/portal`; Careers page phrase rule; Bennu mission image |
+| CREW | `BENNU-101955` | Footer "Staff" link → `/portal`; Careers line about the mission patch; Bennu mission image |
 | OFFICER | `DEVIATION` | P.S. in `crew-welcome.md` |
 | BOARD | `AT ANY COST` | Records note in `deviation-briefing.md` |
 
@@ -157,7 +157,7 @@ Find every clue with:
 grep -rn "data-clue" src
 ```
 
-To change a phrase, put its hash in `src/config/passwords.ts`. Phrases are compared in UPPERCASE with extra spaces removed. Make a hash with:
+To change a phrase, put its hash in `src/config/passwords.ts`. Phrases are compared in UPPERCASE with extra spaces removed, ignoring punctuation and quotes at either end (so `at any cost.` works). A dash inside a phrase still counts. Make a hash with:
 
 ```bash
 node -e "console.log(require('crypto').createHash('sha256').update(process.argv[1]).digest('hex'))" "YOUR PHRASE"

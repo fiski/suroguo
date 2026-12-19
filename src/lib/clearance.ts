@@ -9,8 +9,11 @@ export function canRead(reached: Level | null, doc: Level): boolean {
   return reached !== null && rank(reached) >= rank(doc);
 }
 
+// Punctuation and quotes a visitor may copy along with a phrase; only stripped at the ends.
+const EDGE = /^[\s.,;:!?"'“”‘’]+|[\s.,;:!?"'“”‘’]+$/g;
+
 export function normalizePassword(input: string): string {
-  return input.trim().replace(/\s+/g, ' ').toUpperCase();
+  return input.replace(EDGE, '').replace(/\s+/g, ' ').toUpperCase();
 }
 
 async function sha256Hex(text: string): Promise<string> {

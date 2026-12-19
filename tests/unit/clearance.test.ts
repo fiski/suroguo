@@ -21,6 +21,15 @@ describe('normalizePassword', () => {
   it('trims, collapses spaces and uppercases', () => {
     expect(normalizePassword('  at  any cost ')).toBe('AT ANY COST');
   });
+  it('forgives punctuation and quotes copied around the phrase', () => {
+    expect(normalizePassword('at any cost.')).toBe('AT ANY COST');
+    expect(normalizePassword('“Deviation”')).toBe('DEVIATION');
+    expect(normalizePassword(' "bennu-101955", ')).toBe('BENNU-101955');
+  });
+  it('keeps the dash inside a phrase', () => {
+    expect(normalizePassword('bennu-101955')).toBe('BENNU-101955');
+    expect(normalizePassword('bennu 101955')).not.toBe('BENNU-101955');
+  });
 });
 
 describe('levelForPassword', () => {

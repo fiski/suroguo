@@ -22,4 +22,4 @@ We lost good people getting here. We honour them by making their work count.
 
 — I. V.
 
-<p data-clue="officer-phrase"><em>P.S. to officers: your access phrase has changed. From now on it is the name of our Ryugu mission, not the asteroid.</em></p>
+<p data-clue="officer-phrase"><em>P.S. Officers: since November your phrase is what we now call this mission. The rock kept its name. We did not.</em></p>

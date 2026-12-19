@@ -1,7 +1,7 @@
 import type { Level } from '../lib/levels';
 
 // Access phrases: change one together with the clue that points to it.
-// Each value is the SHA-256 hex of the normalized password (trimmed, single spaces, UPPERCASE).
+// Each value is the SHA-256 hex of the normalized password (trimmed of spaces, punctuation and quotes at the ends, single spaces, UPPERCASE).
 // Make a new hash with:
 //   node -e "console.log(require('crypto').createHash('sha256').update(process.argv[1]).digest('hex'))" "YOUR PASSWORD"
 export const PASSWORD_HASHES: Record<Level, string> = {
