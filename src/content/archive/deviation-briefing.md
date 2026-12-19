@@ -28,4 +28,4 @@ summary: Command officers discuss moving the burn forward.
 
 *[Recording ends.]*
 
-<p data-clue="board-phrase"><em>Records note: forward to the Board for review. Board phrase unchanged: the last words of our mission statement.</em></p>
+<p data-clue="board-phrase"><em>Records note: forward to the Board for review. Board phrase unchanged: the last three words of our mission statement.</em></p>
