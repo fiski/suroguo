@@ -62,7 +62,7 @@ import PageHero from '../components/PageHero.astro';
     (status.querySelector('.rs-done') as HTMLElement).hidden = false;
     (document.getElementById('rs-verdict') as HTMLElement).textContent = recital.within ? 'Within baseline' : 'Off baseline';
     (document.getElementById('rs-detail') as HTMLElement).textContent =
-      `· ${(recital.baselineMs / 1000).toFixed(2)} s · ${recital.deviations} of ${recital.measured} deviations`;
+      `${(recital.baselineMs / 1000).toFixed(2)} s, ${recital.deviations} of ${recital.measured} deviations`;
   }
 
   const form = document.getElementById('apply-form') as HTMLFormElement;
