@@ -42,7 +42,7 @@ test('typed labels hold their text once after typing in', async ({ page }) => {
   await page.goto('/');
   await page.waitForTimeout(2500);
   const dd = page.locator('.survey-hud dd').first();
-  expect(await dd.evaluate((el) => el.textContent)).toBe('Survey target 09 · Candidate');
+  expect(await dd.evaluate((el) => el.textContent)).toBe('Survey target 09 / Candidate');
   await expect(dd.locator('span')).toHaveCount(0);
 });
 

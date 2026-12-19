@@ -34,7 +34,7 @@ const redact = (t: string) => t.split(/\s+/).slice(0, 5).map((w) => '█'.repeat
     <ul class="records">
       {docs.map((d) => (
         <li data-id={d.id} data-clearance={d.data.clearance} data-mission={d.data.mission?.id ?? ''} data-year={d.data.date.slice(0, 4)} data-date={d.data.date}>
-          <span class="meta small"><time datetime={d.data.date}>{d.data.date}</time> · {d.data.type}</span>
+          <span class="meta small"><time datetime={d.data.date}>{d.data.date}</time> / {d.data.type}</span>
           <a class="title" href={`/portal/archive/${d.id}`}>{d.data.title}</a>
           <span class="title-redacted" aria-label="Title withheld">{redact(d.data.title).map((w) => <span class="redacted">{w}</span>)}</span>
           <span class="tag" data-level={d.data.clearance}>{d.data.clearance}</span>

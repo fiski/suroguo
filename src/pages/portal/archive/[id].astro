@@ -22,7 +22,7 @@ const event = mission && d.event ? mission.data.timeline.find((e) => e.id === d.
   <article data-clearance={d.clearance}>
     <div class="doc-locked">
       <p><span class="tag" data-level={d.clearance}>{d.clearance}</span> clearance required to view this record.</p>
-      <p><a href="/portal">Log in</a> · <a href="/portal/archive">Back to archive</a></p>
+      <p><a href="/portal">Log in</a> / <a href="/portal/archive">Back to archive</a></p>
     </div>
 
     <div class="doc-body" hidden>
@@ -47,7 +47,7 @@ const event = mission && d.event ? mission.data.timeline.find((e) => e.id === d.
           <p class="record small">Public record: <a href={`/missions/${mission.id}#${event.id}`}>{event.title}, {event.date}</a></p>
         )}
         <div class="text"><Content /></div>
-        <p class="foot label"><span>SUROGUO MINING CORPORATION · INTERNAL</span><span>{number}</span></p>
+        <p class="foot label"><span>SUROGUO MINING CORPORATION / INTERNAL</span><span>{number}</span></p>
       </BracketFrame>
     </div>
   </article>

@@ -49,7 +49,7 @@ test('orbit chart labels the voyage and draws in', async ({ page }) => {
 
 test('target readouts live in the survey section', async ({ page }) => {
   await page.goto('/');
-  await expect(page.locator('.survey .survey-hud')).toContainText('Survey target 09 · Candidate');
+  await expect(page.locator('.survey .survey-hud')).toContainText('Survey target 09 / Candidate');
   await expect(page.locator('.survey .survey-hud')).toContainText('−62° 40′ 46″');
 });
 
@@ -58,7 +58,7 @@ test('survey target sits in a HUD frame: corners, SMC tag and a live UTC clock',
   const hud = page.locator('#survey-grid .hud');
   await expect(hud.locator('.corner')).toHaveCount(4);
   await expect(hud.locator('.smc')).toHaveText('SMC');
-  await expect(hud).toContainText('Survey · target 09');
+  await expect(hud).toContainText('Survey target 09');
   const clock = hud.locator('.clock');
   await expect(clock).toHaveText(/^\d{2}:\d{2}:\d{2} UTC$/);
   const a = await clock.textContent();

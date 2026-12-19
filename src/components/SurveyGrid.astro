@@ -8,9 +8,9 @@ import HudReadout from './HudReadout.astro';
 <div class="survey">
   <div class="intro">
     <h2 id="survey-h">Every tonne, accounted for</h2>
-    <p class="title-sub">Survey target 09 · surface model</p>
+    <p class="title-sub">Survey target 09, surface model</p>
     <HudReadout class="survey-hud" items={[
-      { label: 'Designation', value: 'Survey target 09 · Candidate' },
+      { label: 'Designation', value: 'Survey target 09 / Candidate' },
       { label: 'Length', value: '5.1 km' },
       { label: 'Status', value: 'Surveyed' },
       { label: 'RA', value: '14h 29m 43s' },
@@ -29,7 +29,7 @@ import HudReadout from './HudReadout.astro';
     <!-- instrument frame: targeting corners, SMC tag, live UTC clock (decorative) -->
     <div class="hud" aria-hidden="true">
       <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
-      <p class="hud-top"><span class="smc">SMC</span><span class="what">Survey · target 09</span><span class="clock">--:--:-- UTC</span></p>
+      <p class="hud-top"><span class="smc">SMC</span><span class="what">Survey target 09</span><span class="clock">--:--:-- UTC</span></p>
     </div>
   </div>
 

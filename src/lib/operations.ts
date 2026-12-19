@@ -39,7 +39,7 @@ export const STAGES: readonly Stage[] = [
     id: 'processing', n: '04', title: 'Processing',
     sentence: 'Water in the rock becomes drinking water, air and rocket fuel.',
     dots: { total: 100, filled: 8, label: '8% water by mass' },
-    spec: [{ label: 'Water', value: '8% by mass' }, { label: 'Products', value: 'H₂O · O₂ · H₂' }],
+    spec: [{ label: 'Water', value: '8% by mass' }, { label: 'Products', value: 'H₂O, O₂, H₂' }],
     roles: ['systems-engineer'],
   },
   {

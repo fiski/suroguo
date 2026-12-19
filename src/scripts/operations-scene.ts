@@ -24,7 +24,7 @@ const STAGES = 5;
 const SPIN = (2 * Math.PI) / 150;      // one turn in 150 s (survey stage)
 const EASE = 6;                        // per-second rate of the exponential ease: ~expo-out, settled by ~0.9 s
 const PLUME = 220;
-const LABELS = ['', 'Station · ridge', 'Extraction · 412 t/day', 'H₂O → H₂ + O₂', 'Fuel · to Earth orbit'];
+const LABELS = ['', 'Station, ridge', 'Extraction, 412 t/day', 'H₂O → H₂ + O₂', 'Fuel to Earth orbit'];
 
 /** Exponential approach: frame-rate independent, starts fast and settles (an expo-out feel). */
 const approach = (v: number, target: number, rate: number, dt: number) => v + (target - v) * (1 - Math.exp(-rate * dt));
