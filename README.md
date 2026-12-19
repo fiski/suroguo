@@ -9,7 +9,7 @@ Design and decisions: `docs/superpowers/specs/2026-12-17-suroguo-site-design.md`
 
 ## The fiction's clock
 
-The site's present is **2027**. The voyage being recruited for is **Voyage 2030**, departing **1 September 2030** (the hero's T-minus counts down to it live). Mission and archive history ends just before 2027. "Suroguo Deep Resource Corporation" exists only in the lore, as a subsidiary of Suroguo Mining Corporation.
+The site's present is **2027**. The voyage being recruited for is **Voyage 2030**, departing **1 September 2030** (the hero's T-minus counts down to it live). Mission and archive history runs up to early 2027, the in-world present. "Suroguo Deep Resource Corporation" exists only in the lore, as a subsidiary of Suroguo Mining Corporation.
 
 ## Run it
 
