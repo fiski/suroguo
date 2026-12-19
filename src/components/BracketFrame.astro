@@ -1,6 +1,7 @@
 ---
 /** Four 1px corner brackets around the slotted content (HUD targeting frame). */
-interface Props { as?: string; class?: string; inset?: string; id?: string }
+import type { HTMLTag } from 'astro/types';
+interface Props { as?: HTMLTag; class?: string; inset?: string; id?: string }
 const { as: Tag = 'div', class: cls, inset = '0.75rem', id } = Astro.props;
 ---
 <Tag id={id} class:list={['bracket', cls]} style={`--inset:${inset}`}>
