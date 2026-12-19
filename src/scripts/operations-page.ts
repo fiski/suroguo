@@ -1,7 +1,8 @@
 /**
  * /operations wiring: starts the Bennu scene when the story comes near, and maps scroll to it. The active stage is
  * the last stage document whose top has crossed the viewport middle; the moment is on while a cinematic line's band
- * covers the middle. Native scrolling only: this listens, it never moves the page.
+ * covers the middle. The stage rail marks the same active stage (aria-current), with or without the 3D scene.
+ * Native scrolling only: this listens, it never moves the page.
  */
 import { activeStage } from '../lib/operations';
 import { startOperationsScene, type OpsHandle } from './operations-scene';
@@ -14,7 +15,9 @@ const labels = scene?.querySelector<HTMLElement>('.labels');
 if (story && scene && labels) {
   const docs = [...story.querySelectorAll<HTMLElement>('.stage-doc')];
   const moments = [...story.querySelectorAll<HTMLElement>('.moment')];
+  const tabs = [...document.querySelectorAll<HTMLAnchorElement>('.stage-rail a')];
   let handle: OpsHandle | null = null;
+  let marked = -1;
 
   const read = () => {
     const mid = innerHeight / 2;
@@ -22,9 +25,15 @@ if (story && scene && labels) {
     const moment = moments.some((m) => { const r = m.getBoundingClientRect(); return r.top <= mid && r.bottom >= mid; });
     return { stage, moment };
   };
+  const mark = (stage: number) => {
+    if (stage === marked) return;
+    marked = stage;
+    tabs.forEach((t, i) => { if (i === stage) t.setAttribute('aria-current', 'step'); else t.removeAttribute('aria-current'); });
+  };
   const apply = () => {
-    if (!handle) return;
     const { stage, moment } = read();
+    mark(stage);
+    if (!handle) return;
     handle.setStage(stage);
     handle.setMoment(moment);
   };
@@ -47,6 +56,7 @@ if (story && scene && labels) {
   addEventListener('resize', onScroll, { passive: true });
   addEventListener('hashchange', onScroll);
   addEventListener('pageshow', onScroll); // back/forward cache restores the scroll position without a scroll event
+  apply(); // mark the rail before the first scroll
 }
 
 // Cinematic lines type in the first time their band arrives (not under reduced motion: they stay whole).

@@ -232,3 +232,38 @@ test('reduced motion always draws the survey frame (matching the still), whateve
   expect((await ops(page))!.stage).toBe(0);
   expect(await page.locator('#ops-scene .ops-label').evaluate((e) => getComputedStyle(e).opacity)).toBe('0');
 });
+
+test('the stage rail lists the five stages as anchors and marks the one under the viewport middle', async ({ page }) => {
+  await page.goto('/operations');
+  const tabs = page.getByRole('navigation', { name: 'Stages' }).getByRole('link');
+  await expect(tabs).toHaveText(['01 Survey', '02 Landing', '03 Extraction', '04 Processing', '05 Depot']);
+  await expect(tabs.nth(2)).toHaveAttribute('href', '#extraction');
+  for (const [id, i] of [['extraction', 2], ['landing', 1], ['depot', 4]] as const) {
+    await center(page, `#${id}`);
+    await expect(tabs.nth(i)).toHaveAttribute('aria-current', 'step');
+    await expect(page.locator('.stage-rail a[aria-current]')).toHaveCount(1);
+  }
+});
+
+for (const [w, h] of [[1440, 900], [375, 800]] as const) {
+  test(`a rail tab jumps to its stage and the title lands clear of the rail and scene: ${w}`, async ({ page }) => {
+    await page.setViewportSize({ width: w, height: h });
+    await page.goto('/operations');
+    await page.locator('.stage-rail a[href="#processing"]').click();
+    await expect(page).toHaveURL(/#processing$/);
+    const rail = (await page.locator('.stage-rail').boundingBox())!;
+    expect(rail.y).toBe(0); // stuck to the top
+    const title = page.locator('#processing h2');
+    await expect.poll(async () => (await title.boundingBox())!.y).toBeGreaterThanOrEqual(rail.height);
+    const still = (await page.locator('.scene-slot').boundingBox())!;
+    const t = (await title.boundingBox())!;
+    if (w < 768) expect(t.y).toBeGreaterThanOrEqual(still.y + still.height - 1);
+    await expect(page.locator('.stage-rail a[href="#processing"]')).toHaveAttribute('aria-current', 'step');
+  });
+}
+
+test('stage docs read as panels: "03 / 05" index and a large numeral', async ({ page }) => {
+  await page.goto('/operations');
+  await expect(page.locator('#extraction .num')).toHaveText('Stage 03 / 05');
+  await expect(page.locator('#extraction .big')).toHaveText('03');
+});
