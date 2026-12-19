@@ -12,6 +12,12 @@ import PageHero from '../components/PageHero.astro';
     </PageHero>
   </div>
   <section class="wrap apply" id="sign-up" aria-label="Sign up">
+    <div class="recital-status" id="recital-status" data-state="none">
+      <p class="label">Recital</p>
+      <p class="rs-none">Have you taken the Recital? Every crew member has. <a class="link-more" href="/recital">Take the Recital</a></p>
+      <p class="rs-done" hidden><span id="rs-verdict"></span> <span class="muted" id="rs-detail"></span></p>
+    </div>
+
     <form id="apply-form">
       <label for="name">Full name</label>
       <input id="name" name="name" type="text" autocomplete="off" required />
@@ -44,6 +50,21 @@ import PageHero from '../components/PageHero.astro';
 </Base>
 
 <script>
+  import { loadRecital } from '../lib/recital';
+
+  let storage: Storage | null = null;
+  try { storage = window.localStorage; } catch { /* blocked */ }
+  const recital = loadRecital(storage);
+  if (recital) {
+    const status = document.getElementById('recital-status') as HTMLElement;
+    status.dataset.state = recital.within ? 'within' : 'off';
+    (status.querySelector('.rs-none') as HTMLElement).hidden = true;
+    (status.querySelector('.rs-done') as HTMLElement).hidden = false;
+    (document.getElementById('rs-verdict') as HTMLElement).textContent = recital.within ? 'Within baseline' : 'Off baseline';
+    (document.getElementById('rs-detail') as HTMLElement).textContent =
+      `· ${(recital.baselineMs / 1000).toFixed(2)} s · ${recital.deviations} of ${recital.measured} deviations`;
+  }
+
   const form = document.getElementById('apply-form') as HTMLFormElement;
   const confirmation = document.getElementById('apply-confirmation') as HTMLElement;
   const role = new URLSearchParams(location.search).get('role');
@@ -64,7 +85,14 @@ import PageHero from '../components/PageHero.astro';
 <style>
   /* left-aligned under the hero, not centred */
   .apply { padding-bottom: 2rem; }
-  form, .confirmation { max-width: 48rem; }
+  form, .confirmation, .recital-status { max-width: 48rem; }
+  .recital-status { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 1.5rem; padding: 1rem 0; margin-bottom: 1.5rem; border-block: 1px solid var(--hair); }
+  .recital-status p { margin: 0; max-width: none; }
+  .recital-status [hidden] { display: none; }
+  .recital-status .link-more { margin-left: 0.5rem; white-space: nowrap; }
+  #rs-verdict { text-transform: uppercase; letter-spacing: var(--track); font-size: var(--step--1); }
+  .recital-status[data-state='within'] #rs-verdict { color: var(--accent); }
+  #rs-detail { font-size: var(--step--1); font-variant-numeric: tabular-nums; }
   form { display: grid; gap: 0.5rem; }
   label { font-size: var(--step--1); color: var(--accent); text-transform: uppercase; letter-spacing: 0.08em; margin-top: 1rem; }
   input[type='text'], select, textarea {

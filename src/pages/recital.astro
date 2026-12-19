@@ -1,0 +1,271 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHero from '../components/PageHero.astro';
+import BracketFrame from '../components/BracketFrame.astro';
+import Seal from '../components/Seal.astro';
+import { STANZA, PROMPTS } from '../lib/recital';
+---
+<Base title="The Recital" description="Are you suited for the journey? Take the Recital every Suroguo crew member has passed.">
+  <div class="wrap">
+    <PageHero title={['The', 'Recital']} tag="Suitability" target="recital" targetLabel="Go to the Recital">
+      Every Suroguo crew member has spoken these lines. Read them, then answer the examiner. It takes three minutes. There are no wrong answers.
+    </PageHero>
+  </div>
+
+  <section class="wrap recital" id="recital" aria-labelledby="recital-h">
+    <h2 id="recital-h" class="sr-only">The Recital</h2>
+
+    <div class="intro">
+      <figure class="stanza">
+        <blockquote>
+          {STANZA.map((l) => <p>{l}</p>)}
+        </blockquote>
+        <figcaption class="label">Alfred, Lord Tennyson · “Ulysses” · 1842</figcaption>
+      </figure>
+
+      <div class="how">
+        <p class="ruled">A sailor wrote these lines as an old man, about one more voyage. We read them to every crew before departure.</p>
+        <ol>
+          <li>Read the lines above, aloud if you can.</li>
+          <li>The examiner will speak. Repeat the last word, and press Enter.</li>
+          <li>Answer at once. Do not think about the question.</li>
+        </ol>
+        <button class="button" type="button" id="recital-start" disabled>Begin the Recital</button>
+        <noscript><p class="small muted">The Recital requires JavaScript.</p></noscript>
+      </div>
+    </div>
+
+    <div class="booth" id="recital-booth">
+    <BracketFrame inset="clamp(1.25rem, 4vw, 2.5rem)">
+      <div class="booth-head">
+        <p class="label" id="recital-count">Line 01 / {String(PROMPTS.length).padStart(2, '0')}</p>
+        <p class="label" id="recital-baseline">Baseline —</p>
+      </div>
+      <div class="track" aria-hidden="true">
+        {PROMPTS.map(() => <span class="dot"></span>)}
+      </div>
+
+      <div class="run" id="recital-run">
+        <p class="examiner" aria-hidden="true"><span id="recital-line"></span><span class="caret"></span></p>
+        <p class="sr-only" id="recital-live" aria-live="assertive"></p>
+        <form id="recital-form" autocomplete="off">
+          <label class="sr-only" for="recital-answer">Your answer</label>
+          <span class="prompt" aria-hidden="true">›</span>
+          <input id="recital-answer" name="answer" type="text" required disabled
+                 autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send" />
+        </form>
+        <ol class="log" id="recital-log" aria-label="Your answers"></ol>
+      </div>
+
+      <div class="result" id="recital-result" role="status" tabindex="-1" hidden>
+        <p class="label" id="result-label"></p>
+        <p class="verdict" id="result-line"></p>
+        <p id="result-text"></p>
+        <dl class="readout">
+          <div><dt class="label">Baseline</dt><dd id="r-baseline"></dd></div>
+          <div><dt class="label">Deviations</dt><dd id="r-deviations"></dd></div>
+          <div><dt class="label">Recall</dt><dd id="r-recall"></dd></div>
+        </dl>
+        <div class="pass-only">
+          <a class="button" href="/apply#sign-up">Sign up for Voyage 2030</a>
+          <Seal text="Suroguo Mining Corporation · Within baseline · " size={110} />
+        </div>
+        <p class="small muted fine">The Recital measures how quickly you answer, not what you think.</p>
+      </div>
+    </BracketFrame>
+    </div>
+  </section>
+</Base>
+
+<script>
+  import { PROMPTS, CALIBRATION, scoreRecital, normalizeResponse, isSlow, saveRecital, type Answer } from '../lib/recital';
+
+  const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+  const start = $<HTMLButtonElement>('recital-start');
+  const booth = $('recital-booth');
+  const run = $('recital-run');
+  const lineEl = $('recital-line');
+  const live = $('recital-live');
+  const form = $<HTMLFormElement>('recital-form');
+  const input = $<HTMLInputElement>('recital-answer');
+  const log = $('recital-log');
+  const count = $('recital-count');
+  const baselineEl = $('recital-baseline');
+  const dots = [...booth.querySelectorAll<HTMLElement>('.track .dot')];
+  const result = $('recital-result');
+
+  const reduced = () => document.documentElement.classList.contains('reduced');
+  const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+  const secs = (ms: number) => `${(ms / 1000).toFixed(2)} s`;
+  const pad = (n: number) => String(n).padStart(2, '0');
+
+  const answers: Answer[] = [];
+  let shownAt = 0;
+  let firstKeyAt = 0;
+  let index = 0;
+
+  async function speak(text: string) {
+    live.textContent = text;
+    if (reduced()) { lineEl.textContent = text; return; }
+    lineEl.textContent = '';
+    for (let n = 1; n <= text.length; n++) {
+      lineEl.textContent = text.slice(0, n);
+      await wait(text[n - 1] === ' ' ? 18 : 34);
+    }
+  }
+
+  async function ask() {
+    const p = PROMPTS[index];
+    count.textContent = `Line ${pad(index + 1)} / ${pad(PROMPTS.length)}`;
+    dots[index]?.classList.add('now');
+    input.disabled = true;
+    input.value = '';
+    await speak(p.line);
+    input.disabled = false;
+    input.focus();
+    firstKeyAt = 0;
+    shownAt = performance.now();
+  }
+
+  input.addEventListener('input', () => { if (!firstKeyAt) firstKeyAt = performance.now(); });
+
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (input.disabled || !normalizeResponse(input.value)) return;
+    const latencyMs = (firstKeyAt || performance.now()) - shownAt;
+    const given = input.value.trim();
+    answers.push({ given, latencyMs });
+    input.disabled = true;
+
+    const calibrating = index < CALIBRATION;
+    let mark = 'calibration';
+    if (!calibrating) {
+      const { baselineMs } = scoreRecital(answers.slice(0, CALIBRATION));
+      const right = normalizeResponse(given) === normalizeResponse(PROMPTS[index].word);
+      mark = right && !isSlow(latencyMs, baselineMs) ? 'within' : 'off';
+    }
+    if (index === CALIBRATION - 1) baselineEl.textContent = `Baseline ${secs(scoreRecital(answers).baselineMs)}`;
+
+    const dot = dots[index];
+    dot?.classList.remove('now');
+    dot?.classList.add(mark);
+
+    const li = document.createElement('li');
+    li.dataset.mark = mark;
+    li.innerHTML = '<span class="w"></span><span class="t"></span><span class="m"></span>';
+    (li.querySelector('.w') as HTMLElement).textContent = given;
+    (li.querySelector('.t') as HTMLElement).textContent = secs(latencyMs);
+    (li.querySelector('.m') as HTMLElement).textContent = mark === 'calibration' ? 'baseline' : mark === 'off' ? 'off baseline' : 'within';
+    log.prepend(li);
+
+    index++;
+    await wait(reduced() ? 0 : 650);
+    if (index < PROMPTS.length) ask();
+    else finish();
+  });
+
+  function finish() {
+    const r = scoreRecital(answers);
+    let storage: Storage | null = null;
+    try { storage = window.localStorage; } catch { /* blocked */ }
+    saveRecital(storage, r);
+    booth.dataset.state = r.within ? 'within' : 'off';
+    run.hidden = true;
+    $('result-label').textContent = r.within ? 'Within baseline' : 'Off baseline';
+    $('result-line').textContent = r.within
+      ? 'You are suited for the journey.'
+      : 'Thank you for your interest in mankind’s future.';
+    $('result-text').textContent = r.within
+      ? 'Your Recital has been recorded. Candidates within baseline are prioritised for Voyage 2030. Sign up while places remain.'
+      : 'Your answers fell outside the range we see in our crews. Many good people do not pass the Recital. You may take it again in thirty days.';
+    $('r-baseline').textContent = secs(r.baselineMs);
+    $('r-deviations').textContent = `${r.deviations} of ${r.measured}`;
+    $('r-recall').textContent = `${r.recalled} of ${PROMPTS.length}`;
+    start.textContent = 'Recital recorded';
+    result.hidden = false;
+    result.focus();
+  }
+
+  start.disabled = false;
+  start.addEventListener('click', () => {
+    booth.dataset.state = 'running';
+    start.disabled = true;
+    start.textContent = 'Recital in progress';
+    booth.scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth', block: 'center' });
+    ask();
+  });
+</script>
+
+<style>
+  .recital { display: grid; gap: clamp(3rem, 8vw, 6rem); }
+
+  .intro { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 2.5rem clamp(2rem, 6vw, 6rem); align-items: end; }
+  .stanza { margin: 0; }
+  blockquote { margin: 0 0 1.5rem; }
+  blockquote p {
+    font-family: var(--font-head); font-size: clamp(1.3rem, 2.3vw, 2rem); line-height: 1.22;
+    margin: 0; max-width: none;
+  }
+  blockquote p:last-child { color: var(--accent); }
+  .how ol { padding-left: 1.2rem; display: grid; gap: 0.4rem; margin: 1.5rem 0 2rem; }
+  .how .button:disabled { opacity: 0.4; cursor: default; }
+
+  /* booth: hidden until the Recital begins */
+  .booth { display: none; }
+  .booth[data-state] { display: block; }
+  .booth-head { display: flex; justify-content: space-between; gap: 1rem; }
+  .booth-head p { margin: 0; font-variant-numeric: tabular-nums; }
+  .track { display: flex; gap: 0.55rem; margin: 1.25rem 0 clamp(2rem, 6vw, 4rem); }
+  .dot { width: 0.6rem; height: 0.6rem; border-radius: 50%; border: 1px solid var(--hair); }
+  .dot.now { border-color: var(--fg); }
+  .dot.calibration { background: var(--muted); border-color: var(--muted); }
+  .dot.within { background: var(--fg); border-color: var(--fg); }
+  .dot.off { border-color: var(--accent); box-shadow: inset 0 0 0 2px var(--bg), inset 0 0 0 3px var(--accent); }
+
+  /* desktop: the examiner and your answer on the left, the transcript on the right */
+  .run { display: grid; grid-template-columns: minmax(0, 3fr) minmax(16rem, 2fr); grid-template-rows: auto 1fr; gap: 0 clamp(2rem, 6vw, 6rem); align-items: start; }
+  .run .log { grid-column: 2; grid-row: 1 / span 3; margin-top: 0; }
+  .examiner {
+    font-family: var(--font-head); font-size: var(--step-3); line-height: 1.12;
+    min-height: 2.3em; max-width: 26ch; margin: 0 0 2rem;
+  }
+  .caret { display: inline-block; width: 0.08em; height: 0.9em; margin-left: 0.08em; background: var(--accent); vertical-align: -0.08em; }
+  html:not(.reduced) .caret { animation: blink 1s steps(1) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  form { display: flex; align-items: center; gap: 0.75rem; border-bottom: 1px solid var(--hair-strong); max-width: 32rem; }
+  form:focus-within { border-color: var(--accent); }
+  .prompt { color: var(--accent); font-size: var(--step-1); }
+  input {
+    flex: 1; min-width: 0; font: inherit; font-size: var(--step-1); color: var(--fg);
+    background: transparent; border: 0; padding: 0.6rem 0; outline: none;
+  }
+  input:disabled { opacity: 0.35; }
+
+  .log { list-style: none; margin: 2rem 0 0; padding: 0; max-width: 32rem; font-size: var(--step--1); }
+  /* rows are added by the script, so they carry no scope attribute */
+  .log :global(li) { display: grid; grid-template-columns: 1fr 5rem 7rem; gap: 1rem; padding: 0.4rem 0; border-top: 1px solid var(--hair); color: var(--muted); font-variant-numeric: tabular-nums; }
+  .log :global(li:first-child) { color: var(--fg); }
+  .log :global(.w) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .log :global(.m) { text-transform: uppercase; letter-spacing: 0.08em; text-align: right; }
+  .log :global(li[data-mark='off'] .m) { color: var(--accent); }
+
+  .result[hidden], .run[hidden] { display: none; }
+  .result { display: grid; gap: 1.25rem; justify-items: start; outline: none; }
+  .result > p { margin: 0; }
+  .booth[data-state='within'] #result-label, .booth[data-state='off'] #result-label { color: var(--accent); }
+  .verdict { font-family: var(--font-head); font-size: var(--step-3); line-height: 1.1; max-width: 22ch; }
+  .readout { display: flex; flex-wrap: wrap; gap: 1rem 3rem; margin: 0.5rem 0; padding: 1rem 0; border-block: 1px solid var(--hair); width: 100%; }
+  .readout dt { margin: 0 0 0.2rem; }
+  .readout dd { margin: 0; font-size: var(--step-1); font-variant-numeric: tabular-nums; }
+  .pass-only { display: none; align-items: center; gap: 2rem; flex-wrap: wrap; }
+  .booth[data-state='within'] .pass-only { display: flex; }
+  .fine { margin-top: 1rem !important; }
+
+  @media (max-width: 48rem) {
+    .intro { grid-template-columns: 1fr; }
+    .run { grid-template-columns: 1fr; }
+    .run .log { grid-column: auto; grid-row: auto; margin-top: 2rem; }
+    .log :global(li) { grid-template-columns: 1fr 4.5rem 6rem; gap: 0.5rem; }
+  }
+</style>

@@ -36,6 +36,7 @@ import PageHero from '../components/PageHero.astro';
       <li>You are ready to spend years far from home.</li>
       <li>You trust the mission, and the people who plan it.</li>
     </ul>
+    <p class="recital-cta">Not sure you are suited? Every crew member has passed the Recital. <a class="link-more" href="/recital">Take the Recital</a></p>
     <p class="small muted" data-clue="crew-phrase">On day one you receive your mission patch and your station access phrase. Both carry your first target the way crews write it: name, dash, catalogue number.</p>
   </section>
 </Base>
@@ -49,5 +50,7 @@ import PageHero from '../components/PageHero.astro';
   .roles p { margin-bottom: 0.5rem; }
   .who { margin-top: 6rem; }
   .who ul { padding-left: 1.2rem; display: grid; gap: 0.5rem; }
+  .recital-cta { margin-top: 2.5rem; }
+  .recital-cta .link-more { margin-left: 0.5rem; white-space: nowrap; }
   @media (max-width: 40rem) { .roles li { flex-direction: column; align-items: flex-start; } }
 </style>

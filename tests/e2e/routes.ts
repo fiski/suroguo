@@ -7,5 +7,6 @@ export const FRONT_ROUTES = [
   '/vision',
   '/careers',
   '/apply',
+  '/recital',
   '/credits',
 ];
