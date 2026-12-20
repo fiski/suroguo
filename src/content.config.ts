@@ -13,6 +13,8 @@ const missions = defineCollection({
     crew: z.number().int().optional(),
     image: z.string(),
     imageAlt: z.string(),
+    /** A 3D model for the mission page (spin axis = glTF Y) and its rendered still; the photo is used elsewhere. */
+    model: z.object({ src: z.string(), still: z.string(), alt: z.string() }).optional(),
     order: z.number(),
     summary: z.string(),
     timeline: z.array(z.object({ id: z.string(), date: z.string(), title: z.string(), text: z.string() })),

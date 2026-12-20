@@ -6,6 +6,7 @@ export const SURVEY_MODEL = '/models/asteroid.glb';
 export const HERO_MODEL = '/models/hero-asteroid.glb';
 /** Bennu for /operations (NASA SVS 5069 OSIRIS-REx shape model; ~/Developer/Blender/scripts/bennu/). Spin axis = Y. */
 export const BENNU_MODEL = '/models/bennu.glb';
+/* Ryugu (JAXA Hayabusa2 SFM shape model; ~/Developer/Blender/scripts/ryugu/) is set in src/content/missions/ryugu.md. */
 const DRACO_PATH = '/draco/';
 
 const pending = new Map<string, Promise<Group>>();

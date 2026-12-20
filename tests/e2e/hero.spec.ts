@@ -70,7 +70,7 @@ test('countdown shows days to departure', async ({ page }) => {
   await expect(page.locator('.closing #hud-countdown')).toHaveText(/T-\d+D \d{2}:\d{2}:\d{2}/);
 });
 
-test('three.js loads only on the home and operations pages', async ({ page }) => {
+test('three.js loads only on the home, operations and 3D mission pages', async ({ page }) => {
   const urls: string[] = [];
   page.on('request', (r) => urls.push(r.url()));
   await page.goto('/missions');

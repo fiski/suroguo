@@ -1,0 +1,33 @@
+---
+/**
+ * A mission page's asteroid in 3D (src/scripts/mission-asteroid.ts). Shows the still until the live canvas is up,
+ * and keeps it on failure, without JS and under reduced motion (where the canvas draws the same frame).
+ */
+interface Props { model: string; still: string; alt: string }
+const { model, still, alt } = Astro.props;
+---
+<div class="stage mission-asteroid" data-state="static" data-model={model} role="img" aria-label={alt}>
+  <img class="still" src={still} alt="" aria-hidden="true" decoding="async" />
+</div>
+
+<script>
+  import { startMissionAsteroid } from '../scripts/mission-asteroid';
+  for (const stage of document.querySelectorAll<HTMLElement>('.mission-asteroid[data-model]')) {
+    startMissionAsteroid(stage, stage.dataset.model!).then((handle) => {
+      if (handle) (window as unknown as { suroguoMission?: typeof handle }).suroguoMission = handle;
+    });
+  }
+</script>
+
+<style>
+  .stage { position: relative; width: 100%; aspect-ratio: 1; }
+  .still, .stage :global(.mission-canvas) { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .still { object-fit: contain; transition: opacity 0.8s ease; }
+  .stage:not([data-state='static']) .still { opacity: 0; }
+  .stage :global(.mission-canvas) { animation: fade-in 0.8s ease both; }
+  @keyframes fade-in { from { opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) {
+    .still { transition: none; }
+    .stage :global(.mission-canvas) { animation: none; }
+  }
+</style>

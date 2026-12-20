@@ -7,6 +7,10 @@ composition: [nickel, iron, cobalt, water, nitrogen, hydrogen, ammonia]
 crew: 112
 image: /images/ryugu.jpg
 imageAlt: Close view of the rubble-covered surface of asteroid 162173 Ryugu
+model:
+  src: /models/ryugu.glb
+  still: /images/ryugu-still.webp
+  alt: 162173 Ryugu, a dark, boulder-covered asteroid shaped like a spinning top, turning slowly in sunlight
 order: 2
 summary: With an estimated value of US$83 billion, Ryugu is an excellent site because of its composition — nickel, iron, cobalt, water, nitrogen, hydrogen and ammonia.
 timeline:

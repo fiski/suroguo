@@ -4,6 +4,7 @@ import Base from '../../layouts/Base.astro';
 import Timeline from '../../components/Timeline.astro';
 import BracketFrame from '../../components/BracketFrame.astro';
 import HudReadout from '../../components/HudReadout.astro';
+import MissionAsteroid from '../../components/MissionAsteroid.astro';
 
 export async function getStaticPaths() {
   const missions = await getCollection('missions');
@@ -28,7 +29,11 @@ const facts = [
         <h1>{m.name}</h1>
         <div class="body"><Content /></div>
       </div>
-      <BracketFrame><img src={m.image} alt={m.imageAlt} data-clue={m.order === 1 ? 'crew-target' : undefined} /></BracketFrame>
+      <BracketFrame>
+        {m.model
+          ? <MissionAsteroid model={m.model.src} still={m.model.still} alt={m.model.alt} />
+          : <img src={m.image} alt={m.imageAlt} data-clue={m.order === 1 ? 'crew-target' : undefined} />}
+      </BracketFrame>
     </header>
 
     <div class="facts"><HudReadout items={facts} /></div>

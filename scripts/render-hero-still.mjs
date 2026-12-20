@@ -3,6 +3,7 @@
 //   public/images/asteroid-hero-phone.webp  hero, phone framing (390×844 viewport, 2× pixels)
 //   public/images/survey-grid.webp          survey grid
 //   public/images/bennu-still.webp          /operations Bennu at stage 0 (survey grid), square, labels hidden
+//   public/images/ryugu-still.webp          /missions/ryugu asteroid, square
 // Each still is the scene's own reduced-motion frame (the hero fully lit), captured at the stage's real size,
 // so it lines up with the live canvas.
 // Run against a built preview:  npm run build && npm run preview -- --port 4322   then   node scripts/render-hero-still.mjs
@@ -17,6 +18,7 @@ const shots = [
   { stage: '#survey-grid', w: 1600, h: 1000, dpr: 1, out: 'public/images/survey-grid.webp', fixed: true },
   // the scene fits Bennu to the slot's shorter side, centred: a centred square crop lines up under object-fit: contain
   { stage: '#ops-scene', path: 'operations', w: 1440, h: 900, dpr: 2, out: 'public/images/bennu-still.webp', square: true },
+  { stage: '.mission-asteroid', path: 'missions/ryugu', w: 1440, h: 900, dpr: 2, out: 'public/images/ryugu-still.webp' },
 ];
 
 const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
