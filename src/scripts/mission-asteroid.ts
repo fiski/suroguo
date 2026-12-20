@@ -17,6 +17,11 @@ const SPIN = (2 * Math.PI) / 120; // one turn in 120 s
 const VFOV = 28;
 /** Share of the canvas height the rock's bounding sphere fills. */
 const FILL = 0.86;
+/** Rubble (src/scripts/regolith.ts): largest boulder layer in cells per model unit (the rock is 2 units, about 1 km). */
+const SCALE = 22;
+const BUMP = 1.0;
+/** Keeps gravel and grit visible at this size, as in the Hayabusa2 images; the rock turns slowly enough not to shimmer. */
+const FINENESS = 0.3;
 
 export async function startMissionAsteroid(stage: HTMLElement, url: string): Promise<MissionAsteroidHandle | null> {
   const setState = (s: State) => (stage.dataset.state = s);
@@ -25,6 +30,7 @@ export async function startMissionAsteroid(stage: HTMLElement, url: string): Pro
   try {
     const THREE = await import('three');
     const { loadAsteroid } = await import('./asteroid-model');
+    const { addRegolith } = await import('./regolith');
 
     const canvas = document.createElement('canvas');
     canvas.className = 'mission-canvas';
@@ -38,14 +44,24 @@ export async function startMissionAsteroid(stage: HTMLElement, url: string): Pro
     renderer.toneMapping = THREE.AgXToneMapping;
     renderer.toneMappingExposure = 1.3;
 
+    // WebGL drawn on the CPU (no usable GPU; also headless test browsers) gets the lighter rubble while animating;
+    // a single reduced-motion frame (and so the still) always gets the full one
+    const dbg = gl.getExtension('WEBGL_debug_renderer_info');
+    const gpu = String(gl.getParameter(dbg ? dbg.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+    const lite = !reduced && /swiftshader|llvmpipe|softpipe|software/i.test(gpu);
+
     const model = await loadAsteroid(url);
     model.traverse((o) => {
       const mesh = o as import('three').Mesh;
       if (!mesh.isMesh) return;
       const m = mesh.material as import('three').MeshStandardMaterial;
+      // neutral grey like the Hayabusa2 images; the baked maps carry the shape-model relief, the procedural
+      // rubble (src/scripts/regolith.ts) the boulders and gravel finer than the model resolves
+      m.color.set(0x4a4a4a);
       m.roughness = 1; m.metalness = 0;
-      if (m.normalMap) m.normalScale.set(1.2, 1.2);
+      if (m.normalMap) m.normalScale.set(1.3, 1.3);
       if (m.aoMap) m.aoMapIntensity = 1;
+      addRegolith(m, { lite, scale: SCALE, bump: BUMP, fineness: FINENESS });
     });
     const bounds = new THREE.Box3().setFromObject(model);
     model.position.sub(bounds.getCenter(new THREE.Vector3()));
@@ -61,11 +77,12 @@ export async function startMissionAsteroid(stage: HTMLElement, url: string): Pro
     tilt.add(spin);
     scene.add(tilt);
 
-    // a warm key from the upper left and a little behind, a cold rim from behind right (as the other scenes)
-    const sun = new THREE.DirectionalLight(0xfff1e2, 9);
-    sun.position.set(-1, 0.45, -0.12).normalize().multiplyScalar(5);
+    // a neutral key from the upper left and in front, so most of the face is lit and every boulder casts a small
+    // shade (as in the Hayabusa2 images), and a faint cold rim from behind right
+    const sun = new THREE.DirectionalLight(0xffffff, 8);
+    sun.position.set(-0.9, 0.55, 0.45).normalize().multiplyScalar(5);
     scene.add(sun);
-    const rim = new THREE.DirectionalLight(0xb4ccff, 1.6);
+    const rim = new THREE.DirectionalLight(0xb4ccff, 0.8);
     rim.position.set(0.75, -0.1, -0.8).multiplyScalar(5);
     scene.add(rim);
     scene.add(new THREE.AmbientLight(0xffffff, 0.04));
@@ -115,10 +132,20 @@ export async function startMissionAsteroid(stage: HTMLElement, url: string): Pro
     }
 
     let raf = 0, last = 0, visible = document.visibilityState === 'visible', onScreen = true;
+    // a GPU that can't keep up with the per-pixel rubble gets fewer pixels: a steady run of slow frames
+    // (< ~30 fps) steps the pixel ratio down, as far as 0.5 (as the hero does)
+    let slow = 0;
     const loop = (now: number) => {
       raf = requestAnimationFrame(loop);
-      t += last ? Math.min(now - last, 100) / 1000 : 0;
+      const dt = last ? Math.min(now - last, 100) / 1000 : 0;
       last = now;
+      t += dt;
+      slow = dt > 0.034 ? slow + 1 : Math.max(0, slow - 1);
+      if (slow > 15 && renderer.getPixelRatio() > 0.5) {
+        renderer.setPixelRatio(Math.max(0.5, renderer.getPixelRatio() * 0.7));
+        renderer.setSize(w, h, false);
+        slow = 0;
+      }
       draw();
     };
     const sync = () => {

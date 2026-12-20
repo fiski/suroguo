@@ -17,6 +17,11 @@ export interface RegolithOptions {
   bump?: number;
   /** Only the two largest boulder layers, no gravel or speckle: for software-rendered WebGL. */
   lite?: boolean;
+  /**
+   * Below 1, the fine layers (gravel, grit, speckle) stay visible at smaller pixel sizes before fading out
+   * (surface only). Fine for a slowly turning rock; a fast-moving one would shimmer.
+   */
+  fineness?: number;
 }
 
 /**
@@ -150,6 +155,7 @@ export const regolithUniforms = ({ scale = 12, bump = 1 }: RegolithOptions = {})
 });
 
 const SURFACE_GLSL = /* glsl */ `
+uniform float regFineness;
 varying vec3 vRegPos;
 varying vec3 vRegAx;
 varying vec3 vRegAy;
@@ -158,10 +164,10 @@ ${REGOLITH_GLSL}
 `;
 
 export function addRegolith(material: MeshStandardMaterial, opts: RegolithOptions = {}) {
-  const { lite = false } = opts;
+  const { lite = false, fineness = 1 } = opts;
   material.onBeforeCompile = (shader) => {
     if (lite) shader.defines = { ...shader.defines, REG_LITE: '' };
-    Object.assign(shader.uniforms, regolithUniforms(opts));
+    Object.assign(shader.uniforms, regolithUniforms(opts), { regFineness: { value: fineness } });
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vRegPos;\nvarying vec3 vRegAx;\nvarying vec3 vRegAy;\nvarying vec3 vRegAz;')
       // the object's axes in view space, to turn the object-space slope into a view-space normal tilt
@@ -171,7 +177,7 @@ vRegAx = normalize(normalMatrix[0]); vRegAy = normalize(normalMatrix[1]); vRegAz
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>\n${SURFACE_GLSL}`)
       // one pixel's footprint in largest-layer cells
-      .replace('#include <color_fragment>', '#include <color_fragment>\nregolithAt(vRegPos, length(fwidth(vRegPos * regScale)));\ndiffuseColor.rgb *= regAlbedo;')
+      .replace('#include <color_fragment>', '#include <color_fragment>\nregolithAt(vRegPos, length(fwidth(vRegPos * regScale)) * regFineness);\ndiffuseColor.rgb *= regAlbedo;')
       .replace(
         '#include <normal_fragment_maps>',
         // tilt the normal against the slope's component along the surface
