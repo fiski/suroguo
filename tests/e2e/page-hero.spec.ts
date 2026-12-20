@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 
 // Pages that open with the full-height PageHero: title, statement, and the id the arrow scrolls to.
 const HEROES = [
-  { route: '/vision', h1: 'Our Mission & Vision', target: 'charter' },
+  { route: '/vision', h1: 'The Mission & Vision', target: 'charter' },
   { route: '/careers', h1: 'Careers', target: 'roles' },
   { route: '/missions', h1: 'Missions', target: 'targets' },
   { route: '/apply', h1: 'Join the journey', target: 'sign-up' },

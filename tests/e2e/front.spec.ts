@@ -26,7 +26,7 @@ test('missions index lists both targets', async ({ page }) => {
 
 test('vision', async ({ page }) => {
   await page.goto('/vision');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Our Mission & Vision');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('The Mission & Vision');
   await expect(page.locator('main')).toContainText('at any cost');
 });
 

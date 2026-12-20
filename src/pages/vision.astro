@@ -8,22 +8,22 @@ import { STANZA } from '../lib/recital';
 
 const VALUES = [
   { kind: 'mankind', term: 'Mankind first', text: 'Every decision is measured against one question: does it move humanity forward?' },
-  { kind: 'courage', term: 'Courage', text: 'Progress has never been safe. We do not pretend otherwise, and we honour those who accept the risk.' },
-  { kind: 'discipline', term: 'Discipline', text: 'Deep space forgives nothing. We plan to the metre and to the minute.' },
-  { kind: 'abundance', term: 'Abundance', text: 'Scarcity is a choice the universe does not force on us. We refuse it.' },
+  { kind: 'courage', term: 'Courage', text: 'Progress has never been safe. Those who accept the risk are owed the truth about it, and honour for taking it.' },
+  { kind: 'discipline', term: 'Discipline', text: 'Deep space forgives nothing. Every plan holds to the metre and to the minute.' },
+  { kind: 'abundance', term: 'Abundance', text: 'Scarcity is not a law of the universe. It is a choice, and the wrong one.' },
 ] as const;
 ---
 <Base title="Mission & Vision" description="Why Suroguo exists.">
   <article class="wrap vision">
-    <PageHero title={['Our Mission', '& Vision']} tag="Charter" target="charter" targetLabel="Read the charter">
-      Our mission is to make sure that we, the humans, continue to strive for <span class="nowrap">self-actualization.</span> We serve the needs of mankind, at any cost.
+    <PageHero title={['The Mission', '& Vision']} tag="Charter" target="charter" targetLabel="Read the charter">
+      Humanity must keep striving for <span class="nowrap">self-actualization.</span> Every effort serves the needs of mankind, at any cost.
     </PageHero>
 
     <CharterScan id="charter" />
 
     <div class="ruled manifesto">
-      <p>We earn the trust of society and of our partners through our respect for humanity and through what we are able to achieve. We are recognised as best in class because of determination and innovation, qualities that help us build a better future and deliver growth, year on year.</p>
-      <p>Earth has carried us for two hundred thousand years. Its water is running short, its metals are running thin, and the people who need them most are the ones who can least afford them. Above us, millions of worlds hold more than we could use in a thousand years.</p>
+      <p>Trust is earned twice: through respect for humanity, and through what is achieved. Determination and innovation are what make the best in class. They build a better future and deliver growth, year on year.</p>
+      <p>Earth has carried humanity for two hundred thousand years. Its water is running short, its metals are running thin, and the people who need them most are the ones who can least afford them. Overhead, millions of worlds hold more than mankind could use in a thousand years.</p>
       <p>Someone has to go and get it.</p>
     </div>
 
@@ -33,7 +33,7 @@ const VALUES = [
     </div>
 
     <div class="ruled manifesto">
-      <p>We believe the people who go will be remembered the way we remember the first sailors, the first flyers and the first to walk on the Moon. We believe the work is worth the risk. And we believe that what we bring home belongs, in the end, to everyone.</p>
+      <p>The people who go will be remembered as the first sailors, the first flyers and the first to walk on the Moon are remembered. The work is worth the risk. And what comes home belongs, in the end, to everyone.</p>
       <p>Before every departure, the crew speaks the same lines aloud. A sailor wrote them as an old man, about one more voyage.</p>
       <figure class="verse">
         <blockquote>
@@ -44,7 +44,7 @@ const VALUES = [
     </div>
 
     <section class="values" aria-labelledby="values-h">
-      <h2 id="values-h" data-reveal>What we hold to</h2>
+      <h2 id="values-h" data-reveal>Principles</h2>
       <dl>
         {VALUES.map((v) => (
           <div class="value">
