@@ -7,8 +7,9 @@
  * Lines are SVG; labels are HTML placed by percentage so they keep their type size at any width.
  * The lines draw in when the chart scrolls into view (never without JS or under reduced motion).
  */
-const W = 1200, H = 600;
-const S = { x: 330, y: 300 };            // the Sun
+// the frame holds the whole main belt and the transfer; only Jupiter's ring runs off the edges
+const W = 1440, H = 1120;
+const S = { x: 560, y: 560 };            // the Sun
 const AU = 160;                           // px per astronomical unit
 const deg = Math.PI / 180;
 const polar = (au: number, a: number) => ({ x: S.x + au * AU * Math.cos(a * deg), y: S.y + au * AU * Math.sin(a * deg) });
@@ -30,7 +31,7 @@ const rng = (seed: number) => () => {
 };
 
 // faint distance rings every 0.25 AU, brighter every whole AU
-const grid = Array.from({ length: 24 }, (_, i) => (i + 1) * 0.25);
+const grid = Array.from({ length: 28 }, (_, i) => (i + 1) * 0.25);
 
 // main belt, 2.1 to 3.3 AU, thinned at the Kirkwood gaps (3:1, 5:2, 7:3 resonances with Jupiter)
 const belt = (() => {
@@ -50,7 +51,7 @@ const belt = (() => {
 // hairline field: vertical lines in barcode-like bands, densest around the belt and the Jupiter edge
 const field = (() => {
   const r = rng(7), out: string[] = [];
-  const bands = [{ x0: 40, x1: 120, n: 7 }, { x0: 640, x1: 760, n: 14 }, { x0: 1060, x1: 1190, n: 18 }];
+  const bands = [{ x0: 20, x1: 100, n: 7 }, { x0: S.x + 1.9 * AU, x1: S.x + 2.65 * AU, n: 14 }, { x0: S.x + 4.6 * AU, x1: W - 10, n: 18 }];
   for (const b of bands) for (let i = 0; i < b.n; i++) out.push(`M${f(b.x0 + r() * (b.x1 - b.x0))} 0v${H}`);
   return out.join('');
 })();
@@ -77,13 +78,14 @@ const nodes = Array.from({ length: Math.floor(DAYS / 50) }, (_, i) => {
 
 const earth = polar(R1, earthA);
 const target = polar(R2, earthA - 180);
-const jupiterA = -12;
+const jupiterA = -26;
 
 const pct = (p: { x: number; y: number }) => `left:${((p.x / W) * 100).toFixed(2)}%;top:${((p.y / H) * 100).toFixed(2)}%`;
 const earthLabel = { x: earth.x + 26, y: earth.y + 46 };
-const targetPlate = { x: target.x - 70, y: target.y - 64 };
+// the plate sits to the right of the target, clear of the transfer arc and its label
+const targetPlate = { x: target.x + 48, y: target.y };
 // narrow screens: the plate sits below the target so it clears the Voyage label
-const targetPlateNarrow = { x: target.x + 26, y: target.y + 190 };
+const targetPlateNarrow = { x: target.x + 26, y: target.y + 250 };
 const transferLabelAt = onTransfer(Math.PI * 0.3);
 const sunLabel = { x: S.x, y: S.y + 22 };
 const marsLabel = polar(1.52, 118);
@@ -133,7 +135,7 @@ const arcSeg = (cx: number, cy: number, r: number, a0: number, a1: number) =>
       <circle cx={target.x} cy={target.y} r="10" class="node" />
       <circle cx={target.x} cy={target.y} r="4.5" class="fill" />
       <path class="node" d={`${arcSeg(target.x, target.y, 26, -150, -30)} ${arcSeg(target.x, target.y, 26, 5, 95)} ${arcSeg(target.x, target.y, 26, 125, 175)}`} />
-      <path class="lead wide" d={`M${f(target.x - 8)} ${f(target.y - 8)} L${f(targetPlate.x + 20)} ${f(targetPlate.y + 26)} H${f(targetPlate.x - 10)}`} />
+      <path class="lead wide" d={`M${f(target.x + 28)} ${f(target.y)} H${f(targetPlate.x)}`} />
       <path class="lead narrow" d={`M${f(target.x + 8)} ${f(target.y + 8)} L${f(targetPlateNarrow.x - 8)} ${f(targetPlateNarrow.y - 40)} V${f(targetPlateNarrow.y)}`} />
     </g>
   </svg>
@@ -181,11 +183,11 @@ const arcSeg = (cx: number, cy: number, r: number, a0: number, a1: number) =>
 </script>
 
 <style>
-  .orbit { position: relative; width: 100%; aspect-ratio: 1200 / 600; }
+  .orbit { position: relative; width: 100%; aspect-ratio: 1440 / 1120; }
   svg {
     position: absolute; inset: 0; width: 100%; height: 100%; overflow: hidden;
-    -webkit-mask-image: linear-gradient(to bottom, transparent, #000 12%, #000 88%, transparent);
-    mask-image: linear-gradient(to bottom, transparent, #000 12%, #000 88%, transparent);
+    -webkit-mask-image: linear-gradient(to bottom, transparent, #000 5%, #000 95%, transparent);
+    mask-image: linear-gradient(to bottom, transparent, #000 5%, #000 95%, transparent);
   }
   path, circle { vector-effect: non-scaling-stroke; }
   .field { stroke: var(--fg); stroke-width: 1; opacity: 0.05; }
@@ -217,7 +219,7 @@ const arcSeg = (cx: number, cy: number, r: number, a0: number, a1: number) =>
 
   /* the one inverted plate, like the "SAMPLE SCANNED" frame: the voyage's destination */
   .plate {
-    position: absolute; transform: translate(-100%, -50%);
+    position: absolute; transform: translate(0, -50%);
     display: grid; gap: 0.15rem; padding: 0.55rem 0.9rem 0.6rem;
     background: var(--fg); color: var(--bg); text-transform: uppercase; white-space: nowrap; line-height: 1.2;
   }
@@ -231,7 +233,7 @@ const arcSeg = (cx: number, cy: number, r: number, a0: number, a1: number) =>
 
   @media (max-width: 48rem) {
     /* keep labels legible: widen the chart past the screen and let Jupiter fall off the right edge */
-    .orbit { width: 165%; margin-left: -14%; }
+    .orbit { width: 150%; margin-left: -12%; }
     .lbl { font-size: 0.625rem; letter-spacing: 0.1em; }
     .lbl.jupiter, .belt-lbl, .corner, .lead.wide { display: none; }
     .lead.narrow { display: inline; }
