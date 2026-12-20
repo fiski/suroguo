@@ -4,6 +4,7 @@ import CharterScan from '../components/CharterScan.astro';
 import PageHero from '../components/PageHero.astro';
 import Seal from '../components/Seal.astro';
 import ValueSketch from '../components/ValueSketch.astro';
+import { STANZA } from '../lib/recital';
 
 const VALUES = [
   { kind: 'mankind', term: 'Mankind first', text: 'Every decision is measured against one question: does it move humanity forward?' },
@@ -33,6 +34,13 @@ const VALUES = [
 
     <div class="ruled manifesto">
       <p>We believe the people who go will be remembered the way we remember the first sailors, the first flyers and the first to walk on the Moon. We believe the work is worth the risk. And we believe that what we bring home belongs, in the end, to everyone.</p>
+      <p>Before every departure, the crew speaks the same lines aloud. A sailor wrote them as an old man, about one more voyage.</p>
+      <figure class="verse">
+        <blockquote>
+          {STANZA.slice(-3).map((l) => <p>{l}</p>)}
+        </blockquote>
+      </figure>
+      <a class="link-more" href="/recital">Take the Recital</a>
     </div>
 
     <section class="values" aria-labelledby="values-h">
@@ -67,8 +75,28 @@ const VALUES = [
   .vision :global(.cs) { margin-bottom: clamp(4rem, 9vw, 7rem); }
 
   /* reading column, centred on the page; the ruled border sits outside the measure */
-  .manifesto { width: fit-content; max-width: calc(var(--measure) + 1.75rem + 2px); margin-inline: auto; }
-  .manifesto p:last-child { margin-bottom: 0; }
+  /* set larger than body copy, with room to breathe: this is the page's argument, not a caption */
+  .manifesto {
+    --m-measure: 58rem;
+    width: fit-content; max-width: calc(var(--m-measure) + clamp(1.75rem, 3vw, 2.75rem) + 2px);
+    margin: clamp(2rem, 6vw, 5rem) auto;
+    padding-block: 0.4em; padding-left: clamp(1.75rem, 3vw, 2.75rem);
+    font-size: clamp(1.0625rem, 0.9rem + 0.55vw, 1.375rem); line-height: 1.75;
+  }
+  .manifesto > p { max-width: var(--m-measure); margin-bottom: 1.6em; }
+  .manifesto > p:last-child { margin-bottom: 0; }
+  /* the closing line of a block of several stands on its own */
+  .manifesto > p:last-child:not(:first-child) { margin-top: 2.6em; }
+
+  /* the close of the Recital's stanza, set as on /recital */
+  .verse { margin: 2.6em 0 2em; }
+  .verse blockquote { margin: 0; }
+  .verse blockquote p {
+    font-family: var(--font-head); font-size: clamp(1.4rem, 2.6vw, 2.25rem); line-height: 1.22;
+    margin: 0; max-width: none;
+    padding-left: 1em; text-indent: -1em; /* a wrapped line hangs, so each verse line still reads as one */
+  }
+  .verse blockquote p:last-child { color: var(--accent); }
 
   /* Anduril-style page break: centred, uppercase, three stacked lines */
   /* the type is sized off the break's own width, so the widest line ("SOMEONE") spans nearly all of it */
