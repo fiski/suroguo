@@ -8,40 +8,42 @@ import PageHero from '../components/PageHero.astro';
 <Base title="Join the journey" description="Sign up for Voyage 2030.">
   <div class="wrap">
     <PageHero title={['Join the', 'journey']} tag="Voyage 2030" target="sign-up" targetLabel="Go to the sign-up form">
-      Voyage 2030 departs in September 2030. Tell us who you are and why you want to go. There are no wrong answers, only honest ones.
+      Voyage 2030 departs in September 2030. Take the Recital, then tell us who you are and why you want to go. There are no wrong answers, only honest ones.
     </PageHero>
   </div>
   <section class="wrap apply" id="sign-up" aria-label="Sign up">
     <div class="recital-status" id="recital-status" data-state="none">
       <p class="label">Recital</p>
-      <p class="rs-none">Have you taken the Recital? Every crew member has. <a class="link-more" href="/recital">Take the Recital</a></p>
+      <p class="rs-none">Every candidate takes the Recital before signing up. <a class="link-more" href="/recital">Take the Recital</a></p>
       <p class="rs-done" hidden><span id="rs-verdict"></span> <span class="muted" id="rs-detail"></span></p>
     </div>
 
     <form id="apply-form">
-      <label for="name">Full name</label>
-      <input id="name" name="name" type="text" autocomplete="off" required />
+      <fieldset id="apply-fields" disabled>
+        <label for="name">Full name</label>
+        <input id="name" name="name" type="text" autocomplete="off" required />
 
-      <label for="role">Role</label>
-      <select id="role" name="role" required>
-        <option value="">Choose a role</option>
-        {ROLES.map((r) => <option value={r.id}>{r.title}</option>)}
-      </select>
+        <label for="role">Role</label>
+        <select id="role" name="role" required>
+          <option value="">Choose a role</option>
+          {ROLES.map((r) => <option value={r.id}>{r.title}</option>)}
+        </select>
 
-      <label for="why">Why do you want to serve mankind?</label>
-      <textarea id="why" name="why" rows="6" required></textarea>
+        <label for="why">Why do you want to serve mankind?</label>
+        <textarea id="why" name="why" rows="6" required></textarea>
 
-      <label class="check"><input type="checkbox" name="commit" required /> I understand that deployment lasts several years and that communication with Earth is limited.</label>
+        <label class="check"><input type="checkbox" name="commit" required /> I understand that deployment lasts several years and that communication with Earth is limited.</label>
 
-      <button class="button" type="submit" disabled>Sign up</button>
+        <button class="button" type="submit">Sign up</button>
+      </fieldset>
       <noscript><p class="small muted">Applications require JavaScript.</p></noscript>
     </form>
 
     <div id="apply-confirmation" class="confirmation" role="status" tabindex="-1" hidden>
       <BracketFrame inset="2rem">
         <div class="thanks">
-          <p class="label">Record received</p>
-          <p class="line">Suroguo Mining Corporation thanks you for your heroic contribution to mankind and self-actualization.</p>
+          <p class="label" id="thanks-label">Record received</p>
+          <p class="line" id="thanks-line">Suroguo Mining Corporation thanks you for your heroic contribution to mankind and self-actualization.</p>
           <Seal text="Suroguo Mining Corporation / For mankind / " size={120} />
         </div>
       </BracketFrame>
@@ -52,9 +54,18 @@ import PageHero from '../components/PageHero.astro';
 <script>
   import { loadRecital } from '../lib/recital';
 
+  // The Recital's result reaches this page only through localStorage. Where storage is blocked we
+  // cannot know whether the Recital was taken, so the form is not locked for those visitors.
   let storage: Storage | null = null;
-  try { storage = window.localStorage; } catch { /* blocked */ }
+  try {
+    storage = window.localStorage;
+    storage.setItem('suroguo.probe', '1');
+    storage.removeItem('suroguo.probe');
+  } catch {
+    storage = null;
+  }
   const recital = loadRecital(storage);
+  const locked = storage !== null && recital === null;
   if (recital) {
     const status = document.getElementById('recital-status') as HTMLElement;
     status.dataset.state = recital.within ? 'within' : 'off';
@@ -71,7 +82,16 @@ import PageHero from '../components/PageHero.astro';
   const select = form.querySelector<HTMLSelectElement>('#role');
   if (role && select && [...select.options].some((o) => o.value === role)) select.value = role;
 
-  form.querySelector('button[type=submit]')?.removeAttribute('disabled');
+  const fields = document.getElementById('apply-fields') as HTMLFieldSetElement;
+  fields.disabled = locked;
+  form.dataset.locked = String(locked);
+
+  // Off baseline is still filed, just not thanked for heroism.
+  if (recital && !recital.within) {
+    (document.getElementById('thanks-label') as HTMLElement).textContent = 'Placed on file';
+    (document.getElementById('thanks-line') as HTMLElement).textContent =
+      'Your application has been placed on file. Thank you for your interest in mankind’s future.';
+  }
 
   form.addEventListener('submit', (event) => {
     event.preventDefault();
@@ -93,7 +113,9 @@ import PageHero from '../components/PageHero.astro';
   #rs-verdict { text-transform: uppercase; letter-spacing: var(--track); font-size: var(--step--1); }
   .recital-status[data-state='within'] #rs-verdict { color: var(--accent); }
   #rs-detail { font-size: var(--step--1); font-variant-numeric: tabular-nums; }
-  form { display: grid; gap: 0.5rem; }
+  form { display: grid; }
+  fieldset { display: grid; gap: 0.5rem; border: 0; padding: 0; margin: 0; min-width: 0; }
+  form[data-locked='true'] fieldset { opacity: 0.4; }
   label { font-size: var(--step--1); color: var(--accent); text-transform: uppercase; letter-spacing: 0.08em; margin-top: 1rem; }
   input[type='text'], select, textarea {
     font: inherit; color: var(--fg); background: var(--bg-raised);

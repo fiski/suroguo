@@ -50,6 +50,7 @@ test('a subject who answers with questions is off baseline', async ({ page }) =>
   const result = page.locator('#recital-result');
   await expect(result).toContainText('Off baseline');
   await expect(result.getByRole('link', { name: /sign up/i })).toBeHidden();
+  await expect(result.getByRole('link', { name: 'File your application anyway' })).toHaveAttribute('href', '/apply#sign-up');
 });
 
 test('careers links to the Recital', async ({ page }) => {
@@ -60,11 +61,13 @@ test('careers links to the Recital', async ({ page }) => {
 test('sign-up asks for the Recital, then shows its result', async ({ page }) => {
   await page.goto('/apply');
   await expect(page.locator('#recital-status a[href="/recital"]')).toBeVisible();
+  await expect(page.getByRole('button', { name: /sign up/i })).toBeDisabled();
   await recite(page, (word) => word);
   await page.getByRole('link', { name: /sign up for voyage 2030/i }).click();
   await expect(page.locator('#recital-status')).toHaveAttribute('data-state', 'within');
   await expect(page.locator('#recital-status')).toContainText('Within baseline');
   await expect(page.locator('#recital-status a[href="/recital"]')).toBeHidden();
+  await expect(page.getByRole('button', { name: /sign up/i })).toBeEnabled();
 });
 
 test('a failed Recital still lets you sign up', async ({ page }) => {
