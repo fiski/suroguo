@@ -47,7 +47,7 @@ const path = Astro.url.pathname;
   .name sup { font-family: var(--font-head); font-weight: 500; font-size: 0.75rem; line-height: 1; margin-left: 0.25rem; vertical-align: 0.45em; }
 
   nav { display: flex; align-items: center; gap: clamp(1.5rem, 4vw, 4rem); }
-  ul { flex: 1; list-style: none; display: flex; justify-content: space-between; max-width: 34rem; margin: 0 auto; padding: 0; }
+  ul { flex: 1; list-style: none; display: flex; justify-content: space-between; column-gap: clamp(0.25rem, 1.5vw, 1.5rem); max-width: 34rem; margin: 0 auto; padding: 0; }
   nav a { font-family: var(--font-mono); font-size: var(--step--1); text-transform: uppercase; letter-spacing: var(--track); text-decoration: none; white-space: nowrap; }
   ul a { color: var(--fg); }
   ul a:hover, ul a[aria-current='page'] { color: var(--accent); }
@@ -58,8 +58,9 @@ const path = Astro.url.pathname;
     font-family: var(--font-mono); font-size: 0.6875rem; letter-spacing: var(--track); text-transform: uppercase; color: var(--muted);
   }
 
-  /* phones: wordmark and button on top, the four links spread across underneath */
-  @media (max-width: 48rem) {
+  /* phones and narrow tablets: wordmark and button on top, the four links spread across underneath.
+     Above 56rem there is room for all of it on one row (below it the links ran together). */
+  @media (max-width: 56rem) {
     .site-header { grid-template-columns: 1fr; row-gap: 0.9rem; padding-block: 1rem 0.8rem; }
     .name { font-size: 1.05rem; }
     nav { width: 100%; } /* keeps its box (and landmark); the button is positioned on its own */

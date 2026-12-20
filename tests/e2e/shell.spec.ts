@@ -63,6 +63,18 @@ test('header: crew id under the button on desktop, not on phones', async ({ page
   }
 });
 
+for (const width of [320, 375, 800, 896, 900, 1024, 1440]) {
+  test(`header: links keep apart and nothing scrolls sideways at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto('/vision');
+    const boxes = await page.locator('.site-header ul a').evaluateAll((as) => as.map((a) => a.getBoundingClientRect().toJSON()));
+    for (let i = 1; i < boxes.length; i++) expect(boxes[i].left - boxes[i - 1].right).toBeGreaterThanOrEqual(4);
+    const brand = page.locator('.site-header .name');
+    expect(await brand.evaluate((e) => e.getClientRects().length && e.getBoundingClientRect().height)).toBeLessThan(50); // two lines, never three
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  });
+}
+
 test('footer: poster masthead with the voyage rows and numbered columns', async ({ page }) => {
   await page.goto('/');
   const mast = page.locator('footer .mast');
