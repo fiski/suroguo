@@ -29,6 +29,9 @@ for (const { width, height } of [{ width: 1440, height: 900 }, { width: 1024, he
     await expect(hero.locator('.stanza')).toBeInViewport({ ratio: 1 });
     await expect(hero.getByRole('button', { name: 'Begin the Recital' })).toBeInViewport({ ratio: 1 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    // the button starts where the stanza starts, beside the title or stacked under it
+    const left = (sel: string) => hero.locator(sel).evaluate((e) => Math.round(e.getBoundingClientRect().left));
+    expect(Math.abs((await left('.stanza')) - (await left('#recital-start')))).toBeLessThanOrEqual(1);
   });
 }
 

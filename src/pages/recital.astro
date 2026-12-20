@@ -192,24 +192,37 @@ import { STANZA, PROMPTS } from '../lib/recital';
 <style>
   .recital { display: grid; gap: clamp(3rem, 8vw, 6rem); }
 
-  /* the stanza is the hero's aside: wide enough for Tennyson's lines beside the title, under it when narrow */
-  :global(.recital-hero .ph-aside) { flex: 0 1 auto; max-width: 44rem; }
+  /* the stanza is the hero's aside: wide enough for Tennyson's lines beside the title, under it when narrow.
+     --stanza-w holds the longest line (about 21 of its em) with a little slack; the start button shares it. */
+  :global(.page-hero.recital-hero) { --stanza-size: clamp(1.3rem, 2.3vw, 2rem); --stanza-w: calc(var(--stanza-size) * 22); }
+  :global(.page-hero.recital-hero .ph-aside) { flex: 0 1 auto; max-width: 44rem; }
   .stanza { margin: 0; }
   blockquote p {
-    font-family: var(--font-head); font-size: clamp(1.3rem, 2.3vw, 2rem); line-height: 1.22;
+    font-family: var(--font-head); font-size: var(--stanza-size); line-height: 1.22;
     margin: 0; max-width: none; padding-left: 1em; text-indent: -1em;
   }
   blockquote p:last-child { color: var(--accent); }
   /* the start button is the hero's main act: a wide, tall bar with the label left and the arrow right */
   .begin {
     display: flex; align-items: center; justify-content: space-between; gap: 2rem;
-    min-width: clamp(18rem, 30vw, 28rem); padding: clamp(1.1rem, 2.2vw, 1.6rem) clamp(1.4rem, 2.4vw, 2rem);
+    padding: clamp(1.1rem, 2.2vw, 1.6rem) clamp(1.4rem, 2.4vw, 2rem);
     font-size: var(--step-2); line-height: 1; white-space: nowrap; cursor: pointer;
   }
   .begin svg { width: 1.1em; height: 1.1em; flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; }
   html:not(.reduced) .begin svg { transition: transform 0.2s ease; }
   .begin:hover:not(:disabled) svg { transform: translateX(0.3em); }
   .begin:disabled { opacity: 0.4; cursor: default; }
+
+  /* desktop: the stanza and the button share one width, both against the right edge, so their left edges line up.
+     The tag moves above the statement to leave it room. Below 56rem the stanza sits under the title instead. */
+  @media (min-width: 56rem) {
+    :global(.page-hero.recital-hero .ph-aside) { flex: 0 0 var(--stanza-w); max-width: none; }
+    :global(.page-hero.recital-hero .ph-foot) { grid-template-columns: minmax(0, 1fr) var(--stanza-w); gap: 1rem 3rem; }
+    :global(.page-hero.recital-hero .ph-tag) { grid-column: 1; grid-row: 1; }
+    :global(.page-hero.recital-hero .ph-statement) { grid-column: 1; grid-row: 2; }
+    :global(.page-hero.recital-hero .ph-action) { grid-column: 2; grid-row: 1 / span 2; align-self: end; justify-self: stretch; }
+    .begin { width: 100%; min-width: 0; }
+  }
   .note { max-width: 40rem; margin: 0; }
 
   /* booth: hidden until the Recital begins */
@@ -264,10 +277,12 @@ import { STANZA, PROMPTS } from '../lib/recital';
   .booth[data-state='within'] .pass-only { display: flex; }
   .fine { margin-top: 1rem !important; }
 
-  @media (max-width: 40rem) {
-    :global(.recital-hero .ph-aside) { max-width: none; }
-    /* phone: the button gets its own full-width row under the statement and tag */
-    :global(.recital-hero .ph-action) { grid-column: 1 / -1; justify-self: stretch; }
+  /* narrower: everything stacks on the left edge, the stanza under the title and the button full width */
+  @media (max-width: 55.99rem) {
+    :global(.page-hero.recital-hero .ph-aside) { flex-basis: 100%; max-width: none; }
+    :global(.page-hero.recital-hero .ph-foot) { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+    :global(.page-hero.recital-hero .ph-statement) { grid-column: 1; grid-row: auto; }
+    :global(.page-hero.recital-hero .ph-action) { justify-self: stretch; margin-top: 0.75rem; }
     .begin { width: 100%; min-width: 0; }
   }
   @media (max-width: 48rem) {
