@@ -7,33 +7,25 @@ import { STANZA, PROMPTS } from '../lib/recital';
 ---
 <Base title="The Recital" description="Are you suited for the journey? Take the Recital every Suroguo crew member has passed.">
   <div class="wrap">
-    <PageHero title={['The', 'Recital']} tag="Suitability" target="recital" targetLabel="Go to the Recital">
-      Every Suroguo crew member has spoken these lines. Read them, then answer the examiner. It takes three minutes. There are no wrong answers.
+    <PageHero title={['The', 'Recital']} tag="Suitability" class="recital-hero">
+      <blockquote class="stanza" slot="aside">
+        {STANZA.map((l) => <p>{l}</p>)}
+      </blockquote>
+      Read the lines aloud. The examiner will speak: repeat the last word and press Enter. Answer at once. There are no wrong answers.
+      <Fragment slot="action">
+        <button class="button begin" type="button" id="recital-start" disabled>
+          <span id="recital-start-label">Begin the Recital</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h19M13 4l8 8-8 8" /></svg>
+        </button>
+        <noscript><p class="small muted">The Recital requires JavaScript.</p></noscript>
+      </Fragment>
     </PageHero>
   </div>
 
   <section class="wrap recital" id="recital" aria-labelledby="recital-h">
     <h2 id="recital-h" class="sr-only">The Recital</h2>
 
-    <div class="intro">
-      <figure class="stanza">
-        <blockquote>
-          {STANZA.map((l) => <p>{l}</p>)}
-        </blockquote>
-        <figcaption class="label">Alfred, Lord Tennyson, “Ulysses” (1842)</figcaption>
-      </figure>
-
-      <div class="how">
-        <p class="ruled">A sailor wrote these lines as an old man, about one more voyage. We read them to every crew before departure.</p>
-        <ol>
-          <li>Read the lines above, aloud if you can.</li>
-          <li>The examiner will speak. Repeat the last word, and press Enter.</li>
-          <li>Answer at once. Do not think about the question.</li>
-        </ol>
-        <button class="button" type="button" id="recital-start" disabled>Begin the Recital</button>
-        <noscript><p class="small muted">The Recital requires JavaScript.</p></noscript>
-      </div>
-    </div>
+    <p class="ruled note">A sailor wrote these lines as an old man, about one more voyage. Every Suroguo crew member has spoken them; we read them to every crew before departure.</p>
 
     <div class="booth" id="recital-booth">
     <BracketFrame inset="clamp(1.25rem, 4vw, 2.5rem)">
@@ -82,6 +74,7 @@ import { STANZA, PROMPTS } from '../lib/recital';
 
   const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
   const start = $<HTMLButtonElement>('recital-start');
+  const startLabel = $('recital-start-label');
   const booth = $('recital-booth');
   const run = $('recital-run');
   const lineEl = $('recital-line');
@@ -181,7 +174,7 @@ import { STANZA, PROMPTS } from '../lib/recital';
     $('r-baseline').textContent = secs(r.baselineMs);
     $('r-deviations').textContent = `${r.deviations} of ${r.measured}`;
     $('r-recall').textContent = `${r.recalled} of ${PROMPTS.length}`;
-    start.textContent = 'Recital recorded';
+    startLabel.textContent = 'Recital recorded';
     result.hidden = false;
     result.focus();
   }
@@ -190,7 +183,7 @@ import { STANZA, PROMPTS } from '../lib/recital';
   start.addEventListener('click', () => {
     booth.dataset.state = 'running';
     start.disabled = true;
-    start.textContent = 'Recital in progress';
+    startLabel.textContent = 'Recital in progress';
     booth.scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth', block: 'center' });
     ask();
   });
@@ -199,16 +192,25 @@ import { STANZA, PROMPTS } from '../lib/recital';
 <style>
   .recital { display: grid; gap: clamp(3rem, 8vw, 6rem); }
 
-  .intro { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 2.5rem clamp(2rem, 6vw, 6rem); align-items: end; }
+  /* the stanza is the hero's aside: wide enough for Tennyson's lines beside the title, under it when narrow */
+  :global(.recital-hero .ph-aside) { flex: 0 1 auto; max-width: 44rem; }
   .stanza { margin: 0; }
-  blockquote { margin: 0 0 1.5rem; }
   blockquote p {
     font-family: var(--font-head); font-size: clamp(1.3rem, 2.3vw, 2rem); line-height: 1.22;
-    margin: 0; max-width: none;
+    margin: 0; max-width: none; padding-left: 1em; text-indent: -1em;
   }
   blockquote p:last-child { color: var(--accent); }
-  .how ol { padding-left: 1.2rem; display: grid; gap: 0.4rem; margin: 1.5rem 0 2rem; }
-  .how .button:disabled { opacity: 0.4; cursor: default; }
+  /* the start button is the hero's main act: a wide, tall bar with the label left and the arrow right */
+  .begin {
+    display: flex; align-items: center; justify-content: space-between; gap: 2rem;
+    min-width: clamp(18rem, 30vw, 28rem); padding: clamp(1.1rem, 2.2vw, 1.6rem) clamp(1.4rem, 2.4vw, 2rem);
+    font-size: var(--step-2); line-height: 1; white-space: nowrap; cursor: pointer;
+  }
+  .begin svg { width: 1.1em; height: 1.1em; flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; }
+  html:not(.reduced) .begin svg { transition: transform 0.2s ease; }
+  .begin:hover:not(:disabled) svg { transform: translateX(0.3em); }
+  .begin:disabled { opacity: 0.4; cursor: default; }
+  .note { max-width: 40rem; margin: 0; }
 
   /* booth: hidden until the Recital begins */
   .booth { display: none; }
@@ -262,8 +264,13 @@ import { STANZA, PROMPTS } from '../lib/recital';
   .booth[data-state='within'] .pass-only { display: flex; }
   .fine { margin-top: 1rem !important; }
 
+  @media (max-width: 40rem) {
+    :global(.recital-hero .ph-aside) { max-width: none; }
+    /* phone: the button gets its own full-width row under the statement and tag */
+    :global(.recital-hero .ph-action) { grid-column: 1 / -1; justify-self: stretch; }
+    .begin { width: 100%; min-width: 0; }
+  }
   @media (max-width: 48rem) {
-    .intro { grid-template-columns: 1fr; }
     .run { grid-template-columns: 1fr; }
     .run .log { grid-column: auto; grid-row: auto; margin-top: 2rem; }
     .log :global(li) { grid-template-columns: 1fr 4.5rem 6rem; gap: 0.5rem; }

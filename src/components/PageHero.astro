@@ -2,19 +2,21 @@
 /**
  * Full-height page opening (Anduril-style): a very large title, then a foot row with a bracketed tag, the opening
  * statement (default slot) and an arrow down to the page's first section. The optional `aside` slot sits beside the
- * title on wide screens. Fills the first screen minus the header, so the next section peeks in under the fold.
+ * title on wide screens. The optional `action` slot takes the arrow's place (e.g. a page whose hero is the thing
+ * itself, with its start button). Fills the first screen minus the header, so the next section peeks in under the fold.
  */
 interface Props {
   /** One entry per line of the h1. */
   title: string[];
   tag: string;
-  /** id of the section the arrow scrolls to */
-  target: string;
-  targetLabel: string;
+  /** id of the section the arrow scrolls to (unused when an `action` slot replaces the arrow) */
+  target?: string;
+  targetLabel?: string;
   class?: string;
 }
 const { title, tag, target, targetLabel, class: cls } = Astro.props;
 const hasAside = Astro.slots.has('aside');
+const hasAction = Astro.slots.has('action');
 ---
 <header class:list={['page-hero', cls]}>
   <div class="ph-top">
@@ -24,9 +26,11 @@ const hasAside = Astro.slots.has('aside');
   <div class="ph-foot">
     <p class="ph-tag">[{tag}]</p>
     <p class="ph-statement"><slot /></p>
-    <a class="ph-down" href={`#${target}`} aria-label={targetLabel}>
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v19M4 13l8 8 8-8" /></svg>
-    </a>
+    {hasAction ? <div class="ph-action"><slot name="action" /></div> : (
+      <a class="ph-down" href={`#${target}`} aria-label={targetLabel}>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v19M4 13l8 8 8-8" /></svg>
+      </a>
+    )}
   </div>
 </header>
 
@@ -46,6 +50,7 @@ const hasAside = Astro.slots.has('aside');
     font-family: var(--font-head); font-size: clamp(1.1rem, 1.7vw, 1.6rem); line-height: 1.12;
     text-transform: uppercase; letter-spacing: 0.005em; max-width: 40ch; margin: 0;
   }
+  .ph-action { justify-self: end; text-align: right; }
   .ph-down { color: var(--fg); display: block; width: 2.25rem; height: 2.25rem; }
   .ph-down svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.5; }
   @media (max-width: 40rem) {

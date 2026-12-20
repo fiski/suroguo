@@ -21,6 +21,17 @@ test('shows the stanza and a disabled booth before starting', async ({ page }) =
   await expect(page.locator('#recital-booth')).toBeHidden();
 });
 
+for (const { width, height } of [{ width: 1440, height: 900 }, { width: 1024, height: 768 }, { width: 390, height: 844 }]) {
+  test(`the stanza and the start button open the page at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto('/recital');
+    const hero = page.locator('.page-hero');
+    await expect(hero.locator('.stanza')).toBeInViewport({ ratio: 1 });
+    await expect(hero.getByRole('button', { name: 'Begin the Recital' })).toBeInViewport({ ratio: 1 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  });
+}
+
 test('a prompt, steady subject is within baseline and is sent to sign up', async ({ page }) => {
   await recite(page, (word) => word.toLowerCase());
   const result = page.locator('#recital-result');
