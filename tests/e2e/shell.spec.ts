@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { FRONT_ROUTES } from './routes';
 
 test('home has header nav', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/corporate');
   const nav = page.getByRole('navigation', { name: 'Main' });
   for (const name of ['About', 'Missions', 'Operations', 'Careers', 'Sign up']) {
     await expect(nav.getByRole('link', { name, exact: true })).toBeVisible();
@@ -10,12 +10,12 @@ test('home has header nav', async ({ page }) => {
 });
 
 test('footer has credits link', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/corporate');
   await expect(page.locator('footer a[href="/credits"]')).toHaveCount(1);
 });
 
 test('footer has plain link columns and keeps the staff clue', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/corporate');
   expect(await page.locator('footer nav ul').count()).toBeGreaterThanOrEqual(3);
   await expect(page.locator('footer a[data-clue="portal-entry"]')).toHaveCount(1);
 });
@@ -30,7 +30,7 @@ for (const route of FRONT_ROUTES) {
 }
 
 test('footer names the company and in-world year', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/corporate');
   await expect(page.locator('footer')).toContainText('Suroguo Mining Corporation');
   await expect(page.locator('footer')).toContainText('© 2027');
   await expect(page.locator('body')).not.toContainText('Deep Resource');
@@ -53,7 +53,7 @@ test('header: heavy two-line wordmark and a solid sign-up button', async ({ page
 });
 
 test('header: crew id under the button on desktop, not on phones', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/corporate');
   await expect(page.locator('.site-header .badge')).toHaveText(/SMC-2030-48/);
   await expect(page.locator('.site-header .badge')).toBeVisible();
   await page.setViewportSize({ width: 375, height: 800 });
@@ -76,7 +76,7 @@ for (const width of [320, 375, 800, 896, 900, 1024, 1440]) {
 }
 
 test('footer: poster masthead with the voyage rows and numbered columns', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/corporate');
   const mast = page.locator('footer .mast');
   for (const row of ['Voyage 2030', 'Crew selection open', 'Departs 01.09.2030']) await expect(mast).toContainText(row);
   await expect(page.locator('footer .cols .label')).toHaveText([/^01\s*Company/, /^02\s*Missions/, /^03\s*System/]);

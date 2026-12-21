@@ -6,7 +6,7 @@ const frames = (page: Page) => page.evaluate(() => (window as unknown as { surog
 
 test('headline and sign-up visible before 3D loads', async ({ page }) => {
   await page.route(HERO_MODEL, () => {}); // never resolves
-  await page.goto('/');
+  await page.goto('/corporate');
   await expect(page.getByRole('heading', { level: 1, name: 'Voyage 2030' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Join the journey' })).toHaveAttribute('href', '/apply');
   await expect(page.locator('#hero-asteroid')).toHaveAttribute('data-state', 'static');
@@ -16,7 +16,7 @@ test('headline and sign-up visible before 3D loads', async ({ page }) => {
 
 test('goes live and animates', async ({ page }) => {
   const heroModel = page.waitForResponse((r) => r.url().endsWith('/models/hero-asteroid.glb') && r.ok());
-  await page.goto('/');
+  await page.goto('/corporate');
   await heroModel;
   await expect(page.locator('#hero-asteroid')).toHaveAttribute('data-state', 'live', LIVE);
   const a = await frames(page);
@@ -28,7 +28,7 @@ test('model failure keeps fallback', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.route(HERO_MODEL, (r) => r.abort());
-  await page.goto('/');
+  await page.goto('/corporate');
   await page.waitForTimeout(1500);
   await expect(page.locator('#hero-asteroid')).toHaveAttribute('data-state', 'static');
   await expect(page.locator('#hero-asteroid img.still')).toBeVisible();
@@ -38,7 +38,7 @@ test('model failure keeps fallback', async ({ page }) => {
 
 test('reduced motion: one still frame', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('/');
+  await page.goto('/corporate');
   await expect(page.locator('#hero-asteroid')).toHaveAttribute('data-state', 'paused', LIVE);
   const a = await frames(page);
   await page.waitForTimeout(800);
@@ -46,7 +46,7 @@ test('reduced motion: one still frame', async ({ page }) => {
 });
 
 test('pauses off-screen', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/corporate');
   await expect(page.locator('#hero-asteroid')).toHaveAttribute('data-state', 'live', LIVE);
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
   await expect(page.locator('#hero-asteroid')).toHaveAttribute('data-state', 'paused');
@@ -55,7 +55,7 @@ test('pauses off-screen', async ({ page }) => {
 test('resize to phone keeps no horizontal scroll', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  await page.goto('/');
+  await page.goto('/corporate');
   await expect(page.locator('#hero-asteroid')).toHaveAttribute('data-state', 'live', LIVE);
   await page.setViewportSize({ width: 375, height: 800 });
   await page.waitForTimeout(400);
@@ -66,7 +66,7 @@ test('resize to phone keeps no horizontal scroll', async ({ page }) => {
 });
 
 test('countdown shows days to departure', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/corporate');
   await expect(page.locator('.closing #hud-countdown')).toHaveText(/T-\d+D \d{2}:\d{2}:\d{2}/);
 });
 
@@ -93,7 +93,7 @@ test('WebGL context loss restores the still image', async ({ page }) => {
       return ctx;
     } as typeof orig;
   });
-  await page.goto('/');
+  await page.goto('/corporate');
   const stage = page.locator('#hero-asteroid');
   await expect(stage).toHaveAttribute('data-state', 'live', LIVE);
   await page.evaluate(() => {
@@ -107,7 +107,7 @@ test('WebGL context loss restores the still image', async ({ page }) => {
 for (const [w, h] of [[1440, 900], [375, 800]] as const) {
   test(`hero is about 80% of the viewport and Targets peeks in: ${w}`, async ({ page }) => {
     await page.setViewportSize({ width: w, height: h });
-    await page.goto('/');
+    await page.goto('/corporate');
     const bottom = await page.locator('.hero').evaluate((e) => e.getBoundingClientRect().bottom);
     expect(bottom).toBeGreaterThanOrEqual(h * 0.74);
     expect(bottom).toBeLessThanOrEqual(h * 0.86);
@@ -117,14 +117,14 @@ for (const [w, h] of [[1440, 900], [375, 800]] as const) {
 }
 
 test('hero is calm: no readouts, one button', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/corporate');
   await expect(page.locator('.hero dl.hud')).toHaveCount(0);
   await expect(page.locator('.hero a.button')).toHaveCount(1);
   await expect(page.locator('.hero a[href="/missions"]')).toHaveCount(0);
 });
 
 test('header overlays the hero on the home page only', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/corporate');
   const [hdr, hero] = await Promise.all([
     page.locator('.site-header').evaluate((e) => e.getBoundingClientRect().top),
     page.locator('.hero').evaluate((e) => e.getBoundingClientRect().top),
@@ -141,7 +141,7 @@ const handle = (page: Page) => page.evaluate(() => {
 });
 
 test('fast load: sunrise from dark, still never shown', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/corporate');
   await expect(page.locator('#hero-asteroid')).toHaveAttribute('data-state', 'live', LIVE);
   expect((await handle(page)).sunrise).toBe(true);
   await expect(page.locator('#hero-asteroid')).toHaveAttribute('data-still', 'wait');
@@ -149,7 +149,7 @@ test('fast load: sunrise from dark, still never shown', async ({ page }) => {
 
 test('slow load: still first, then a lit canvas without sunrise', async ({ page }) => {
   await page.route(HERO_MODEL, async (r) => { await new Promise((f) => setTimeout(f, 4000)); await r.continue(); });
-  await page.goto('/');
+  await page.goto('/corporate');
   await expect(page.locator('#hero-asteroid')).toHaveAttribute('data-still', 'shown', { timeout: 3500 });
   await expect(page.locator('#hero-asteroid img.still')).toBeVisible();
   await expect(page.locator('#hero-asteroid')).toHaveAttribute('data-state', 'live', LIVE);
@@ -159,7 +159,7 @@ test('slow load: still first, then a lit canvas without sunrise', async ({ page 
 });
 
 test('sunrise pauses off-screen and continues on return', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/corporate');
   await expect(page.locator('#hero-asteroid')).toHaveAttribute('data-state', 'live', LIVE);
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
   await expect(page.locator('#hero-asteroid')).toHaveAttribute('data-state', 'paused');
@@ -173,20 +173,20 @@ test('sunrise pauses off-screen and continues on return', async ({ page }) => {
 
 test('model failure shows the still at once', async ({ page }) => {
   await page.route(HERO_MODEL, (r) => r.abort());
-  await page.goto('/');
+  await page.goto('/corporate');
   await expect(page.locator('#hero-asteroid')).toHaveAttribute('data-still', 'shown', { timeout: 1500 });
 });
 
 test('reduced motion draws exactly one frame', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('/');
+  await page.goto('/corporate');
   await expect(page.locator('#hero-asteroid')).toHaveAttribute('data-state', 'paused', LIVE);
   await page.waitForTimeout(1000); // let the resize observer's first callback run
   expect((await handle(page)).frame).toBe(1);
 });
 
 test('countdown never jumps back to its build-time value', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/corporate');
   const secs = (s: string) => {
     const m = /T-(\d+)D (\d{2}):(\d{2}):(\d{2})/.exec(s);
     return m ? ((+m[1] * 24 + +m[2]) * 60 + +m[3]) * 60 + +m[4] : NaN;
@@ -204,7 +204,7 @@ test('countdown never jumps back to its build-time value', async ({ page }) => {
 for (const [w, h, mode] of [[1440, 900, 'wide'], [1024, 768, 'wide'], [820, 1180, 'tall'], [768, 1024, 'tall'], [375, 800, 'tall']] as const) {
   test(`3D framing, still and layout agree: ${w}x${h}`, async ({ page }) => {
     await page.setViewportSize({ width: w, height: h });
-    await page.goto('/');
+    await page.goto('/corporate');
     await expect(page.locator('#hero-asteroid')).toHaveAttribute('data-state', 'live', LIVE);
     expect(await page.evaluate(() => (window as unknown as { suroguoAsteroid: { framing: string } }).suroguoAsteroid.framing)).toBe(mode);
     const src = await page.locator('#hero-asteroid img.still').evaluate((i: HTMLImageElement) => i.currentSrc);
@@ -218,14 +218,14 @@ for (const [w, h, mode] of [[1440, 900, 'wide'], [1024, 768, 'wide'], [820, 1180
 
 test('no header line cuts across the hero; other pages keep it', async ({ page }) => {
   const border = () => page.locator('.site-header').evaluate((e) => getComputedStyle(e).borderBottomWidth);
-  await page.goto('/');
+  await page.goto('/corporate');
   expect(await border()).toBe('0px');
   await page.goto('/missions');
   expect(await border()).toBe('1px');
 });
 
 test('no numbered section rules on the home page; the operations teaser links through', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/corporate');
   await expect(page.locator('.section-header')).toHaveCount(0);
   await expect(page.locator('.ops-teaser a[href="/operations"]')).toBeVisible();
 });

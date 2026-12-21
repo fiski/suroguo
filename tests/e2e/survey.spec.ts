@@ -4,7 +4,7 @@ const LIVE = { timeout: 15000 };
 const frames = (page: Page) => page.evaluate(() => (window as unknown as { suroguoSurvey: { frame: number } }).suroguoSurvey.frame);
 
 test('survey grid goes live when scrolled to and animates', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/corporate');
   const stage = page.locator('#survey-grid');
   await stage.scrollIntoViewIfNeeded();
   await expect(stage).toHaveAttribute('data-state', 'live', LIVE);
@@ -15,7 +15,7 @@ test('survey grid goes live when scrolled to and animates', async ({ page }) => 
 });
 
 test('survey grid pauses off-screen', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/corporate');
   const stage = page.locator('#survey-grid');
   await stage.scrollIntoViewIfNeeded();
   await expect(stage).toHaveAttribute('data-state', 'live', LIVE);
@@ -27,7 +27,7 @@ test('model failure keeps the survey still', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.route('**/models/asteroid.glb', (r) => r.abort());
-  await page.goto('/');
+  await page.goto('/corporate');
   const stage = page.locator('#survey-grid');
   await stage.scrollIntoViewIfNeeded();
   await page.waitForTimeout(1500);
@@ -39,7 +39,7 @@ test('model failure keeps the survey still', async ({ page }) => {
 });
 
 test('orbit chart labels the voyage and draws in', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/corporate');
   const chart = page.locator('.orbit');
   await chart.scrollIntoViewIfNeeded();
   await expect(chart.getByText('Voyage 2030')).toBeVisible();
@@ -48,7 +48,7 @@ test('orbit chart labels the voyage and draws in', async ({ page }) => {
 });
 
 test('orbit chart plays the voyage on screen and pauses off it', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/corporate');
   const chart = page.locator('.orbit');
   await chart.scrollIntoViewIfNeeded();
   const readout = chart.locator('.readout');
@@ -66,7 +66,7 @@ test('orbit chart plays the voyage on screen and pauses off it', async ({ page }
 
 test('orbit chart holds still under reduced motion', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('/');
+  await page.goto('/corporate');
   const chart = page.locator('.orbit');
   await chart.scrollIntoViewIfNeeded();
   await expect(chart.locator('.readout')).toBeEmpty();
@@ -74,13 +74,13 @@ test('orbit chart holds still under reduced motion', async ({ page }) => {
 });
 
 test('target readouts live in the survey section', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/corporate');
   await expect(page.locator('.survey .survey-hud')).toContainText('Survey target 09 / Candidate');
   await expect(page.locator('.survey .survey-hud')).toContainText('−62° 40′ 46″');
 });
 
 test('survey target sits in a HUD frame: corners, SMC tag and a live UTC clock', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/corporate');
   const hud = page.locator('#survey-grid .hud');
   await expect(hud.locator('.corner')).toHaveCount(4);
   await expect(hud.locator('.smc')).toHaveText('SMC');

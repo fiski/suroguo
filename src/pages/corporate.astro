@@ -1,0 +1,106 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import MissionBlock from '../components/MissionBlock.astro';
+import SurveyGrid from '../components/SurveyGrid.astro';
+import HeroAsteroid from '../components/HeroAsteroid.astro';
+import HudReadout from '../components/HudReadout.astro';
+import OrbitDiagram from '../components/OrbitDiagram.astro';
+import OperationsTeaser from '../components/OperationsTeaser.astro';
+import { countdown } from '../lib/countdown';
+import { HERO_LINES } from '../lib/typewriter';
+
+const c = countdown(new Date());
+const pad = (n: number) => String(n).padStart(2, '0');
+const tMinus = c.departed ? 'DEPARTED' : `T-${c.days}D ${pad(c.hours)}:${pad(c.minutes)}:${pad(c.seconds)}`;
+
+const missions = (await getCollection('missions')).sort((a, b) => a.data.order - b.data.order);
+---
+<Base title="Voyage 2030" overlayHeader>
+  <section class="hero">
+    <div class="hero-asteroid"><HeroAsteroid /></div>
+    <div class="wrap hero-text">
+      <p class="eyebrow label">Suroguo Mining Corporation</p>
+      <h1>Voyage 2030</h1>
+      <p class="lede"><span class="sr-only">{HERO_LINES.join(' ')}</span><span class="type-line" aria-hidden="true">{HERO_LINES[0]}</span></p>
+      <div class="actions"><a class="button" href="/apply">Join the journey</a></div>
+    </div>
+  </section>
+
+  <section class="wrap targets">
+    {missions.map((m, i) => <MissionBlock mission={m} flip={i % 2 === 1} />)}
+  </section>
+
+  <section class="wrap ops-teaser" aria-label="Operations">
+    <OperationsTeaser />
+  </section>
+
+  <section class="wrap survey-section" aria-labelledby="survey-h">
+    <SurveyGrid />
+  </section>
+
+  <section class="closing" aria-labelledby="closing-h">
+    <div class="orbit-band"><div class="wrap"><OrbitDiagram /></div></div>
+    <div class="wrap">
+      <HudReadout class="countdown-hud" items={[{ label: 'T-minus', value: tMinus, id: 'hud-countdown' }]} />
+    </div>
+    <div class="wrap closing-grid" data-reveal>
+      <div>
+        <h2 id="closing-h">Mankind was not made to stay home.</h2>
+        <p>If you have ever looked up and felt that someone should go, it might be you.</p>
+      </div>
+      <a class="button" href="/apply">Join Voyage 2030</a>
+    </div>
+  </section>
+</Base>
+
+<script>
+  import { countdown } from '../lib/countdown';
+  import { HERO_LINES } from '../lib/typewriter';
+  import { startTypewriter } from '../scripts/typewriter';
+
+  const line = document.querySelector<HTMLElement>('.hero .type-line');
+  if (line && !document.documentElement.classList.contains('reduced')) startTypewriter(line, HERO_LINES);
+
+  const el = document.getElementById('hud-countdown');
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const tick = () => {
+    const c = countdown(new Date());
+    if (el) el.textContent = c.departed ? 'DEPARTED' : `T-${c.days}D ${pad(c.hours)}:${pad(c.minutes)}:${pad(c.seconds)}`;
+  };
+  tick();
+  setInterval(tick, 1000);
+</script>
+
+<style>
+  /* The long asteroid fills the hero; the header floats over it (Base overlayHeader). Hero + header = 80% of the screen. */
+  .hero {
+    position: relative; overflow: hidden;
+    height: clamp(32rem, 80svh, 56rem); display: flex; align-items: flex-end;
+  }
+  .hero-asteroid { position: absolute; inset: 0; pointer-events: none; }
+  .hero-text { position: relative; z-index: 1; padding-bottom: clamp(2.5rem, 7vh, 5rem); }
+  .hero-text h1 { text-shadow: 0 0 2rem #000; margin-bottom: 0.75rem; }
+  .eyebrow.label { font-family: var(--font-mono); font-size: var(--step--1); margin-bottom: 1rem; }
+  /* tall layout: same condition as TALL_LAYOUT in src/scripts/hero-asteroid.ts and the phone still */
+  @media (max-width: 48rem), (orientation: portrait) {
+    /* the rock takes the upper part of the box; the text sits under it */
+    .hero-asteroid { bottom: auto; height: 68%; }
+  }
+  /* one line, fixed height: cycling never wraps or moves the button */
+  .lede { font-family: var(--font-head); font-size: var(--step-2); line-height: 1.3; height: 1.3em; white-space: nowrap; margin: 0; }
+  .type-line[data-typing]::after {
+    content: ''; display: inline-block; width: 1px; height: 0.95em; margin-left: 0.12em;
+    vertical-align: -0.12em; background: currentColor;
+  }
+  .actions { margin-top: 1.75rem; }
+  .targets { padding-top: clamp(4rem, 9vw, 7rem); }
+  .closing-grid { display: flex; justify-content: space-between; align-items: flex-end; gap: 1.5rem 3rem; flex-wrap: wrap; margin-top: clamp(1.5rem, 4vw, 3rem); }
+  .closing-grid h2 { margin-bottom: 0.75rem; }
+  .orbit-band { overflow-x: clip; }
+  .ops-teaser { padding-block: 4rem 2rem; }
+  .survey-section { padding-block: 4rem; }
+  .closing { padding-block: 4rem 6rem; }
+  .closing p { color: var(--muted); }
+  .closing :global(.countdown-hud) { margin-top: clamp(1rem, 3vw, 2rem); }
+</style>

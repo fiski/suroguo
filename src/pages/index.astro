@@ -1,106 +1,355 @@
 ---
-import { getCollection } from 'astro:content';
+/**
+ * The front door: one hairline splits the screen into two ways in. Corporate (the public site, /corporate)
+ * on the left over the star sky; Staff login (the records terminal, /portal) on the right over faint
+ * scanlines. A white label plate sits on the line and reads out the door you point at.
+ * Doors are plain links and the plate reacts through CSS :has(), so all of it works without JavaScript;
+ * the script only runs the Earth-date clock.
+ */
 import Base from '../layouts/Base.astro';
-import MissionBlock from '../components/MissionBlock.astro';
-import SurveyGrid from '../components/SurveyGrid.astro';
-import HeroAsteroid from '../components/HeroAsteroid.astro';
-import HudReadout from '../components/HudReadout.astro';
-import OrbitDiagram from '../components/OrbitDiagram.astro';
-import OperationsTeaser from '../components/OperationsTeaser.astro';
-import { countdown } from '../lib/countdown';
-import { HERO_LINES } from '../lib/typewriter';
+import Starfield from '../components/Starfield.astro';
 
-const c = countdown(new Date());
-const pad = (n: number) => String(n).padStart(2, '0');
-const tMinus = c.departed ? 'DEPARTED' : `T-${c.days}D ${pad(c.hours)}:${pad(c.minutes)}:${pad(c.seconds)}`;
+function rng(seed: number) {
+  return () => {
+    seed |= 0; seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
 
-const missions = (await getCollection('missions')).sort((a, b) => a.data.order - b.data.order);
+/** A band of vertical hairlines in barcode-like clusters, x in 0..100. Some lines stop short. */
+function band(seed: number) {
+  const r = rng(seed);
+  const lines: { x: number; y1: number; y2: number; o: number }[] = [];
+  let x = 1 + r() * 3;
+  while (x < 99) {
+    const n = 2 + Math.floor(r() * 6);
+    for (let i = 0; i < n && x < 99; i++) {
+      const short = r() > 0.78;
+      lines.push({
+        x: +x.toFixed(2),
+        y1: short ? +(r() * 35).toFixed(1) : 0,
+        y2: short ? +(65 + r() * 35).toFixed(1) : 100,
+        o: +(0.25 + r() * 0.65).toFixed(2),
+      });
+      x += 0.7 + r() * 1.1;
+    }
+    x += 3 + r() * 7;
+  }
+  return lines;
+}
+const bands = { left: band(29), right: band(314) };
+const marks = ['009', '517'];
 ---
-<Base title="Suroguo" overlayHeader>
-  <section class="hero">
-    <div class="hero-asteroid"><HeroAsteroid /></div>
-    <div class="wrap hero-text">
-      <p class="eyebrow label">Suroguo Mining Corporation</p>
-      <h1>Voyage 2030</h1>
-      <p class="lede"><span class="sr-only">{HERO_LINES.join(' ')}</span><span class="type-line" aria-hidden="true">{HERO_LINES[0]}</span></p>
-      <div class="actions"><a class="button" href="/apply">Join the journey</a></div>
-    </div>
-  </section>
+<Base title="Suroguo" bare>
+  <div class="divide">
+    <h1 class="sr-only">Suroguo Mining Corporation</h1>
 
-  <section class="wrap targets">
-    {missions.map((m, i) => <MissionBlock mission={m} flip={i % 2 === 1} />)}
-  </section>
+    <a class="door corp" href="/corporate">
+      <span class="world" aria-hidden="true"><Starfield /></span>
+      <span class="door-text">
+        <span class="name">Corporate</span>
+        <span class="sub">Voyage 2030, the missions, and the call for crew.</span>
+      </span>
+      <span class="lead" aria-hidden="true"></span>
+    </a>
 
-  <section class="wrap ops-teaser" aria-label="Operations">
-    <OperationsTeaser />
-  </section>
+    <a class="door staff" href="/portal">
+      <span class="world" aria-hidden="true"></span>
+      <span class="door-text">
+        <span class="name">Staff login</span>
+        <span class="sub">Internal records. Authorised personnel only.</span>
+      </span>
+      <span class="lead" aria-hidden="true"></span>
+    </a>
 
-  <section class="wrap survey-section" aria-labelledby="survey-h">
-    <SurveyGrid />
-  </section>
-
-  <section class="closing" aria-labelledby="closing-h">
-    <div class="orbit-band"><div class="wrap"><OrbitDiagram /></div></div>
-    <div class="wrap">
-      <HudReadout class="countdown-hud" items={[{ label: 'T-minus', value: tMinus, id: 'hud-countdown' }]} />
-    </div>
-    <div class="wrap closing-grid" data-reveal>
-      <div>
-        <h2 id="closing-h">Mankind was not made to stay home.</h2>
-        <p>If you have ever looked up and felt that someone should go, it might be you.</p>
+    <div class="spine" aria-hidden="true">
+      {Object.entries(bands).map(([side, lines]) => (
+        <svg class:list={['band', side]} viewBox="0 0 100 100" preserveAspectRatio="none" focusable="false">
+          {lines.map((l) => (
+            <line x1={l.x} x2={l.x} y1={l.y1} y2={l.y2} opacity={l.o} vector-effect="non-scaling-stroke" />
+          ))}
+        </svg>
+      ))}
+      <span class="line"></span>
+      <div class="plate-wrap">
+        <span class="hatch"></span>
+        <div class="plate">
+          <span class="emblem"><img src="/images/logo.png" alt="" width="43" height="54" /></span>
+          <span class="readout">
+            <span class="state idle"><span class="k">Suroguo Mining Corporation</span><span class="t">Select access</span><span class="f">Serial N09-517-2030</span></span>
+            <span class="state to-corp"><span class="k">Public</span><span class="t">Access open</span><span class="f">No clearance required</span></span>
+            <span class="state to-staff"><span class="k">Internal</span><span class="t">Restricted</span><span class="f">Clearance phrase required</span></span>
+          </span>
+        </div>
       </div>
-      <a class="button" href="/apply">Join Voyage 2030</a>
     </div>
-  </section>
+
+    <div class="hud" aria-hidden="true">
+      <span class="tl">Earth date <span data-clock></span></span>
+      <span class="tr"><i class="ring"></i>Ceres relay linked</span>
+      <span class="br rec"><i class="dot"></i>Rec</span>
+      {marks.map((m, i) => (
+        <>
+          <span class="mark l" style={`--y:${i ? 78 : 22}%`}>{m}</span>
+          <span class="mark r" style={`--y:${i ? 78 : 22}%`}>{m}</span>
+        </>
+      ))}
+    </div>
+    <p class="legal">© 2027 Suroguo Mining Corporation</p>
+  </div>
 </Base>
 
 <script>
-  import { countdown } from '../lib/countdown';
-  import { HERO_LINES } from '../lib/typewriter';
-  import { startTypewriter } from '../scripts/typewriter';
+  import { hudDate, hudTime } from '../lib/crt';
 
-  const line = document.querySelector<HTMLElement>('.hero .type-line');
-  if (line && !document.documentElement.classList.contains('reduced')) startTypewriter(line, HERO_LINES);
-
-  const el = document.getElementById('hud-countdown');
-  const pad = (n: number) => String(n).padStart(2, '0');
+  const clock = document.querySelector<HTMLElement>('[data-clock]');
   const tick = () => {
-    const c = countdown(new Date());
-    if (el) el.textContent = c.departed ? 'DEPARTED' : `T-${c.days}D ${pad(c.hours)}:${pad(c.minutes)}:${pad(c.seconds)}`;
+    const now = new Date();
+    if (clock) clock.textContent = `${hudDate(now)} ${hudTime(now)}`;
   };
   tick();
   setInterval(tick, 1000);
 </script>
 
 <style>
-  /* The long asteroid fills the hero; the header floats over it (Base overlayHeader). Hero + header = 80% of the screen. */
-  .hero {
-    position: relative; overflow: hidden;
-    height: clamp(32rem, 80svh, 56rem); display: flex; align-items: flex-end;
+  .divide {
+    --edge: clamp(3.75rem, 8vw, 9rem);
+    --plate-w: clamp(20rem, 32vw, 28rem);
+    --band-w: min(22rem, 24vw);
+    --ink: #ecebe8;
+    --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+    position: relative;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    height: 100svh;
+    min-height: 30rem;
+    overflow: hidden;
+    background: #000;
   }
-  .hero-asteroid { position: absolute; inset: 0; pointer-events: none; }
-  .hero-text { position: relative; z-index: 1; padding-bottom: clamp(2.5rem, 7vh, 5rem); }
-  .hero-text h1 { text-shadow: 0 0 2rem #000; margin-bottom: 0.75rem; }
-  .eyebrow.label { font-family: var(--font-mono); font-size: var(--step--1); margin-bottom: 1rem; }
-  /* tall layout: same condition as TALL_LAYOUT in src/scripts/hero-asteroid.ts and the phone still */
-  @media (max-width: 48rem), (orientation: portrait) {
-    /* the rock takes the upper part of the box; the text sits under it */
-    .hero-asteroid { bottom: auto; height: 68%; }
+
+  /* ---- the two doors ---- */
+  .door {
+    position: relative;
+    display: flex;
+    align-items: center;
+    padding-inline: var(--edge) calc(var(--plate-w) / 2);
+    color: var(--muted);
+    text-decoration: none;
+    outline: none;
   }
-  /* one line, fixed height: cycling never wraps or moves the button */
-  .lede { font-family: var(--font-head); font-size: var(--step-2); line-height: 1.3; height: 1.3em; white-space: nowrap; margin: 0; }
-  .type-line[data-typing]::after {
-    content: ''; display: inline-block; width: 1px; height: 0.95em; margin-left: 0.12em;
-    vertical-align: -0.12em; background: currentColor;
+  .door.staff { flex-direction: row-reverse; padding-inline: calc(var(--plate-w) / 2) var(--edge); text-align: right; }
+  .door:hover { color: var(--muted); }
+
+  .world { position: absolute; inset: 0; opacity: 0.3; transition: opacity 0.6s var(--ease); contain: paint; isolation: isolate; }
+  /* the terminal behind the staff door: scanlines and a faint phosphor glow */
+  .staff .world {
+    background:
+      repeating-linear-gradient(to bottom, rgb(236 235 232 / 0.07) 0 1px, transparent 1px 3px),
+      radial-gradient(60% 55% at 70% 50%, rgb(236 235 232 / 0.07), transparent 70%);
   }
-  .actions { margin-top: 1.75rem; }
-  .targets { padding-top: clamp(4rem, 9vw, 7rem); }
-  .closing-grid { display: flex; justify-content: space-between; align-items: flex-end; gap: 1.5rem 3rem; flex-wrap: wrap; margin-top: clamp(1.5rem, 4vw, 3rem); }
-  .closing-grid h2 { margin-bottom: 0.75rem; }
-  .orbit-band { overflow-x: clip; }
-  .ops-teaser { padding-block: 4rem 2rem; }
-  .survey-section { padding-block: 4rem; }
-  .closing { padding-block: 4rem 6rem; }
-  .closing p { color: var(--muted); }
-  .closing :global(.countdown-hud) { margin-top: clamp(1rem, 3vw, 2rem); }
+
+  .door-text { position: relative; flex: none; }
+  .name {
+    display: block;
+    font-family: var(--font-head);
+    font-weight: 400;
+    font-size: clamp(2.5rem, 4.4vw, 4.25rem);
+    line-height: 0.95;
+    letter-spacing: -0.01em;
+    transition: color 0.3s, text-shadow 0.3s;
+  }
+  .sub {
+    display: block;
+    position: absolute;
+    top: 100%;
+    margin-top: 1rem;
+    width: max-content;
+    max-width: 28ch;
+    text-wrap: balance;
+    font-size: var(--step--1);
+    line-height: 1.5;
+    color: var(--muted);
+    opacity: 0.85;
+  }
+  .corp .sub { left: 0.15em; }
+  .staff .sub { right: 0.15em; }
+
+  /* the hairline from each door to the plate, with a ringed node at the door end */
+  .lead { position: relative; flex: 1; min-width: 1.5rem; height: 1px; background: var(--hair); transition: background 0.3s; }
+  .corp .lead { margin-left: 1.75rem; }
+  .staff .lead { margin-right: 1.75rem; }
+  .lead::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    width: 0.6rem;
+    height: 0.6rem;
+    border: 1px solid currentColor;
+    border-radius: 50%;
+    background: #000;
+    transform: translate(-50%, -50%);
+  }
+  .corp .lead::before { left: 0; }
+  .staff .lead::before { left: 100%; }
+
+  .door:is(:hover, :focus-visible) .name { color: var(--fg); }
+  .door:is(:hover, :focus-visible) .lead { background: var(--fg); }
+  .door:is(:hover, :focus-visible) .world { opacity: 1; }
+  .staff:is(:hover, :focus-visible) .name { text-shadow: 0 0 0.5em rgb(236 235 232 / 0.35); }
+  .door:focus-visible .name { outline: 2px solid var(--accent); outline-offset: 0.3em; }
+
+  /* ---- the dividing line, its hairline bands and the plate ---- */
+  .spine { position: absolute; inset: 0; pointer-events: none; }
+  .line { position: absolute; top: 0; bottom: 0; left: 50%; width: 1px; background: var(--hair-strong); }
+
+  .band {
+    position: absolute;
+    top: 0;
+    height: 100%;
+    width: var(--band-w);
+    stroke: var(--ink);
+    stroke-width: 1;
+    shape-rendering: crispEdges;
+    opacity: 0.45;
+    transition: opacity 0.6s var(--ease);
+    --fade-v: linear-gradient(to bottom, transparent, #000 14%, #000 86%, transparent);
+    mask-composite: intersect;
+  }
+  .band.left { right: 50%; mask-image: var(--fade-v), linear-gradient(to left, #000 50%, transparent); }
+  .band.right { left: 50%; mask-image: var(--fade-v), linear-gradient(to right, #000 50%, transparent); }
+  .band line { stroke-opacity: 0.55; }
+
+  .divide:has(.corp:is(:hover, :focus-visible)) .band.left,
+  .divide:has(.staff:is(:hover, :focus-visible)) .band.right { opacity: 1; }
+  .divide:has(.corp:is(:hover, :focus-visible)) .band.right,
+  .divide:has(.staff:is(:hover, :focus-visible)) .band.left { opacity: 0.15; }
+
+  .plate-wrap { position: absolute; top: 50%; left: 50%; width: var(--plate-w); transform: translate(-50%, -50%); }
+  .hatch {
+    position: absolute;
+    right: -1.75rem;
+    bottom: calc(100% - 0.5rem);
+    width: 46%;
+    height: 1.6rem;
+    background: repeating-linear-gradient(-45deg, rgb(236 235 232 / 0.75) 0 1px, transparent 1px 7px);
+  }
+  .plate {
+    position: relative;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: stretch;
+    gap: 0.85rem;
+    padding: 0.5rem;
+    background: var(--ink);
+    color: #000;
+  }
+  .emblem { display: grid; place-items: center; width: 4.5rem; aspect-ratio: 1; border: 1px solid rgb(0 0 0 / 0.55); }
+  .emblem img { width: 2.6rem; height: auto; }
+  .readout { display: grid; align-items: center; padding: 0.15rem 0 0.1rem 0.85rem; border-left: 1px solid rgb(0 0 0 / 0.55); }
+  .state { grid-area: 1 / 1; display: grid; gap: 0.2rem; }
+  .k { font-family: var(--font-head); font-size: 0.9rem; line-height: 1.1; }
+  .t {
+    font-family: var(--font-head);
+    font-weight: 500;
+    font-size: clamp(1.35rem, 2.1vw, 1.95rem);
+    line-height: 1;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .f { display: flex; align-items: center; gap: 0.6rem; font-size: 0.6875rem; letter-spacing: 0.06em; text-transform: uppercase; }
+  .f::after { content: ''; width: 0.4rem; height: 0.4rem; border-radius: 50%; background: rgb(0 0 0 / 0.3); }
+
+  /* the plate reads out the door being pointed at; each new reading blinks in */
+  .state.to-corp, .state.to-staff,
+  .divide:has(.door:is(:hover, :focus-visible)) .state.idle { display: none; }
+  .divide:has(.corp:is(:hover, :focus-visible)) .state.to-corp,
+  .divide:has(.staff:is(:hover, :focus-visible)) .state.to-staff { display: grid; }
+  html:not(.reduced) .state { animation: blink-in 0.2s steps(2, jump-none) both; }
+  @keyframes blink-in { from { opacity: 0; } }
+
+  /* ---- corner readouts ---- */
+  .hud, .legal {
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    letter-spacing: var(--track);
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .hud { position: absolute; inset: 0; pointer-events: none; }
+  .hud > span { position: absolute; display: flex; align-items: center; gap: 0.6rem; }
+  .tl { top: 1.5rem; left: 1.5rem; }
+  html:not(.js) .tl { visibility: hidden; }
+  .tr { top: 1.5rem; right: 1.5rem; }
+  .br { bottom: 1.5rem; right: 1.5rem; }
+  .mark { top: var(--y); transform: translateY(-50%); }
+  .mark.l { left: 1.5rem; }
+  .mark.r { right: 1.5rem; }
+  .ring { width: 0.7rem; height: 0.7rem; border: 1px solid currentColor; border-radius: 50%; display: grid; place-items: center; }
+  .ring::after { content: ''; width: 0.25rem; height: 0.25rem; border-radius: 50%; background: currentColor; }
+  .dot { width: 0.45rem; height: 0.45rem; border: 1px solid currentColor; border-radius: 50%; }
+  .legal { position: absolute; bottom: 1.5rem; left: 1.5rem; margin: 0; max-width: none; }
+
+  /* pointing at the staff door starts the recorder */
+  .rec { transition: color 0.3s; }
+  .divide:has(.staff:is(:hover, :focus-visible)) .rec { color: var(--fg); }
+  .divide:has(.staff:is(:hover, :focus-visible)) .rec .dot { background: currentColor; }
+  html:not(.reduced) .divide:has(.staff:is(:hover, :focus-visible)) .rec .dot { animation: rec 1.2s steps(1, end) infinite; }
+  @keyframes rec { 50% { opacity: 0; } }
+
+  /* ---- one entrance: the line draws, the plate prints, then the doors and readouts come up ---- */
+  html.js:not(.reduced) .line { animation: draw 0.9s var(--ease) both; }
+  @keyframes draw { from { transform: scaleY(0); } }
+  html.js:not(.reduced) .band { animation: fade-in 1.4s ease 0.35s both; }
+  html.js:not(.reduced) .plate-wrap { animation: print 0.45s steps(6, end) 0.6s both; }
+  /* ends past the box on every side so the hatch above the plate is not cut off */
+  @keyframes print { from { clip-path: inset(-2rem 100% -2rem -2rem); } to { clip-path: inset(-2rem -2rem -2rem -2rem); } }
+  html.js:not(.reduced) :is(.door-text, .lead) { animation: fade-in 0.9s ease 1.05s both; }
+  html.js:not(.reduced) :is(.hud, .legal) { animation: fade-in 0.8s ease 1.4s both; }
+  @keyframes fade-in { from { opacity: 0; } }
+
+  /* ---- phones and tablets: the line runs across, Corporate above it, Staff below.
+     Side by side needs about 60rem before the captions crowd the plate. ---- */
+  @media (max-width: 60rem) {
+    .divide {
+      --plate-w: min(21rem, calc(100vw - 2.5rem));
+      grid-template-columns: 1fr;
+      grid-template-rows: 1fr 1fr;
+      min-height: 34rem;
+    }
+    .door, .door.staff {
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      padding: 3.5rem 1.5rem;
+    }
+    .door.corp { justify-content: flex-end; padding-bottom: 5.5rem; }
+    .door.staff { justify-content: flex-start; padding-top: 5.5rem; }
+    .name { font-size: clamp(2.25rem, 10vw, 3rem); }
+    .sub, .corp .sub, .staff .sub { position: static; margin: 0.75rem auto 0; }
+    .lead, .band { display: none; }
+    .line { top: 50%; bottom: auto; left: 0; right: 0; width: auto; height: 1px; }
+    @keyframes draw { from { transform: scaleX(0); } }
+    .emblem { width: 3.6rem; }
+    .emblem img { width: 2.1rem; }
+    .t { font-size: 1.35rem; }
+    .hatch { right: -0.6rem; }
+    .tl, .tr { top: 1rem; }
+    .tl { left: 1rem; }
+    .tr { right: 1rem; }
+    .br { bottom: 1rem; right: 1rem; }
+    .legal { bottom: 1rem; left: 1rem; }
+    .staff .world { background: repeating-linear-gradient(to bottom, rgb(236 235 232 / 0.07) 0 1px, transparent 1px 3px), radial-gradient(70% 60% at 50% 40%, rgb(236 235 232 / 0.07), transparent 70%); }
+  }
+  /* small phones: no room for the relay line, and no pointer to start the recorder */
+  @media (max-width: 30rem) {
+    .hud > :is(.tr, .rec) { display: none; }
+  }
+  /* the narrowest phones: the margin numbers would run into the captions */
+  @media (max-width: 23rem) {
+    .hud > .mark { display: none; }
+    .t { font-size: 1.15rem; }
+  }
 </style>

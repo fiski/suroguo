@@ -31,7 +31,7 @@ test('no stay length or return promise', async ({ page }) => {
 });
 
 test('the header links to operations', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/corporate');
   await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Operations', exact: true })).toHaveAttribute('href', '/operations');
 });
 

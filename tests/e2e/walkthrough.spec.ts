@@ -4,7 +4,7 @@ import { PASSWORDS } from './portal-helpers';
 // Follows the clue trail from the front page down to BOARD.
 // Clues are found by data-clue attributes, so their wording can be rewritten freely.
 test('visitor can dig to BOARD', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/corporate');
   const entry = page.locator('footer [data-clue="portal-entry"]');
   await expect(entry).toHaveAttribute('href', '/portal');
 

@@ -2,7 +2,8 @@
 
 The public website of Suroguo Mining Corporation, plus the staff archive hidden behind it.
 
-- **Front:** `/`, `/missions`, `/vision`, `/careers`, `/apply`, `/credits`
+- **Front door:** `/` splits the screen into two ways in, Corporate and Staff login (`src/pages/index.astro`). A white label plate on the dividing line reads out the door being pointed at; it reacts through CSS `:has()`, so it works without JavaScript.
+- **Corporate:** `/corporate` (the home page with the hero asteroid), `/missions`, `/vision`, `/careers`, `/apply`, `/credits`. The header logo leads to `/corporate`.
 - **Staff portal:** `/portal` (login) → `/portal/archive` (the lore)
 
 Design and decisions: `docs/superpowers/specs/2026-12-17-suroguo-site-design.md`.
@@ -21,7 +22,7 @@ Vision, Careers, Missions and Sign-up open with `src/components/PageHero.astro`:
 
 ## The home hero asteroid
 
-The hero is one long, mostly shadowed asteroid on a falling diagonal (upper left to lower right, its underside edge lit), about 80% of the screen tall with the header floating over it (`overlayHeader` on `Base`). It renders `public/models/hero-asteroid.glb` live in 3D with three.js (`src/scripts/hero-asteroid.ts`) on a transparent canvas over the starfield (`src/components/Starfield.astro`). Framing, lights and the sunrise live in that script; tall (phone) boxes get a steeper, larger framing.
+The hero of `/corporate` is one long, mostly shadowed asteroid on a falling diagonal (upper left to lower right, its underside edge lit), about 80% of the screen tall with the header floating over it (`overlayHeader` on `Base`). It renders `public/models/hero-asteroid.glb` live in 3D with three.js (`src/scripts/hero-asteroid.ts`) on a transparent canvas over the starfield (`src/components/Starfield.astro`). Framing, lights and the sunrise live in that script; tall (phone) boxes get a steeper, larger framing.
 
 **Surface.** `HERO_STYLE` in `src/scripts/hero-asteroid.ts` picks how the rock is drawn. `'points'` (the default) draws it as a lit point cloud like the survey grid's rock (`src/scripts/hero-cloud.ts`): up to 200k dots scattered over the mesh, about 3.6 CSS px apart at the current size, with the mesh itself as a depth-only occluder so the far side stays hidden. `'surface'` draws the solid mesh. Both get the same Bennu/Ryugu-style rubble from `src/scripts/regolith.ts` (boulders at four sizes, dark fines in the gaps, craggy micro-relief, speckled grit, all from object-space position, so it stays on the rock as it rolls). In the point cloud it sets each dot's brightness; on the surface it shades every pixel, with the model's own iron-meteorite colour map dropped. Rubble finer than a few dots or pixels fades out. Two fallbacks keep it cheap: if frames stay under ~30 fps the hero canvas steps its pixel ratio down (as far as 0.5), and if WebGL runs on the CPU (SwiftShader, llvmpipe; this includes headless test browsers) the animated rock is `lite` (fewer dots, the two large boulder layers only). A reduced-motion frame, and so the stills, always gets full detail.
 

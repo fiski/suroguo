@@ -11,7 +11,7 @@ for (const route of ['/apply', '/portal']) {
 }
 
 test('home hero works without javascript', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/corporate');
   await expect(page.locator('#hero-asteroid img.still')).toBeVisible();
   await page.locator('#survey-grid').scrollIntoViewIfNeeded();
   await expect(page.locator('#survey-grid img.still')).toBeVisible();
