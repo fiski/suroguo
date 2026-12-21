@@ -4,9 +4,11 @@
  * on the left over the star sky; Staff login (the records terminal, /portal) on the right over faint
  * scanlines. A white label plate sits on the line and reads out the door you point at.
  * Doors are plain links and the plate reacts through CSS :has(), so all of it works without JavaScript.
- * The script runs the Earth-date clock and the way in to the staff side: the line wipes the corporate half
- * away, the bezel of a monitor closes in round the picture and the picture switches off into a dot of
- * light, the very frame the portal's tube powers on from (see .tube-back and styles/crt.css).
+ * The script runs the Earth-date clock and the two ways in. Staff: the line wipes the corporate half away,
+ * the bezel of a monitor closes in round the picture and the picture switches off into a dot of light, the
+ * very frame the portal's tube powers on from (see .tube-back and styles/crt.css). Corporate: the line wipes
+ * the staff half away the other way, the star sky opens out behind it and everything else lets go, leaving
+ * the sky the corporate pages sit on; /corporate then comes in over it (html.from-door, see lib/door.ts).
  */
 import Base from '../layouts/Base.astro';
 import Starfield from '../components/Starfield.astro';
@@ -86,6 +88,7 @@ const marks = ['009', '517'];
             <span class="state to-corp"><span class="k">Public</span><span class="t">Access open</span><span class="f">No clearance required</span></span>
             <span class="state to-staff"><span class="k">Internal</span><span class="t">Restricted</span><span class="f">Clearance phrase required</span></span>
             <span class="state to-term"><span class="k">Internal</span><span class="t">Connecting</span><span class="f">Records terminal 4.1</span></span>
+            <span class="state to-site"><span class="k">Public</span><span class="t">Admitted</span><span class="f">Visitor pass issued</span></span>
           </span>
         </div>
       </div>
@@ -109,6 +112,7 @@ const marks = ['009', '517'];
 
 <script>
   import { CRT_KEY, hudDate, hudTime } from '../lib/crt';
+  import { DOOR_KEY } from '../lib/door';
 
   const clock = document.querySelector<HTMLElement>('[data-clock]');
   const tick = () => {
@@ -118,17 +122,13 @@ const marks = ['009', '517'];
   tick();
   setInterval(tick, 1000);
 
-  // ---- the way in to the staff side (the html.to-staff animations in the styles below) ----
+  // ---- the ways in (the html.to-staff and html.to-corp animations in the styles below) ----
 
-  /** When the picture is down to a dot of light: the end of the staff-off animation. */
-  const ENTER_MS = 1200;
   const root = document.documentElement;
   const divide = document.querySelector<HTMLElement>('.divide');
-  const staff = document.querySelector<HTMLAnchorElement>('.door.staff');
 
-  /** The tube only runs with motion allowed and the portal's CRT switch left on. */
-  function tubeWanted(): boolean {
-    if (root.classList.contains('reduced')) return false;
+  /** The tube only runs with the portal's CRT switch left on. */
+  function crtOn(): boolean {
     try {
       return localStorage.getItem(CRT_KEY) !== 'off';
     } catch {
@@ -136,38 +136,57 @@ const marks = ['009', '517'];
     }
   }
 
-  // Fetch the portal while the pointer is on the door, so it is ready when the picture goes off.
-  let prefetched = false;
-  function prefetch(): void {
-    if (prefetched || !staff) return;
-    prefetched = true;
-    const link = document.createElement('link');
-    link.rel = 'prefetch';
-    link.href = staff.href;
-    document.head.append(link);
+  /** Each door: its class on <html>, when its last frame is reached (ms), and whether it may run. */
+  const ways = [
+    // the picture is down to a dot of light: the end of staff-off
+    { door: '.door.staff', cls: 'to-staff', ms: 1200, wanted: crtOn },
+    // nothing left but the sky: the end of the corporate fade-outs
+    { door: '.door.corp', cls: 'to-corp', ms: 950, wanted: () => true },
+  ];
+  const entering = () => ways.some((w) => root.classList.contains(w.cls));
+
+  for (const { door, cls, ms, wanted } of ways) {
+    const link = document.querySelector<HTMLAnchorElement>(door);
+    if (!link) continue;
+
+    // Fetch the page while the pointer is on the door, so it is ready when the transition ends.
+    let prefetched = false;
+    const prefetch = () => {
+      if (prefetched) return;
+      prefetched = true;
+      const hint = document.createElement('link');
+      hint.rel = 'prefetch';
+      hint.href = link.href;
+      document.head.append(hint);
+    };
+    link.addEventListener('pointerenter', prefetch);
+    link.addEventListener('focus', prefetch);
+
+    link.addEventListener('click', (event) => {
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      if (entering()) {
+        event.preventDefault(); // already on the way in
+        return;
+      }
+      if (root.classList.contains('reduced') || !wanted()) return; // a plain link
+      event.preventDefault();
+      prefetch();
+      root.classList.add(cls);
+      const href = link.href;
+      try {
+        sessionStorage.setItem(DOOR_KEY, new URL(href).pathname);
+      } catch {
+        // no storage: the page loads as usual
+      }
+      window.setTimeout(() => location.assign(href), ms);
+    });
   }
 
-  staff?.addEventListener('pointerenter', prefetch);
-  staff?.addEventListener('focus', prefetch);
-  staff?.addEventListener('click', (event) => {
-    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    if (root.classList.contains('to-staff')) {
-      event.preventDefault(); // already on the way in
-      return;
-    }
-    if (!tubeWanted()) return; // a plain link
-    event.preventDefault();
-    prefetch();
-    root.classList.add('to-staff');
-    const href = staff.href;
-    window.setTimeout(() => location.assign(href), ENTER_MS);
-  });
-
-  // Back from the portal, the page can come out of the cache still switched off: light it again and
+  // Back from the other side, the page can come out of the cache with the screen gone: bring it back and
   // run the entrance from the start (hiding the divider for a moment restarts its animations).
   window.addEventListener('pageshow', (event) => {
-    if (!event.persisted || !root.classList.contains('to-staff')) return;
-    root.classList.remove('to-staff');
+    if (!event.persisted || !entering()) return;
+    root.classList.remove(...ways.map((w) => w.cls));
     if (!divide) return;
     divide.style.display = 'none';
     void divide.offsetWidth;
@@ -205,7 +224,10 @@ const marks = ['009', '517'];
   .door.staff { flex-direction: row-reverse; padding-inline: calc(var(--plate-w) / 2) var(--edge); text-align: right; }
   .door:hover { color: var(--muted); }
 
-  .world { position: absolute; inset: 0; opacity: 0.3; transition: opacity 0.6s var(--ease); contain: paint; isolation: isolate; }
+  .world { position: absolute; inset: 0; opacity: 0.3; transition: opacity 0.6s var(--ease); }
+  /* the sky is the very Starfield the corporate pages sit on, fixed and full screen, cut down to this side
+     (a clip-path also cuts fixed children and keeps their z-index inside); the way in only widens the cut */
+  .corp .world { clip-path: inset(0); }
   /* the terminal behind the staff door: scanlines and a faint phosphor glow */
   .staff .world {
     background:
@@ -326,7 +348,7 @@ const marks = ['009', '517'];
   .f::after { content: ''; width: 0.4rem; height: 0.4rem; border-radius: 50%; background: rgb(0 0 0 / 0.3); }
 
   /* the plate reads out the door being pointed at; each new reading blinks in */
-  .state.to-corp, .state.to-staff, .state.to-term,
+  .state.to-corp, .state.to-staff, .state.to-term, .state.to-site,
   .divide:has(.door:is(:hover, :focus-visible)) .state.idle { display: none; }
   .divide:has(.corp:is(:hover, :focus-visible)) .state.to-corp,
   .divide:has(.staff:is(:hover, :focus-visible)) .state.to-staff { display: grid; }
@@ -421,8 +443,8 @@ const marks = ['009', '517'];
   /* the corporate side's readouts and both hairline bands go with it */
   html.js.to-staff .band,
   html.js.to-staff .hud > :is(.tl, .mark.l),
-  html.js.to-staff .legal { animation: staff-fade 0.35s ease both; }
-  @keyframes staff-fade { to { opacity: 0; } }
+  html.js.to-staff .legal { animation: fade-out 0.35s ease both; }
+  @keyframes fade-out { to { opacity: 0; } }
 
   /* the staff side stays lit, pointer or not, and the plate reads Connecting, its dot blinking */
   html.js.to-staff .staff .door-text { animation: none; }
@@ -454,6 +476,33 @@ const marks = ['009', '517'];
     60% { opacity: 1; transform: scaleX(1); }
     100% { opacity: 1; transform: scaleX(0.04); }
   }
+
+  /* ---- the way in to the corporate side ----
+     A click on Corporate adds html.to-corp (the script above). The plate reads Admitted; the line sweeps
+     across the other way and wipes the staff half off while the star sky opens out behind it (0 to 0.5s).
+     The stars never move: only the sky's cut widens, so the screen ends on the very sky of /corporate.
+     Then the plate prints out and the rest lets go (0.5 to 0.9s), leaving the sky alone, and /corporate
+     comes in over it (html.from-door there). Never under reduced motion. */
+  html.js.to-corp .line { animation: corp-sweep 0.5s var(--ease) both; }
+  @keyframes corp-sweep { 75% { opacity: 1; } to { left: 100%; opacity: 0; } }
+  html.js.to-corp .staff { animation: corp-wipe 0.5s var(--ease) both; }
+  @keyframes corp-wipe { from { clip-path: inset(0 0 0 0); } to { clip-path: inset(0 0 0 100%); } }
+  html.js.to-corp .corp .world { animation: corp-spread 0.5s var(--ease) both; }
+  @keyframes corp-spread { to { clip-path: inset(0 -100% 0 0); opacity: 1; } }
+  /* the staff side's readouts and both hairline bands go with it */
+  html.js.to-corp .band,
+  html.js.to-corp .hud > :is(.tr, .mark.r, .rec) { animation: fade-out 0.35s ease both; }
+
+  /* the corporate side stays lit, pointer or not, and the plate reads Admitted; then all of it goes */
+  html.js.to-corp .corp .name { color: var(--fg); outline: none; }
+  html.js.to-corp .corp .lead { background: var(--fg); }
+  html.js.to-corp .readout .state:not(.to-site) { display: none; }
+  html.js.to-corp .readout .state.to-site { display: grid; }
+  html.js.to-corp .to-site .f::after { background: #000; }
+  html.js.to-corp .plate-wrap { animation: unprint 0.3s steps(6, end) 0.5s both; }
+  /* the entrance print run on: the plate goes the way the line went, hatch and all */
+  @keyframes unprint { from { clip-path: inset(-2rem); } to { clip-path: inset(-2rem -2rem -2rem calc(100% + 2rem)); } }
+  html.js.to-corp :is(.corp .door-text, .corp .lead, .hud > :is(.tl, .mark.l), .legal) { animation: fade-out 0.4s ease 0.5s both; }
 
   /* ---- phones and tablets: the line runs across, Corporate above it, Staff below.
      Side by side needs about 60rem before the captions crowd the plate. ---- */
@@ -491,6 +540,10 @@ const marks = ['009', '517'];
     @keyframes staff-sweep { 75% { opacity: 1; } to { top: 0; opacity: 0; } }
     @keyframes staff-wipe { from { clip-path: inset(0 0 0 0); } to { clip-path: inset(0 0 100% 0); } }
     @keyframes staff-spread { to { top: -100%; opacity: 1; } }
+    /* and the way in to the corporate side downwards */
+    @keyframes corp-sweep { 75% { opacity: 1; } to { top: 100%; opacity: 0; } }
+    @keyframes corp-wipe { from { clip-path: inset(0 0 0 0); } to { clip-path: inset(100% 0 0 0); } }
+    @keyframes corp-spread { to { clip-path: inset(0 0 -100% 0); opacity: 1; } }
   }
   /* small phones: no room for the relay line, and no pointer to start the recorder */
   @media (max-width: 30rem) {

@@ -79,6 +79,14 @@ const missions = (await getCollection('missions')).sort((a, b) => a.data.order -
     height: clamp(32rem, 80svh, 56rem); display: flex; align-items: flex-end;
   }
   .hero-asteroid { position: absolute; inset: 0; pointer-events: none; }
+  /* through the front page's Corporate door (html.from-door, see lib/door.ts): the door left nothing on screen
+     but this sky, so the page comes in over it, header first, while the rock lights up out of the dark */
+  :global(html.from-door:not(.reduced) .site-header) { animation: arrive-fade 0.7s ease 0.15s both; }
+  :global(html.from-door:not(.reduced)) .hero-text { animation: arrive-rise 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) 0.45s both; }
+  /* the top of the missions shows under the hero on tall screens: it follows last */
+  :global(html.from-door:not(.reduced)) .targets { animation: arrive-fade 0.8s ease 0.75s both; }
+  @keyframes arrive-fade { from { opacity: 0; } }
+  @keyframes arrive-rise { from { opacity: 0; transform: translateY(0.75rem); } }
   .hero-text { position: relative; z-index: 1; padding-bottom: clamp(2.5rem, 7vh, 5rem); }
   .hero-text h1 { text-shadow: 0 0 2rem #000; margin-bottom: 0.75rem; }
   .eyebrow.label { font-family: var(--font-mono); font-size: var(--step--1); margin-bottom: 1rem; }

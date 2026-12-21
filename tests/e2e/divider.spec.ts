@@ -43,19 +43,20 @@ test('each door opens its side', async ({ page }) => {
   await expect(page).toHaveURL(/\/portal\/?$/);
 });
 
-/** Clicks the staff door; reports whether the page took the click over (the tube) and stops the navigation. */
-async function clickStaff(page: Page) {
-  return page.evaluate(() => {
-    const door = document.querySelector<HTMLAnchorElement>('.door.staff')!;
+/** Clicks a door; reports whether the page took the click over (its transition) and stops the navigation. */
+async function clickDoor(page: Page, side: 'staff' | 'corp') {
+  return page.evaluate((side) => {
+    const door = document.querySelector<HTMLAnchorElement>(`.door.${side}`)!;
     let taken = false;
     door.addEventListener('click', (e) => {
       taken = e.defaultPrevented;
       e.preventDefault();
     }, { once: true });
     door.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 }));
-    return { taken, entering: document.documentElement.classList.contains('to-staff') };
-  });
+    return { taken, entering: document.documentElement.classList.contains(`to-${side}`) };
+  }, side);
 }
+const clickStaff = (page: Page) => clickDoor(page, 'staff');
 
 test('the staff door turns the screen into the CRT, then opens the portal', async ({ page }) => {
   await page.goto('/');
@@ -79,6 +80,62 @@ test('the tube waits for motion and for the CRT switch: otherwise the staff door
   await page.evaluate(() => localStorage.setItem('suroguo-crt', 'off'));
   await page.goto('/');
   expect(await clickStaff(page)).toEqual({ taken: false, entering: false });
+});
+
+test('the corporate door opens the star sky out, then the corporate home comes in over it', async ({ page }) => {
+  await page.goto('/');
+  await corp(page).click();
+  await expect(page.locator('html')).toHaveClass(/to-corp/);
+  await expect(reading(page)).toHaveText('Admitted');
+  await expect(page).toHaveURL(/\/corporate$/);
+  await expect(page.locator('html')).toHaveClass(/from-door/);
+  await expect(page.locator('.site-header')).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Voyage 2030' })).toBeVisible();
+  // a reload, or any later visit, loads as usual
+  await page.reload();
+  await expect(page.locator('html')).not.toHaveClass(/from-door/);
+});
+
+test('the sky behind the corporate door is the corporate pages\' own: same stars in the same place', async ({ page }) => {
+  await page.goto('/');
+  const sky = () => page.locator('.starfield svg').evaluate((e) => e.getBoundingClientRect().toJSON());
+  const front = await sky();
+  await page.goto('/corporate');
+  expect(await sky()).toEqual(front);
+  expect(front).toMatchObject({ x: 0, y: 0, width: 1280, height: 720 });
+});
+
+test('the breathing stars keep the clock, not page load, so /corporate takes the sky over mid-breath', async ({ page }) => {
+  /** Each breathing star's place in its breath, less the wall clock: the same on any page if they keep the clock. */
+  const offsets = () => page.locator('.starfield span').evaluateAll((spans) => spans.map((s) => {
+    const { localTime, delay, duration } = s.getAnimations()[0].effect!.getComputedTiming();
+    const d = duration as number;
+    return { d, o: ((((localTime as number) - delay! - Date.now()) % d) + d) % d };
+  }));
+  await page.goto('/');
+  const front = await offsets();
+  await page.goto('/corporate');
+  const corp = await offsets();
+  expect(corp).toHaveLength(22);
+  corp.forEach(({ d, o }, i) => {
+    const gap = Math.abs(o - front[i].o);
+    expect(Math.min(gap, d - gap), `star ${i}`).toBeLessThan(250);
+  });
+});
+
+test('the corporate door waits for motion: otherwise it is a plain link', async ({ page }) => {
+  await page.goto('/');
+  expect(await clickDoor(page, 'corp')).toEqual({ taken: true, entering: true });
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  expect(await clickDoor(page, 'corp')).toEqual({ taken: false, entering: false });
+});
+
+test('once one door is opening, the other does nothing', async ({ page }) => {
+  await page.goto('/');
+  expect(await clickDoor(page, 'corp')).toEqual({ taken: true, entering: true });
+  expect(await clickDoor(page, 'staff')).toEqual({ taken: true, entering: false });
 });
 
 test('the clock runs on the in-world year', async ({ page }) => {

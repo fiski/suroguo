@@ -4,6 +4,9 @@
  * same on every visit and costs no JavaScript. The sky itself is one static SVG that is painted once.
  * The only motion is a handful of stars that slowly breathe: they are plain HTML dots animating
  * opacity, which the browser runs on the compositor without repainting the sky. Off under reduced motion.
+ * They breathe on the wall clock, not from page load (one line of script hands it over as --t0), so two
+ * pages show the same stars mid-breath: the front page's Corporate door opens onto /corporate over this
+ * very sky. Whole-second periods of 4 to 9 s all divide 2520 s, so the clock is taken modulo that.
  */
 function rng(seed: number) {
   return () => {
@@ -33,7 +36,7 @@ const breathers = Array.from({ length: 22 }, () => ({
   x: +(3 + b() * 94).toFixed(1),
   y: +(3 + b() * 94).toFixed(1),
   size: b() > 0.7 ? 3 : 2,
-  dur: +(4 + b() * 5).toFixed(1),
+  dur: Math.round(4 + b() * 5),
   delay: +(b() * 9).toFixed(1),
 }));
 ---
@@ -47,9 +50,17 @@ const breathers = Array.from({ length: 22 }, () => ({
     <span style={`left:${s.x}%;top:${s.y}%;width:${s.size}px;height:${s.size}px;--dur:${s.dur}s;--d:-${s.delay}s`}></span>
   ))}
 </div>
+<script is:inline>
+  (function () {
+    var t0 = -(Date.now() % 2520000) / 1000 + 's';
+    document.querySelectorAll('.starfield').forEach(function (s) { s.style.setProperty('--t0', t0); });
+  })();
+</script>
 
 <style>
-  .starfield { position: fixed; inset: 0; z-index: -1; pointer-events: none; }
+  /* 100vw rather than right: 0, so a page's scrollbar does not recrop the sky: the front page (no scrollbar)
+     opens onto /corporate (scrollbar) over the very same stars */
+  .starfield { position: fixed; inset: 0 auto 0 0; width: 100vw; z-index: -1; pointer-events: none; }
   .starfield svg { width: 100%; height: 100%; display: block; }
   .starfield span {
     position: absolute;
@@ -57,7 +68,7 @@ const breathers = Array.from({ length: 22 }, () => ({
     background: #fff;
     box-shadow: 0 0 6px 1px rgba(201, 220, 255, 0.6);
     opacity: 0.05;
-    animation: breathe var(--dur) ease-in-out var(--d) infinite;
+    animation: breathe var(--dur) ease-in-out calc(var(--d) + var(--t0, 0s)) infinite;
   }
   @keyframes breathe { 50% { opacity: 1; } }
   @media (prefers-reduced-motion: reduce) { .starfield span { animation: none; } }
