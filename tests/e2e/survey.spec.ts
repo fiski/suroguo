@@ -47,6 +47,32 @@ test('orbit chart labels the voyage and draws in', async ({ page }) => {
   await expect(page.getByRole('link', { name: 'Join Voyage 2030' })).toHaveAttribute('href', '/apply');
 });
 
+test('orbit chart plays the voyage on screen and pauses off it', async ({ page }) => {
+  await page.goto('/');
+  const chart = page.locator('.orbit');
+  await chart.scrollIntoViewIfNeeded();
+  const readout = chart.locator('.readout');
+  await expect(readout).toHaveText(/^Day \d{3} \/ \d{2}\.\d{2}\.\d{4}$/);
+  await expect.poll(() => readout.textContent(), { timeout: 8000 }).not.toBe('Day 000 / 01.09.2030');
+  const craft = chart.locator('path.craft');
+  await expect.poll(() => craft.evaluate((el) => getComputedStyle(el).opacity)).toBe('1');
+
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.waitForTimeout(300);
+  const held = await readout.textContent();
+  await page.waitForTimeout(800);
+  expect(await readout.textContent()).toBe(held);
+});
+
+test('orbit chart holds still under reduced motion', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  const chart = page.locator('.orbit');
+  await chart.scrollIntoViewIfNeeded();
+  await expect(chart.locator('.readout')).toBeEmpty();
+  await expect(chart.getByText('Survey target 09')).toBeVisible();
+});
+
 test('target readouts live in the survey section', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('.survey .survey-hud')).toContainText('Survey target 09 / Candidate');

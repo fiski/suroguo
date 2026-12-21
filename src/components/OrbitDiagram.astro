@@ -2,19 +2,17 @@
 /**
  * Orbit chart behind the closing call to action. Heliocentric, ecliptic plane, distances to scale (bodies are not):
  * the Sun is a small mark at the centre of faint 0.25 AU rings, Earth at 1 AU, Mars, the main belt as a dot field
- * (with its Kirkwood gaps), Jupiter at the right edge, and survey target 09 out in the outer belt at 3 AU.
- * Voyage 2030 is a Hohmann transfer from Earth to the target, with a node every 50 days of flight.
+ * (with its Kirkwood gaps), Jupiter at 5.2 AU, and survey target 09 out in the outer belt at 3 AU. The whole system
+ * sits inside the frame. Voyage 2030 is a Hohmann transfer from Earth to the target, with a node every 50 days.
  * Lines are SVG; labels are HTML placed by percentage so they keep their type size at any width.
- * The lines draw in when the chart scrolls into view (never without JS or under reduced motion).
+ * With JS (and without reduced motion) the chart draws in, then plays the voyage on a loop: Earth and the target move
+ * at their true rates, the craft flies the transfer on Kepler's timing, and the belt turns, inner edge fastest.
+ * Without it, the chart shows the plan: Earth on departure day, the full transfer, the target at intercept.
  */
-// the frame holds the whole main belt and the transfer; only Jupiter's ring runs off the edges
-const W = 1440, H = 1120;
-const S = { x: 560, y: 560 };            // the Sun
-const AU = 160;                           // px per astronomical unit
-const deg = Math.PI / 180;
-const polar = (au: number, a: number) => ({ x: S.x + au * AU * Math.cos(a * deg), y: S.y + au * AU * Math.sin(a * deg) });
-const f = (n: number) => n.toFixed(1);
-const inView = (p: { x: number; y: number }, m = 0) => p.x >= -m && p.x <= W + m && p.y >= -m && p.y <= H + m;
+import {
+  W, H, S, AU, polar, f, onTransfer, anomalyAt, transferPath, DAYS, R1, R2, MARS, JUPITER,
+  earthAt, targetAt, bodyLabelAt,
+} from '../lib/orbit';
 
 /** A full circle around the Sun as a path (paths can be drawn in; circles start at an odd point). */
 const ring = (au: number) => {
@@ -30,84 +28,87 @@ const rng = (seed: number) => () => {
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 };
 
-// faint distance rings every 0.25 AU, brighter every whole AU
-const grid = Array.from({ length: 28 }, (_, i) => (i + 1) * 0.25);
+// faint distance rings every 0.25 AU, brighter every whole AU, out to just past Jupiter
+const grid = Array.from({ length: 22 }, (_, i) => (i + 1) * 0.25);
 
-// main belt, 2.1 to 3.3 AU, thinned at the Kirkwood gaps (3:1, 5:2, 7:3 resonances with Jupiter)
+// main belt, 2.1 to 3.3 AU, thinned at the Kirkwood gaps (3:1, 5:2, 7:3 resonances with Jupiter).
+// Split into 0.1 AU bands so each can turn at its own orbital rate.
+const BAND = 0.1, B0 = 2.1;
 const belt = (() => {
   const r = rng(42), gaps = [2.5, 2.82, 2.95];
-  const dots: string[][] = [[], [], []];
+  const bands = Array.from({ length: 12 }, (_, i) => ({ au: B0 + (i + 0.5) * BAND, dots: [[], [], []] as string[][] }));
   for (let i = 0; i < 2600; i++) {
     const au = 2.1 + Math.pow(r(), 1.25) * 1.2;
     if (gaps.some((g) => Math.abs(au - g) < 0.035) && r() < 0.9) continue;
     const p = polar(au, r() * 360);
-    if (!inView(p)) continue;
     const k = r(), size = k < 0.7 ? 0 : k < 0.94 ? 1 : 2;
-    dots[size].push(`M${f(p.x)} ${f(p.y)}h0`);
+    bands[Math.min(11, Math.floor((au - B0) / BAND))].dots[size].push(`M${f(p.x)} ${f(p.y)}h0`);
   }
-  return dots.map((d) => d.join(''));
+  return bands.map((b) => ({ au: b.au, d: b.dots.map((d) => d.join('')) }));
 })();
 
-// hairline field: vertical lines in barcode-like bands, densest around the belt and the Jupiter edge
+// hairline field: vertical lines in barcode-like bands, densest around the belt and Jupiter's orbit
 const field = (() => {
   const r = rng(7), out: string[] = [];
-  const bands = [{ x0: 20, x1: 100, n: 7 }, { x0: S.x + 1.9 * AU, x1: S.x + 2.65 * AU, n: 14 }, { x0: S.x + 4.6 * AU, x1: W - 10, n: 18 }];
+  const bands = [{ x0: 20, x1: 100, n: 7 }, { x0: S.x + 1.9 * AU, x1: S.x + 2.65 * AU, n: 14 }, { x0: S.x + 4.9 * AU, x1: W - 10, n: 18 }];
   for (const b of bands) for (let i = 0; i < b.n; i++) out.push(`M${f(b.x0 + r() * (b.x1 - b.x0))} 0v${H}`);
   return out.join('');
 })();
 
-// Voyage 2030: Hohmann transfer, periapsis at Earth (1 AU), apoapsis at target 09 (3 AU), 517 days
-const R1 = 1, R2 = 3, earthA = 165;
-const a = ((R1 + R2) / 2) * AU, e = (R2 - R1) / (R2 + R1), b = a * Math.sqrt(1 - e * e);
-const peri = { x: Math.cos(earthA * deg), y: Math.sin(earthA * deg) };
-const side = { x: -peri.y, y: peri.x };   // the half of the ellipse that passes below the Sun
-const onTransfer = (E: number) => {
-  const px = a * (Math.cos(E) - e), py = b * Math.sin(E);
-  return { x: S.x + px * peri.x + py * side.x, y: S.y + px * peri.y + py * side.y };
-};
-const transfer = Array.from({ length: 121 }, (_, i) => onTransfer((i / 120) * Math.PI))
-  .map((p, i) => `${i ? 'L' : 'M'}${f(p.x)} ${f(p.y)}`).join('');
-// a node every 50 days: solve Kepler's equation (M = E - e sin E) for each date
-const DAYS = 517;
-const nodes = Array.from({ length: Math.floor(DAYS / 50) }, (_, i) => {
-  const M = (((i + 1) * 50) / DAYS) * Math.PI;
-  let E = M;
-  for (let k = 0; k < 8; k++) E -= (E - e * Math.sin(E) - M) / (1 - e * Math.cos(E));
-  return onTransfer(E);
-});
+const transfer = transferPath(Math.PI);
+const nodes = Array.from({ length: Math.floor(DAYS / 50) }, (_, i) => ({ day: (i + 1) * 50, p: onTransfer(anomalyAt((i + 1) * 50)) }));
 
-const earth = polar(R1, earthA);
-const target = polar(R2, earthA - 180);
-const jupiterA = -26;
+// the static picture: Earth on departure day, the target at intercept
+const earthA0 = earthAt(0);
+const earth = polar(R1, earthA0);
+const earthLbl = bodyLabelAt(R1, earthA0);
+const target = polar(R2, targetAt(DAYS));
+const mars = polar(MARS.au, MARS.a0);
+const marsLbl = bodyLabelAt(MARS.au, MARS.a0, 0.2);
+const jupiter = polar(JUPITER.au, JUPITER.a0 + 14);
 
 const pct = (p: { x: number; y: number }) => `left:${((p.x / W) * 100).toFixed(2)}%;top:${((p.y / H) * 100).toFixed(2)}%`;
-const earthLabel = { x: earth.x + 26, y: earth.y + 46 };
-// the plate sits to the right of the target, clear of the transfer arc and its label
-const targetPlate = { x: target.x + 48, y: target.y };
-// narrow screens: the plate sits below the target so it clears the Voyage label
-const targetPlateNarrow = { x: target.x + 26, y: target.y + 250 };
-const transferLabelAt = onTransfer(Math.PI * 0.3);
-const sunLabel = { x: S.x, y: S.y + 22 };
-const marsLabel = polar(1.52, 118);
-const beltLabel = polar(3.4, 22);
-const jupiterLabel = polar(5.2, jupiterA);
+const movingStyle = (l: ReturnType<typeof bodyLabelAt>) => `${pct(l.anchor)};transform:${l.shift};text-align:${l.align}`;
+// the plate sits to the right of the intercept, clear of the transfer arc and its label
+const targetPlate = { x: target.x + 40, y: target.y };
+// narrow screens: the plate sits below the intercept so it stays on screen
+const targetPlateNarrow = { x: target.x + 20, y: target.y + 270 };
+// the voyage's callout sits above the belt, on a leader up from the top of the arc
+const voyageFrom = onTransfer(Math.PI * 0.45);
+const voyageLabel = { x: voyageFrom.x - 8, y: 190 };
+const sunLabel = { x: S.x, y: S.y + 20 };
+const beltLabel = polar(3.42, 22);
+const jupiterLabel = polar(JUPITER.au, JUPITER.a0);
 const scale = [1, 2, 3, 4, 5].map((au) => ({ au, x: S.x + au * AU }));
-const arcSeg = (cx: number, cy: number, r: number, a0: number, a1: number) =>
-  `M${f(cx + r * Math.cos(a0 * deg))} ${f(cy + r * Math.sin(a0 * deg))} A${r} ${r} 0 0 1 ${f(cx + r * Math.cos(a1 * deg))} ${f(cy + r * Math.sin(a1 * deg))}`;
+const deg = Math.PI / 180;
+const arcSeg = (r: number, a0: number, a1: number) =>
+  `M${f(r * Math.cos(a0 * deg))} ${f(r * Math.sin(a0 * deg))} A${r} ${r} 0 0 1 ${f(r * Math.cos(a1 * deg))} ${f(r * Math.sin(a1 * deg))}`;
 ---
 <div class="orbit" aria-hidden="true">
-  <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMinYMid meet">
+  <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid meet">
+    <defs>
+      <linearGradient id="orbit-field-fade" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2={H}>
+        <stop offset="0" class="fade-stop" stop-opacity="0" />
+        <stop offset="0.12" class="fade-stop" stop-opacity="1" />
+        <stop offset="0.88" class="fade-stop" stop-opacity="1" />
+        <stop offset="1" class="fade-stop" stop-opacity="0" />
+      </linearGradient>
+    </defs>
     <g class="backdrop" data-orbit-fade>
       <path class="field" d={field} />
       {grid.map((au) => <path class={Number.isInteger(au) ? 'grid whole' : 'grid'} d={ring(au)} />)}
-      <path class="belt s0" d={belt[0]} />
-      <path class="belt s1" d={belt[1]} />
-      <path class="belt s2" d={belt[2]} />
+      {belt.map((b) => (
+        <g class="band" data-au={b.au.toFixed(2)}>
+          <path class="belt s0" d={b.d[0]} />
+          <path class="belt s1" d={b.d[1]} />
+          <path class="belt s2" d={b.d[2]} />
+        </g>
+      ))}
     </g>
 
-    <path class="orb" data-orbit d={ring(1)} />
-    <path class="orb faint" data-orbit d={ring(1.52)} />
-    <path class="orb faint" data-orbit d={ring(5.2)} />
+    <path class="orb" data-orbit d={ring(R1)} />
+    <path class="orb faint" data-orbit d={ring(MARS.au)} />
+    <path class="orb faint" data-orbit d={ring(JUPITER.au)} />
 
     <!-- distance scale along the Sun's eastern ray -->
     <g class="scale" data-orbit-fade>
@@ -115,65 +116,181 @@ const arcSeg = (cx: number, cy: number, r: number, a0: number, a1: number) =>
       {scale.map((s) => <path d={`M${s.x} ${S.y - 5}v10`} />)}
     </g>
 
-    <path class="transfer" data-orbit-late d={transfer} />
+    <g class="body" data-orbit-fade>
+      <circle class="fill planet mars" r="2.6" transform={`translate(${f(mars.x)} ${f(mars.y)})`} />
+      <circle class="fill planet jupiter" r="3.6" transform={`translate(${f(jupiter.x)} ${f(jupiter.y)})`} />
+    </g>
 
-    <g class="body" data-orbit-late>
-      {nodes.map((p) => <circle cx={f(p.x)} cy={f(p.y)} r="2.2" class="fill" />)}
+    <!-- the planned transfer stays as a hairline; the flown part draws over it -->
+    <path class="plan" data-orbit d={transfer} />
+    <path class="lead" data-orbit-fade d={`M${f(voyageFrom.x)} ${f(voyageFrom.y - 6)}V${voyageLabel.y}`} />
+
+    <g class="mission">
+      <path class="transfer" data-orbit-late d={transfer} />
+
+      <g class="body" data-orbit-late>
+        {nodes.map((n) => <circle cx={f(n.p.x)} cy={f(n.p.y)} r="2.2" class="fill flight-node" data-day={n.day} />)}
+      </g>
+
+      <g class="body" data-orbit-late>
+        <g class="earth" transform={`translate(${f(earth.x)} ${f(earth.y)})`}>
+          <circle r="9" class="node" />
+          <circle r="4" class="fill" />
+        </g>
+        <path class="lead earth-lead" d={`M${f(earthLbl.lead[0].x)} ${f(earthLbl.lead[0].y)}L${f(earthLbl.lead[1].x)} ${f(earthLbl.lead[1].y)}`} />
+      </g>
+
+      <g class="body" data-orbit-late>
+        <circle class="fill target" r="4.5" transform={`translate(${f(target.x)} ${f(target.y)})`} />
+      </g>
+
+      <path class="fill craft" d="M0 -5.5L5.5 0L0 5.5L-5.5 0Z" />
     </g>
 
     <g class="body" data-orbit-late>
       <path class="fill" d={`M${S.x} ${S.y - 7} l6 10.5 h-12 z`} />
     </g>
 
+    <!-- the intercept: a reticle that turns while the craft is in flight and locks on arrival -->
     <g class="body" data-orbit-late>
-      <circle cx={earth.x} cy={earth.y} r="9" class="node" />
-      <circle cx={earth.x} cy={earth.y} r="4" class="fill" />
-      <path class="lead" d={`M${f(earth.x + 7)} ${f(earth.y + 7)} L${f(earthLabel.x - 4)} ${f(earthLabel.y - 10)}`} />
-    </g>
-
-    <g class="body" data-orbit-late>
-      <circle cx={target.x} cy={target.y} r="10" class="node" />
-      <circle cx={target.x} cy={target.y} r="4.5" class="fill" />
-      <path class="node" d={`${arcSeg(target.x, target.y, 26, -150, -30)} ${arcSeg(target.x, target.y, 26, 5, 95)} ${arcSeg(target.x, target.y, 26, 125, 175)}`} />
+      <circle cx={f(target.x)} cy={f(target.y)} r="10" class="node" />
+      <g transform={`translate(${f(target.x)} ${f(target.y)})`}>
+        <path class="node reticle" d={`${arcSeg(26, -150, -30)} ${arcSeg(26, 5, 95)} ${arcSeg(26, 125, 175)}`} />
+        <circle class="ping" r="10" />
+      </g>
       <path class="lead wide" d={`M${f(target.x + 28)} ${f(target.y)} H${f(targetPlate.x)}`} />
-      <path class="lead narrow" d={`M${f(target.x + 8)} ${f(target.y + 8)} L${f(targetPlateNarrow.x - 8)} ${f(targetPlateNarrow.y - 40)} V${f(targetPlateNarrow.y)}`} />
+      <path class="lead narrow" d={`M${f(target.x + 8)} ${f(target.y + 8)} L${f(targetPlateNarrow.x - 8)} ${f(targetPlateNarrow.y - 30)} V${f(targetPlateNarrow.y)}`} />
     </g>
   </svg>
 
-  <span class="lbl faint sun" data-orbit-late style={pct(sunLabel)}>The Sun</span>
-  <span class="lbl" data-orbit-late style={pct(earthLabel)}>Earth<span class="sub">1.00 AU</span></span>
-  <span class="lbl faint" data-orbit-fade style={pct(marsLabel)}>Mars</span>
+  <span class="lbl faint sun" data-orbit-late style={pct(sunLabel)}>Helios</span>
+  <span class="lbl earth-lbl" data-orbit-late style={movingStyle(earthLbl)}>Terra<span class="sub">1.00 AU</span></span>
+  <span class="lbl faint mars-lbl" data-orbit-fade style={movingStyle(marsLbl)}>Mars</span>
   <span class="lbl faint belt-lbl" data-orbit-fade style={pct(beltLabel)}>Main belt<span class="sub">2.1 to 3.3 AU</span></span>
   <span class="lbl faint end jupiter" data-orbit-fade style={pct(jupiterLabel)}>Jupiter<span class="sub">5.20 AU</span></span>
-  {scale.map((s) => <span class="lbl tick" data-orbit-fade style={`left:${((s.x / W) * 100).toFixed(2)}%;top:${(((S.y + 18) / H) * 100).toFixed(2)}%`}>{s.au}{s.au === 5 ? ' AU' : ''}</span>)}
-  <span class="lbl transfer-lbl" data-orbit-late style={pct(transferLabelAt)}>Voyage 2030<span class="sub">Dep. 01.09.2030 / 517 days</span></span>
+  {scale.map((s) => <span class="lbl tick" data-orbit-fade style={`left:${((s.x / W) * 100).toFixed(2)}%;top:${(((S.y + 16) / H) * 100).toFixed(2)}%`}>{s.au}{s.au === 5 ? ' AU' : ''}</span>)}
+  <span class="lbl end transfer-lbl" data-orbit-late style={pct(voyageLabel)}>Voyage 2030<span class="sub">Dep. 01.09.2030 / 517 days</span></span>
   <div class="plate" data-orbit-late style={`${pct(targetPlate)};--narrow-left:${((targetPlateNarrow.x / W) * 100).toFixed(2)}%;--narrow-top:${((targetPlateNarrow.y / H) * 100).toFixed(2)}%`}>
     <span class="plate-top">Intercept, outer belt</span>
     <span class="plate-name">Survey target 09</span>
-    <span class="plate-sub">3.00 AU / Arr. 31.01.2032</span>
+    <span class="plate-sub">{R2.toFixed(2)} AU / Arr. 31.01.2032</span>
   </div>
-  <span class="corner" data-orbit-fade>Heliocentric, ecliptic plane<br />Distances to scale</span>
+  <span class="corner" data-orbit-fade>Heliocentric, ecliptic plane<br />Distances to scale<span class="readout"></span></span>
 </div>
 
 <script>
   import { animate, stagger, svg, utils } from 'animejs';
+  import {
+    S, W, H, R2, MARS, JUPITER, DAYS, polar, f, onTransfer, anomalyAt, transferPath, period,
+    earthAt, targetAt, bodyLabelAt, dateAt,
+  } from '../lib/orbit';
+
   const root = document.documentElement;
   const chart = document.querySelector<HTMLElement>('.orbit');
   if (chart && !root.classList.contains('reduced')) {
     try {
+      const q = <T extends Element>(sel: string) => chart.querySelector<T>(sel)!;
       const lines = svg.createDrawable(chart.querySelectorAll<SVGPathElement>('[data-orbit]'));
-      const transfer = svg.createDrawable(chart.querySelectorAll<SVGPathElement>('path.transfer'));
       const fade = chart.querySelectorAll<Element>('[data-orbit-fade]');
-      const late = chart.querySelectorAll<Element>('[data-orbit-late]:not(path.transfer)');
-      utils.set([...lines, ...transfer], { draw: '0 0' });
+      const late = chart.querySelectorAll<Element>('[data-orbit-late]');
+      utils.set(lines, { draw: '0 0' });
       utils.set([...fade, ...late], { opacity: 0 });
+
+      // live elements
+      const trail = q<SVGPathElement>('path.transfer');
+      const nodes = [...chart.querySelectorAll<SVGCircleElement>('.flight-node')].map((el) => ({ el, day: Number(el.dataset.day) }));
+      const earth = q<SVGGElement>('g.earth');
+      const earthLead = q<SVGPathElement>('.earth-lead');
+      const earthLbl = q<HTMLElement>('.earth-lbl');
+      const target = q<SVGCircleElement>('circle.target');
+      const craft = q<SVGPathElement>('path.craft');
+      const reticle = q<SVGPathElement>('.reticle');
+      const ping = q<SVGCircleElement>('.ping');
+      const mission = [q<SVGGElement>('g.mission'), earthLbl];
+      const readout = q<HTMLElement>('.readout');
+      const mars = q<SVGCircleElement>('.planet.mars');
+      const marsLbl = q<HTMLElement>('.mars-lbl');
+      const jupiter = q<SVGCircleElement>('.planet.jupiter');
+      const bands = [...chart.querySelectorAll<SVGGElement>('g.band')].map((el) => ({ el, rate: 360 / period(Number(el.dataset.au)) }));
+
+      const at = (p: { x: number; y: number }) => `translate(${f(p.x)} ${f(p.y)})`;
+      const place = (el: HTMLElement, l: ReturnType<typeof bodyLabelAt>) => {
+        el.style.left = `${((l.anchor.x / W) * 100).toFixed(2)}%`;
+        el.style.top = `${((l.anchor.y / H) * 100).toFixed(2)}%`;
+        el.style.transform = l.shift;
+        el.style.textAlign = l.align;
+      };
+
+      /** Earth, the target, the craft, its trail and the reticle, on a given day of flight. */
+      const mission_at = (day: number) => {
+        const ea = earthAt(day);
+        earth.setAttribute('transform', at(polar(1, ea)));
+        const l = bodyLabelAt(1, ea);
+        earthLead.setAttribute('d', `M${f(l.lead[0].x)} ${f(l.lead[0].y)}L${f(l.lead[1].x)} ${f(l.lead[1].y)}`);
+        place(earthLbl, l);
+
+        target.setAttribute('transform', at(polar(R2, targetAt(day))));
+        const E = anomalyAt(day);
+        trail.setAttribute('d', day > 0 ? transferPath(E) : '');
+        craft.setAttribute('transform', at(onTransfer(E)));
+        craft.style.opacity = day > 0 && day < DAYS ? '1' : '0';
+        for (const n of nodes) n.el.style.opacity = day >= n.day ? '1' : '0';
+        reticle.setAttribute('transform', `rotate(${f((DAYS - day) * 0.45)})`);
+        readout.textContent = `Day ${String(Math.round(day)).padStart(3, '0')} / ${dateAt(day)}`;
+      };
+
+      /** Mars, Jupiter and the belt run on their own clock that never resets. */
+      const ambient_at = (day: number) => {
+        const ma = MARS.a0 + (360 * day) / period(MARS.au);
+        mars.setAttribute('transform', at(polar(MARS.au, ma)));
+        place(marsLbl, bodyLabelAt(MARS.au, ma, 0.2));
+        jupiter.setAttribute('transform', at(polar(JUPITER.au, JUPITER.a0 + 14 + (360 * day) / period(JUPITER.au))));
+        for (const b of bands) b.el.setAttribute('transform', `rotate(${f(b.rate * day)} ${S.x} ${S.y})`);
+      };
+
+      // one loop: fly (eased so departure and arrival read), lock on, fade out, reset to departure day, fade in, hold
+      const FLY = 18000, LOCK = 4800, OUT = 1000, IN = 1000, WAIT = 1500;
+      const LOOP = FLY + LOCK + OUT + IN + WAIT;
+      const AMBIENT_RATE = 0.028;   // days per ms, close to the voyage's average pace
+      const ease = (p: number) => 0.5 - 0.5 * Math.cos(Math.PI * p);
+      const frame = (ms: number) => {
+        let t = ms % LOOP, day = 0, alpha = 1;
+        if (t < FLY) day = DAYS * ease(t / FLY);
+        else if ((t -= FLY) < LOCK) {
+          day = DAYS;
+          const p = Math.min(1, t / 2200);
+          ping.setAttribute('r', f(10 + 34 * p));
+          ping.style.opacity = f(0.8 * (1 - p));
+        } else if ((t -= LOCK) < OUT) { day = DAYS; alpha = 1 - t / OUT; }
+        else if ((t -= OUT) < IN) alpha = t / IN;
+        mission_at(day);
+        ambient_at(ms * AMBIENT_RATE);
+        for (const el of mission) el.style.opacity = f(alpha);
+      };
+
+      // the clock only runs while the chart is on screen
+      let elapsed = 0, last = 0, raf = 0, started = false;
+      const tick = (now: number) => {
+        elapsed += Math.min(now - last, 100);
+        last = now;
+        frame(elapsed);
+        raf = requestAnimationFrame(tick);
+      };
+      const run = () => { if (!raf) { last = performance.now(); raf = requestAnimationFrame(tick); } };
+      const stop = () => { cancelAnimationFrame(raf); raf = 0; };
+      frame(0);
+      ping.style.opacity = '0';
+
+      let visible = false;
       const io = new IntersectionObserver(([e]) => {
-        if (!e.isIntersecting) return;
-        io.disconnect();
-        animate(fade, { opacity: [0, 1], duration: 1400, ease: 'outQuad', delay: stagger(60) });
-        animate(lines, { draw: ['0 0', '0 1'], duration: 1800, ease: 'inOutQuad', delay: stagger(160) });
-        animate(late, { opacity: [0, 1], duration: 700, ease: 'outQuad', delay: stagger(110, { start: 900 }) });
-        animate(transfer, { draw: ['0 0', '0 1'], duration: 1600, ease: 'inOutSine', delay: 1500 });
+        visible = e.isIntersecting;
+        if (!visible) return stop();
+        if (started) return run();
+        started = true;
+        animate(fade, { opacity: [0, 1], duration: 2000, ease: 'outQuad', delay: stagger(80) });
+        animate(lines, { draw: ['0 0', '0 1'], duration: 2600, ease: 'inOutQuad', delay: stagger(220) });
+        animate(late, { opacity: [0, 1], duration: 1000, ease: 'outQuad', delay: stagger(150, { start: 1300 }) });
+        setTimeout(() => { if (visible) run(); }, 3400);
       }, { threshold: 0.3 });
       io.observe(chart);
     } catch (err) {
@@ -184,13 +301,10 @@ const arcSeg = (cx: number, cy: number, r: number, a0: number, a1: number) =>
 
 <style>
   .orbit { position: relative; width: 100%; aspect-ratio: 1440 / 1120; }
-  svg {
-    position: absolute; inset: 0; width: 100%; height: 100%; overflow: hidden;
-    -webkit-mask-image: linear-gradient(to bottom, transparent, #000 5%, #000 95%, transparent);
-    mask-image: linear-gradient(to bottom, transparent, #000 5%, #000 95%, transparent);
-  }
+  svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: hidden; }
   path, circle { vector-effect: non-scaling-stroke; }
-  .field { stroke: var(--fg); stroke-width: 1; opacity: 0.05; }
+  .fade-stop { stop-color: var(--fg); }
+  .field { stroke: url(#orbit-field-fade); stroke-width: 1; opacity: 0.05; }
   .grid { fill: none; stroke: var(--fg); stroke-width: 1; opacity: 0.06; }
   .grid.whole { opacity: 0.13; }
   .belt { fill: none; stroke: var(--fg); stroke-linecap: round; }
@@ -199,9 +313,13 @@ const arcSeg = (cx: number, cy: number, r: number, a0: number, a1: number) =>
   .belt.s2 { stroke-width: 2.8; opacity: 0.85; }
   .orb { fill: none; stroke: var(--hair-strong); stroke-width: 1; }
   .orb.faint { stroke: var(--hair); }
+  .planet { opacity: 0.7; }
   .scale path { fill: none; stroke: var(--hair); stroke-width: 1; }
+  .plan { fill: none; stroke: var(--hair); stroke-width: 1; }
   .transfer { fill: none; stroke: var(--fg); stroke-width: 1.5; }
   .node { fill: none; stroke: var(--fg); stroke-width: 1.5; }
+  .ping { fill: none; stroke: var(--fg); stroke-width: 1; opacity: 0; }
+  .craft { opacity: 0; }
   .lead { fill: none; stroke: var(--hair-strong); stroke-width: 1; }
   .lead.narrow { display: none; }
   .fill { fill: var(--fg); }
@@ -215,7 +333,6 @@ const arcSeg = (cx: number, cy: number, r: number, a0: number, a1: number) =>
   .lbl.end { transform: translate(-100%, -50%); text-align: right; }
   .lbl.sun { transform: translate(-50%, 0); font-size: 0.6875rem; }
   .lbl.tick { transform: translate(-50%, 0); font-size: 0.6875rem; color: var(--muted); letter-spacing: 0.08em; }
-  .transfer-lbl { transform: translate(1.25rem, -50%); }
 
   /* the one inverted plate, like the "SAMPLE SCANNED" frame: the voyage's destination */
   .plate {
@@ -230,10 +347,12 @@ const arcSeg = (cx: number, cy: number, r: number, a0: number, a1: number) =>
     position: absolute; top: 4%; left: 0; font-size: 0.6875rem; line-height: 1.5;
     text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted);
   }
+  .readout { display: block; margin-top: 0.5rem; color: var(--fg); font-variant-numeric: tabular-nums; }
+  .readout:empty { display: none; }
 
   @media (max-width: 48rem) {
-    /* keep labels legible: widen the chart past the screen and let Jupiter fall off the right edge */
-    .orbit { width: 150%; margin-left: -12%; }
+    /* keep labels legible: show the Sun out to 3.6 AU (the whole belt and the voyage) and let Jupiter's orbit run off the sides */
+    .orbit { width: 200vw; margin-left: calc(-50vw - var(--gutter)); }
     .lbl { font-size: 0.625rem; letter-spacing: 0.1em; }
     .lbl.jupiter, .belt-lbl, .corner, .lead.wide { display: none; }
     .lead.narrow { display: inline; }
