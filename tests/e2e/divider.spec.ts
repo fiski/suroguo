@@ -151,6 +151,8 @@ test('the corporate logo leads back to the corporate home, not the divider', asy
 test('the signal keeps one clock, and its wave runs out from the line through each band in turn', async ({ page }) => {
   await page.goto('/');
   const parts = await page.evaluate(() => document.getAnimations()
+    // measure each cluster where it rests, not wherever its drift has it
+    .map((a) => (a instanceof CSSAnimation && a.animationName === 'jitter' && a.cancel(), a))
     .filter((a): a is CSSAnimation => a instanceof CSSAnimation && /^(relay|blip|charge|lit)$/.test(a.animationName))
     .map((a) => {
       const box = (a.effect as KeyframeEffect).target!.getBoundingClientRect();
@@ -165,7 +167,7 @@ test('the signal keeps one clock, and its wave runs out from the line through ea
   expect(lit.at(-1)!.delay - lit[0].delay).toBeGreaterThan(700);
 });
 
-test('the hairlines jitter a pixel or two, in whole pixels so they stay sharp', async ({ page }) => {
+test('the hairlines drift a pixel or two, gliding rather than jumping', async ({ page }) => {
   await page.goto('/');
   const offsets = await page.evaluate(() => {
     const jitters = document.getAnimations().filter((a) => a instanceof CSSAnimation && a.animationName === 'jitter');
@@ -181,10 +183,33 @@ test('the hairlines jitter a pixel or two, in whole pixels so they stay sharp', 
   });
   expect(offsets.clusters).toBeGreaterThan(10);
   expect(offsets.seen.some((x) => x !== 0)).toBe(true);
-  for (const x of offsets.seen) {
-    expect(Number.isInteger(x), `${x}px`).toBe(true);
-    expect(Math.abs(x)).toBeLessThanOrEqual(4);
-  }
+  expect(offsets.seen.some((x) => !Number.isInteger(x)), 'passes between whole pixels').toBe(true);
+  for (const x of offsets.seen) expect(Math.abs(x)).toBeLessThanOrEqual(4);
+});
+
+test('glyphs on the hairlines read out as the wave passes, decaying down the ASCII ramp', async ({ page }) => {
+  await page.goto('/');
+  const glyphs = await page.evaluate(() => {
+    const decays = document.getAnimations()
+      .filter((a): a is CSSAnimation => a instanceof CSSAnimation && a.animationName === 'decay');
+    const lit = new Map(document.getAnimations()
+      .filter((a): a is CSSAnimation => a instanceof CSSAnimation && a.animationName === 'lit')
+      .map((a) => [(a.effect as KeyframeEffect).target!.closest('.cl'), a.effect!.getTiming().delay]));
+    return decays.map((a) => {
+      const strip = (a.effect as KeyframeEffect).target as HTMLElement;
+      const cell = strip.parentElement!.getBoundingClientRect();
+      a.pause();
+      const shown = (t: number) => {
+        a.currentTime = t;
+        const row = Math.round(-new DOMMatrix(getComputedStyle(strip).transform).m42 / cell.height);
+        return strip.textContent![row] ?? ' ';
+      };
+      const delay = a.effect!.getTiming().delay as number;
+      return { sameAsWave: delay === lit.get(strip.closest('.cl')), at: shown(delay + 1), after: shown(delay + 900) };
+    });
+  });
+  expect(glyphs.length).toBeGreaterThan(4);
+  for (const g of glyphs) expect(g).toEqual({ sameAsWave: true, at: '$', after: ' ' });
 });
 
 test('pointing at a door sends a dash along its lead', async ({ page }) => {
