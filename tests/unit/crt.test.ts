@@ -1,35 +1,79 @@
 import { describe, it, expect } from 'vitest';
-import { barrelMap, decay, hudDate, hudTime, meterCells } from '../../src/lib/crt';
+import { bendPoint, bentOutline, decay, hudDate, hudTime, meterCells } from '../../src/lib/crt';
 import { contours, hexRows, seed, traces } from '../../src/lib/plate';
 
-describe('barrelMap', () => {
-  const m = barrelMap(64, 40, 0.02, 1280, 800);
-  const px = (x: number, y: number) => {
-    const i = (y * m.width + x) * 4;
-    return [m.data[i], m.data[i + 1]];
-  };
+describe('bendPoint', () => {
+  const W = 1280;
+  const H = 800;
+  const k = 0.022;
   it('leaves the centre alone', () => {
-    const [r, g] = px(32, 20);
-    expect(Math.abs(r - 128)).toBeLessThanOrEqual(1);
-    expect(Math.abs(g - 128)).toBeLessThanOrEqual(1);
+    const [x, y] = bendPoint(640, 400, W, H, k);
+    expect(x).toBeCloseTo(640);
+    expect(y).toBeCloseTo(400);
   });
-  it('samples outward at the edges (bulge)', () => {
-    expect(px(63, 20)[0]).toBeGreaterThan(128);
-    expect(px(0, 20)[0]).toBeLessThan(128);
-    expect(px(32, 39)[1]).toBeGreaterThan(128);
-    expect(px(32, 0)[1]).toBeLessThan(128);
+  it('pulls the edges in, the corners most of all (bulging glass)', () => {
+    const [rx] = bendPoint(W, 400, W, H, k);
+    const [lx] = bendPoint(0, 400, W, H, k);
+    const [, by] = bendPoint(640, H, W, H, k);
+    expect(rx).toBeLessThan(W);
+    expect(lx).toBeGreaterThan(0);
+    expect(by).toBeLessThan(H);
+    const [cx, cy] = bendPoint(W, H, W, H, k);
+    expect(W - cx).toBeGreaterThan(W - rx);
+    // corner of a 1280px-wide screen, k = 0.022: about 0.022 * 2 * 640 = 28px
+    expect(W - cx).toBeGreaterThan(22);
+    expect(W - cx).toBeLessThan(29);
+    expect(H - cy).toBeGreaterThan(14);
   });
-  it('never clips: corner bytes stay inside 0..255 with room to spare', () => {
-    const [r, g] = px(63, 39);
-    expect(r).toBeLessThan(255);
-    expect(g).toBeLessThan(255);
+  it('is the inverse of the screen sampling the picture at uv * (1 + k r²)', () => {
+    for (const [x, y] of [[0, 0], [1100, 90], [300, 760], [1280, 400]]) {
+      const [ox, oy] = bendPoint(x, y, W, H, k);
+      const u = (ox / W) * 2 - 1;
+      const v = (oy / H) * 2 - 1;
+      const f = 1 + k * (u * u + v * v);
+      expect(((u * f + 1) / 2) * W).toBeCloseTo(x, 3);
+      expect(((v * f + 1) / 2) * H).toBeCloseTo(y, 3);
+    }
   });
-  it('scale turns the corner byte back into the real pixel shift', () => {
-    const [r] = px(m.width - 1, m.height - 1);
-    const shift = ((r - 128) / 255) * m.scale;
-    // corner of a 1280px-wide screen, k = 0.02 → about 0.02 * 2 * 640 = 25.6px
-    expect(shift).toBeGreaterThan(20);
-    expect(shift).toBeLessThan(27);
+  it('is flat when the curve is off', () => {
+    expect(bendPoint(10, 20, W, H, 0)).toEqual([10, 20]);
+  });
+});
+
+describe('bentOutline', () => {
+  const box = { x: 10, y: 10, w: 200, h: 40 };
+  const nums = (d: string) => d.match(/-?\d+(\.\d+)?/g)!.map(Number);
+  it('traces a closed box, cut into short runs so it can bend', () => {
+    const d = bentOutline(box, [0, 0, 0, 0], 1280, 800, 0);
+    expect(d.startsWith('M')).toBe(true);
+    expect(d.endsWith('Z')).toBe(true);
+    expect(nums(d).length / 2).toBeGreaterThan(20);
+    const xs = nums(d).filter((_, i) => i % 2 === 0);
+    const ys = nums(d).filter((_, i) => i % 2 === 1);
+    expect(Math.min(...xs)).toBeCloseTo(10);
+    expect(Math.max(...xs)).toBeCloseTo(210);
+    expect(Math.min(...ys)).toBeCloseTo(10);
+    expect(Math.max(...ys)).toBeCloseTo(50);
+  });
+  it('leaves the bottom side out when asked', () => {
+    const d = bentOutline(box, [0, 0, 0, 0], 1280, 800, 0, true);
+    expect(d.endsWith('Z')).toBe(false);
+    const pts = nums(d);
+    expect(pts.slice(0, 2)).toEqual([10, 50]);
+    expect(pts.slice(-2)).toEqual([210, 50]);
+  });
+  it('rounds the corners it is given', () => {
+    const d = bentOutline(box, [8, 0, 0, 0], 1280, 800, 0);
+    const pts = nums(d);
+    const pairs = pts.flatMap((_, i) => (i % 2 ? [] : [[pts[i], pts[i + 1]]]));
+    expect(pairs.some(([x, y]) => x === 10 && y === 10)).toBe(false);
+    expect(pairs.some(([x, y]) => x > 10 && x < 18 && y > 10 && y < 18)).toBe(true);
+  });
+  it('bends with the glass', () => {
+    const flat = nums(bentOutline({ x: 20, y: 20, w: 1240, h: 760 }, [0, 0, 0, 0], 1280, 800, 0));
+    const bent = nums(bentOutline({ x: 20, y: 20, w: 1240, h: 760 }, [0, 0, 0, 0], 1280, 800, 0.022));
+    expect(bent.length).toBe(flat.length);
+    expect(Math.min(...bent.filter((_, i) => i % 2 === 0))).toBeGreaterThan(20);
   });
 });
 

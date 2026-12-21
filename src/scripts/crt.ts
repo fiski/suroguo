@@ -1,13 +1,14 @@
 /**
- * The staff portal is read on an old CRT: the page sits inside a tube (`.crt-tube`) that an SVG
- * filter bends (barrel curvature), blooms and, on hits, splits into red and blue. Scanlines,
- * mask, roll, flicker, noise and glass are plain overlays on top. Big moments call `hit()`:
- * screen shake, chromatic split and a flash, all falling away fast.
+ * The staff portal is read on an old CRT: the page sits inside a tube (`.crt-tube`) whose notched
+ * frame is drawn bent with the glass (barrel curvature) into an SVG, measured from the HUD's own
+ * boxes. Scanlines, roll, flicker, grain and glass are overlays on top, each a static layer or a
+ * compositor-only animation, so idling and scrolling never re-run a full-screen filter. Big moments
+ * call `hit()`: screen shake, a red/blue split (an SVG filter, only while the hit lasts) and a flash.
  *
  * Everything decorative stops under reduced motion, and the "CRT" switch in the portal header
  * turns the whole effect off (remembered in localStorage when it is available).
  */
-import { barrelMap, decay, hudDate, hudTime, meterCells } from '../lib/crt';
+import { bendPoint, bentOutline, decay, hudDate, hudTime, meterCells, type Box, type Radii } from '../lib/crt';
 import type { Level } from '../lib/levels';
 
 const KEY = 'suroguo-crt';
@@ -22,10 +23,12 @@ const tube = crt?.querySelector<HTMLElement>('.crt-tube') ?? null;
 const scroller = crt?.querySelector<HTMLElement>('.crt-scroll') ?? null;
 const flash = crt?.querySelector<HTMLElement>('.crt-flash') ?? null;
 const noise = crt?.querySelector<HTMLCanvasElement>('.crt-noise') ?? null;
+const hud = crt?.querySelector<HTMLElement>('.crt-hud') ?? null;
+const frameArt = crt?.querySelector<SVGSVGElement>('.crt-frame') ?? null;
 
-// Safari draws HTML through SVG displacement filters unreliably; it keeps everything but the bend.
+// Safari draws HTML through SVG filters unreliably; its hits split the text with coloured ghosts instead.
 const ua = navigator.userAgent;
-const canBend = !/^((?!chrome|chromium|android|crios|fxios|edg).)*safari/i.test(ua);
+const canFilter = !/^((?!chrome|chromium|android|crios|fxios|edg).)*safari/i.test(ua);
 
 let on = readPref();
 let booting = false;
@@ -52,56 +55,77 @@ export function crtActive(): boolean {
   return Boolean(crt && on && !reduced);
 }
 
-// ---- curvature ----
+// ---- curvature: the frame and cells drawn bent with the glass ----
 
-let mapW = 0;
-let mapH = 0;
-function buildMap(): void {
-  if (!tube || !canBend) return;
-  const w = tube.clientWidth;
-  const h = tube.clientHeight;
-  if (!w || !h || (w === mapW && h === mapH)) return;
-  mapW = w;
-  mapH = h;
-  const m = barrelMap(Math.ceil(w / 2), Math.ceil(h / 2), CURVE, w, h);
-  const canvas = document.createElement('canvas');
-  canvas.width = m.width;
-  canvas.height = m.height;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return;
-  ctx.putImageData(new ImageData(m.data, m.width, m.height), 0, 0);
-  const url = canvas.toDataURL('image/png');
-  document.querySelectorAll<SVGFEImageElement>('.crt-map').forEach((img) => {
-    img.setAttribute('href', url);
-    img.setAttribute('width', String(w));
-    img.setAttribute('height', String(h));
-  });
-  document.querySelectorAll<SVGFEDisplacementMapElement>('.crt-bendmap').forEach((d) => d.setAttribute('scale', String(m.scale)));
+/** Border box of `el` in the tube's coordinates, from layout offsets (blind to the shake and power-on transforms). */
+function boxIn(el: HTMLElement, root: HTMLElement): Box {
+  let x = 0;
+  let y = 0;
+  for (let n: HTMLElement | null = el; n && n !== root; n = n.offsetParent as HTMLElement | null) {
+    x += n.offsetLeft;
+    y += n.offsetTop;
+  }
+  return { x, y, w: el.offsetWidth, h: el.offsetHeight };
 }
 
-// ---- noise ----
+/** Corner radii of `el`, shrunk by `by` (to follow the middle of its border). */
+function radiiOf(el: HTMLElement, by = 0): Radii {
+  const cs = getComputedStyle(el);
+  const r = (v: string) => Math.max(0, (parseFloat(v) || 0) - by);
+  return [r(cs.borderTopLeftRadius), r(cs.borderTopRightRadius), r(cs.borderBottomRightRadius), r(cs.borderBottomLeftRadius)];
+}
 
-let noiseTimer = 0;
+const inset = (b: Box, by: number, bottom = by): Box => ({ x: b.x + by, y: b.y + by, w: b.w - by * 2, h: b.h - by - bottom });
+
+function drawFrame(): void {
+  frameRaf = 0;
+  if (!tube || !hud || !frameArt) return;
+  const W = tube.clientWidth;
+  const H = tube.clientHeight;
+  const frame = hud.querySelector<HTMLElement>('.hud-frame');
+  if (!W || !H || !frame) return;
+  const k = on ? CURVE : 0;
+
+  const fw = parseFloat(getComputedStyle(frame).borderTopWidth) || 2;
+  let fills = '';
+  let lines = '';
+  hud.querySelectorAll<HTMLElement>('.hud-cell').forEach((cell) => {
+    if (!cell.offsetParent) return; // hidden (the TYPE cell on phones)
+    const cs = getComputedStyle(cell);
+    const bw = parseFloat(cs.borderTopWidth) || 0;
+    const open = (parseFloat(cs.borderBottomWidth) || 0) === 0;
+    const b = boxIn(cell, tube);
+    fills += `<path class="cell-fill" d="${bentOutline(b, radiiOf(cell), W, H, k)}"/>`;
+    lines += `<path stroke-width="${bw}" d="${bentOutline(inset(b, bw / 2, open ? 0 : bw / 2), radiiOf(cell, bw / 2), W, H, k, open)}"/>`;
+    // the cell's text rides along with the bend at the cell's centre
+    const cx = b.x + b.w / 2;
+    const cy = b.y + b.h / 2;
+    const [bx, by] = bendPoint(cx, cy, W, H, k);
+    cell.style.setProperty('--bx', `${(bx - cx).toFixed(1)}px`);
+    cell.style.setProperty('--by', `${(by - cy).toFixed(1)}px`);
+  });
+  const outer = `<path class="glow" stroke-width="${fw}" d="${bentOutline(inset(boxIn(frame, tube), fw / 2), radiiOf(frame, fw / 2), W, H, k)}"/>`;
+  frameArt.innerHTML = `${outer}${fills}<g class="glow">${lines}</g>`;
+  hud.classList.add('crt-drawn');
+}
+
+let frameRaf = 0;
+function scheduleFrame(): void {
+  if (!frameRaf) frameRaf = window.requestAnimationFrame(drawFrame);
+}
+
+// ---- grain: drawn once, the CSS animation moves it ----
+
 function drawNoise(): void {
-  if (!noise) return;
-  const ctx = noise.getContext('2d');
-  if (!ctx) return;
+  const ctx = noise?.getContext('2d');
+  if (!noise || !ctx) return;
   const img = ctx.createImageData(noise.width, noise.height);
   const d = img.data;
   for (let i = 0; i < d.length; i += 4) {
-    const v = (Math.random() * 255) | 0;
-    d[i] = d[i + 1] = d[i + 2] = v;
-    d[i + 3] = 255;
+    d[i] = d[i + 1] = d[i + 2] = 255;
+    d[i + 3] = (Math.random() * 256) | 0;
   }
   ctx.putImageData(img, 0, 0);
-}
-function runNoise(): void {
-  window.clearInterval(noiseTimer);
-  if (!crtActive()) return;
-  drawNoise();
-  noiseTimer = window.setInterval(() => {
-    if (document.visibilityState === 'visible') drawNoise();
-  }, 70);
 }
 
 // ---- hits ----
@@ -121,7 +145,7 @@ export function hit({ shake = 8, split = 6, flash: flashPeak = 0, ms = 450 }: Hi
   if (!tube || !crtActive()) return;
   window.cancelAnimationFrame(hitRaf);
   const offsets = [...document.querySelectorAll<SVGFEOffsetElement>('.crt-ab')];
-  const useFilter = canBend && split > 0;
+  const useFilter = canFilter && split > 0;
   if (useFilter) tube.classList.add('crt-hitting');
   const start = performance.now();
   const step = (now: number) => {
@@ -210,9 +234,8 @@ function apply(): void {
   if (!crt) return;
   crt.classList.toggle('crt-on', on);
   crt.classList.toggle('crt-still', on && reduced);
-  tube?.classList.toggle('crt-bend', on && canBend);
-  if (on) buildMap();
-  runNoise();
+  tube?.classList.toggle('crt-filters', on && canFilter);
+  scheduleFrame();
   document.querySelectorAll<HTMLButtonElement>('[data-crt-toggle]').forEach((b) => {
     b.setAttribute('aria-pressed', String(on));
     b.textContent = on ? 'CRT on' : 'CRT off';
@@ -221,16 +244,16 @@ function apply(): void {
 
 function init(): void {
   if (!crt || !tube) return;
+  drawNoise();
   apply();
   boot();
   tickClock();
   window.setInterval(tickClock, 1000);
 
-  let resizeTimer = 0;
-  window.addEventListener('resize', () => {
-    window.clearTimeout(resizeTimer);
-    resizeTimer = window.setTimeout(buildMap, 150);
-  });
+  // Redraw the frame when the tube or a cell changes size (window, fonts, new HUD text).
+  const ro = new ResizeObserver(scheduleFrame);
+  ro.observe(tube);
+  hud?.querySelectorAll('.hud-cell').forEach((cell) => ro.observe(cell));
 
   document.querySelectorAll<HTMLButtonElement>('[data-crt-toggle]').forEach((b) =>
     b.addEventListener('click', () => {

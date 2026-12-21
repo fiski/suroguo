@@ -1,24 +1,45 @@
 /* ==== Staff portal on an old CRT monitor ====
-   .crt (bezel) > .crt-screen (glass, clips) > .crt-tube (the picture: bent, bloomed, shaken)
-   > .crt-scroll (the page) + .crt-hud (notched frame). Overlays (.crt-fx) sit on the glass. */
+   .crt (bezel) > .crt-screen (glass, clips) > .crt-tube (the picture, shaken and split on hits)
+   > .crt-scroll (the page) + .crt-frame (the notched frame, drawn bent by crt.ts) + .crt-hud (its text).
+   Overlays (.crt-fx) sit on the glass. Nothing here filters the whole screen while it scrolls or idles:
+   every running effect is a static layer or a compositor-only transform/opacity animation. */
 
 html:has(.crt), html:has(.crt) body { height: 100%; overflow: hidden; background: #000; }
 
 .crt {
   --ph: 236 235 232; /* phosphor */
   --ph-line: rgb(var(--ph) / 0.82);
+  --tube-hi: #141515;
+  --tube-mid: #0a0b0b;
   --tube-edge: #040404;
+  --glow: 0 0 0.55em rgb(var(--ph) / 0.22);
+  color: var(--fg);
   --bezel: clamp(4px, 1.1vw, 16px);
   --radius: clamp(14px, 2.4vw, 34px);
   --frame: clamp(8px, 1.4vw, 20px);
   --frame-r: clamp(8px, 1.1vw, 14px);
   --cell-h: 2.35rem;
   --label-h: 1.6rem;
+  /* the page fades out before it reaches the HUD cells and their labels */
+  --fade-in: calc(var(--cell-h) - 0.25rem);
+  --fade-full: calc(var(--cell-h) + var(--label-h) + 0.25rem);
   position: fixed;
   inset: 0;
   padding: var(--bezel);
   background:
     radial-gradient(130% 90% at 50% -10%, #1d1c1a 0%, #0c0c0b 55%, #050505 100%);
+}
+
+/* Switched on, the tube is lit the way a full-screen bloom would light it (background about x1.5, text a
+   step brighter, a tight halo round the letters) without running one: text-shadow is painted once with
+   the text and scrolls for free. */
+.crt.crt-on {
+  --tube-hi: #1f2121;
+  --tube-mid: #101111;
+  --tube-edge: #060606;
+  --fg: #fdfcf9;
+  --muted: #a29f99;
+  --glow: 0 0 1px rgb(var(--ph) / 0.5), 0 0 5px rgb(var(--ph) / 0.45), 0 0 0.55em rgb(var(--ph) / 0.22);
 }
 
 .crt-screen {
@@ -37,10 +58,9 @@ html:has(.crt), html:has(.crt) body { height: 100%; overflow: hidden; background
   position: absolute;
   inset: 0;
   transform-origin: 50% 50%;
-  background: radial-gradient(ellipse 85% 80% at 50% 46%, #141515 0%, #0a0b0b 55%, var(--tube-edge) 100%);
+  background: radial-gradient(ellipse 85% 80% at 50% 46%, var(--tube-hi) 0%, var(--tube-mid) 55%, var(--tube-edge) 100%);
 }
-.crt-tube.crt-bend { filter: url(#crt-calm); }
-.crt-tube.crt-bend.crt-hitting { filter: url(#crt-hit); }
+.crt-tube.crt-filters.crt-hitting { filter: url(#crt-hit); }
 .crt-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
 
 /* ---- the page inside the frame ---- */
@@ -53,20 +73,24 @@ html:has(.crt), html:has(.crt) body { height: 100%; overflow: hidden; background
   padding: calc(var(--cell-h) + var(--label-h) + 0.75rem) clamp(1rem, 3.5vw, 3rem) calc(var(--cell-h) + var(--label-h) + 2rem);
   scrollbar-width: thin;
   scrollbar-color: rgb(var(--ph) / 0.35) transparent;
-  text-shadow: 0 0 0.55em rgb(var(--ph) / 0.22);
-  /* the page fades out before it reaches the HUD cells and their labels */
-  --fade-in: calc(var(--cell-h) - 0.25rem);
-  --fade-full: calc(var(--cell-h) + var(--label-h) + 0.25rem);
+  text-shadow: var(--glow);
+}
+/* The fade: a still veil of the tube's own background over the page's top and bottom edges. Masking the
+   scrolling page itself would redraw the mask on every frame; the veil is painted once. */
+.crt-veil {
+  --off: calc(var(--frame) + 2px);
+  position: absolute; inset: 0; pointer-events: none;
+  background: inherit;
   mask-image: linear-gradient(to bottom,
-    transparent 0, transparent var(--fade-in), #000 var(--fade-full),
-    #000 calc(100% - var(--fade-full)), transparent calc(100% - var(--fade-in)), transparent 100%);
+    #000 0, #000 calc(var(--off) + var(--fade-in)), transparent calc(var(--off) + var(--fade-full)),
+    transparent calc(100% - var(--off) - var(--fade-full)), #000 calc(100% - var(--off) - var(--fade-in)), #000 100%);
 }
 .crt-scroll .button { text-shadow: none; box-shadow: 0 0 16px rgb(var(--ph) / 0.35); }
 .crt-scroll:focus { outline: none; }
-/* Without the bending filter (Safari, or between hits) the split falls back to coloured text ghosts. */
-.crt-tube:not(.crt-bend) .crt-scroll {
+/* Where SVG filters on HTML are unreliable (Safari) the split falls back to coloured text ghosts. */
+.crt-tube:not(.crt-filters) .crt-scroll {
   text-shadow:
-    0 0 0.55em rgb(var(--ph) / 0.22),
+    var(--glow),
     calc(var(--split) * 1px) 0 rgb(255 40 70 / calc(min(var(--split), 1) * 0.7)),
     calc(var(--split) * -1px) 0 rgb(40 170 255 / calc(min(var(--split), 1) * 0.7));
 }
@@ -109,7 +133,16 @@ html:has(.crt), html:has(.crt) body { height: 100%; overflow: hidden; background
 .denied span { font-size: var(--step--1); text-transform: uppercase; letter-spacing: 0.12em; }
 html.js:not(.reduced) .crt-on .denied strong { animation: crt-blink 1.1s steps(1) infinite; }
 
-/* ---- HUD: notched frame, after a camcorder viewfinder ---- */
+/* ---- HUD: notched frame, after a camcorder viewfinder ----
+   The CSS borders below draw it flat (no JS). crt.ts then draws the frame and cells bent with the glass
+   into .crt-frame, marks the HUD .crt-drawn, and shifts each cell's text with the bend (--bx, --by). */
+.crt-frame { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.crt-frame path { fill: none; stroke: var(--ph-line); stroke-linejoin: round; }
+.crt-frame .cell-fill { fill: var(--tube-edge); stroke: none; }
+.crt-frame .glow { filter: url(#crt-glow); }
+.crt-hud.crt-drawn .hud-frame { visibility: hidden; }
+.crt-hud.crt-drawn .hud-cell { background: none; border-color: transparent; }
+.hud-cell > * { translate: var(--bx, 0px) var(--by, 0px); }
 .crt-hud {
   position: absolute; inset: var(--frame); pointer-events: none;
   font-family: var(--font-mono); font-weight: 500; font-size: clamp(10px, 0.78rem, 13px); line-height: 1.2;
@@ -147,39 +180,44 @@ html.js:not(.reduced) .crt-on .denied strong { animation: crt-blink 1.1s steps(1
 /* ---- overlays on the glass ---- */
 .crt-fx { position: absolute; inset: 0; pointer-events: none; }
 .crt:not(.crt-on) .crt-fx { display: none; }
+/* Scanlines: dark rows at 70%, and the whole picture dimmed about 9%, which is what the old multiplied
+   RGB phosphor mask did at a glance (its colour fringes did not show, its blend cost every frame). */
 .crt-scan {
   z-index: 2;
-  background: repeating-linear-gradient(to bottom, transparent 0 1.5px, rgb(0 0 0 / 0.3) 1.5px 3px);
-}
-.crt-mask {
-  z-index: 2; opacity: 0.55; mix-blend-mode: multiply;
-  background: repeating-linear-gradient(to right, rgb(255 190 190) 0 1px, rgb(190 255 190) 1px 2px, rgb(190 200 255) 2px 3px);
+  background: repeating-linear-gradient(to bottom, rgb(0 0 0 / 0.09) 0 1.5px, rgb(0 0 0 / 0.36) 1.5px 3px);
 }
 .crt-roll {
   z-index: 3; inset: -30% 0 auto; height: 30%;
   background: linear-gradient(to bottom, transparent, rgb(var(--ph) / 0.045) 55%, rgb(var(--ph) / 0.07) 60%, transparent);
 }
 .crt-flicker { z-index: 3; background: #000; opacity: 0; }
-.crt-noise { z-index: 3; width: 100%; height: 100%; opacity: 0.07; mix-blend-mode: screen; }
+/* Grain: drawn once (white, alpha = noise, which equals the old screen blend), twice the screen in each
+   direction, and jumped to a new spot every frame of the step animation: compositor work only. */
+.crt-noise { z-index: 3; inset: 0 auto auto 0; width: 200%; height: 200%; opacity: 0.07; }
+/* vignette with the glass reflection over it, one layer */
 .crt-vignette {
   z-index: 4; border-radius: var(--radius);
   background: radial-gradient(ellipse 75% 70% at 50% 50%, transparent 62%, rgb(0 0 0 / 0.55) 100%);
   box-shadow: inset 0 0 4rem 0.5rem rgb(0 0 0 / 0.85), inset 0 0 0.6rem rgb(0 0 0 / 0.9);
 }
-.crt-glass {
-  z-index: 5;
+.crt-vignette::after {
+  content: ''; position: absolute; inset: 0;
   background:
     radial-gradient(ellipse 60% 38% at 22% 10%, rgb(255 255 255 / 0.055), transparent 70%),
     linear-gradient(160deg, rgb(255 255 255 / 0.03) 0%, transparent 32%);
 }
-.crt-flash { z-index: 6; background: rgb(var(--ph)); opacity: 0; mix-blend-mode: screen; }
+.crt-flash { z-index: 6; background: rgb(var(--ph)); opacity: 0; }
 .crt-beam {
   z-index: 6; inset: 50% 0 auto; height: 3px; margin-top: -1.5px; opacity: 0;
   background: rgb(255 255 255); box-shadow: 0 0 12px 3px rgb(var(--ph) / 0.9), 0 0 40px 10px rgb(var(--ph) / 0.35);
 }
 
-/* ---- motion (never under reduced motion) ---- */
-html:not(.reduced) .crt-on .crt-roll { animation: crt-roll 9s linear infinite; }
+/* ---- motion (never under reduced motion) ----
+   Grain and roll step on one shared tick (about 14 a second), so the screen only redraws on that tick;
+   the band's 9px steps vanish under the grain. Everything else that moves is a rare blink. */
+.crt { --tick: 70ms; }
+html:not(.reduced) .crt-on .crt-noise { animation: crt-grain calc(var(--tick) * 10) steps(1) infinite; }
+html:not(.reduced) .crt-on .crt-roll { animation: crt-roll calc(var(--tick) * 130) steps(130) infinite; }
 html:not(.reduced) .crt-on .crt-flicker { animation: crt-flicker 5.3s steps(1) infinite; }
 html:not(.reduced) .crt-on .rec::before { animation: crt-blink 1s steps(1) infinite; }
 html:not(.reduced) .crt-on .dots i { animation: crt-blink 1.5s steps(1) infinite; }
@@ -198,6 +236,18 @@ html:not(.reduced) .crt-on.crt-leave .crt-beam { animation: crt-beam-off 0.28s e
   11% { opacity: 0.035; } 12% { opacity: 0; }
   47% { opacity: 0.02; } 48% { opacity: 0.05; } 49% { opacity: 0; }
   83% { opacity: 0.03; } 84% { opacity: 0; }
+}
+@keyframes crt-grain {
+  0% { transform: translate(0, 0); }
+  10% { transform: translate(-31%, -12%); }
+  20% { transform: translate(-8%, -44%); }
+  30% { transform: translate(-47%, -27%); }
+  40% { transform: translate(-19%, -6%); }
+  50% { transform: translate(-38%, -49%); }
+  60% { transform: translate(-3%, -21%); }
+  70% { transform: translate(-26%, -35%); }
+  80% { transform: translate(-42%, -3%); }
+  90% { transform: translate(-14%, -40%); }
 }
 @keyframes crt-blink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0.15; } }
 @keyframes crt-power-on {

@@ -24,6 +24,8 @@ const { title, target = 'Records terminal', type = 'Index' } = Astro.props;
           <footer class="portal-foot small">Access is logged. Distribution outside your clearance level is a breach of contract.</footer>
         </div>
 
+        <div class="crt-veil" aria-hidden="true"></div>
+        <svg class="crt-frame" aria-hidden="true" focusable="false"></svg>
         <div class="crt-hud" aria-hidden="true">
           <div class="hud-frame"></div>
           <div class="hud-cell tl"><span data-hud="date">00.00.2027</span><span class="k">Earth date <span data-hud="time"></span></span></div>
@@ -37,34 +39,28 @@ const { title, target = 'Records terminal', type = 'Index' } = Astro.props;
       </div>
 
       <div class="crt-fx crt-beam"></div>
-      <canvas class="crt-fx crt-noise" width="240" height="135"></canvas>
+      <canvas class="crt-fx crt-noise" width="480" height="270"></canvas>
       <div class="crt-fx crt-scan"></div>
-      <div class="crt-fx crt-mask"></div>
       <div class="crt-fx crt-roll"></div>
       <div class="crt-fx crt-flicker"></div>
       <div class="crt-fx crt-vignette"></div>
-      <div class="crt-fx crt-glass"></div>
       <div class="crt-fx crt-flash"></div>
     </div>
   </div>
 
-  <!-- Tube optics: curvature (displacement map drawn by crt.ts) + bloom; the hit variant also splits red and blue. -->
+  <!-- The bend is drawn into the frame (scripts/crt.ts), not filtered over the page: a full-screen filter
+       would run again on every scroll frame. Only a hit splits red and blue, and only while it lasts. -->
   <svg class="crt-defs" width="0" height="0" aria-hidden="true" focusable="false">
-    <filter id="crt-calm" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
-      <feImage class="crt-map" x="0" y="0" width="1" height="1" preserveAspectRatio="none" result="map" />
-      <feDisplacementMap class="crt-bendmap" in="SourceGraphic" in2="map" scale="0" xChannelSelector="R" yChannelSelector="G" result="bent" />
-      <feGaussianBlur in="bent" stdDeviation="2.4" result="glow" />
-      <feComposite in="bent" in2="glow" operator="arithmetic" k1="0" k2="1" k3="0.55" k4="0" />
+    <filter id="crt-glow" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB">
+      <feGaussianBlur in="SourceGraphic" stdDeviation="3.5" result="blur" />
+      <feComponentTransfer in="blur" result="glow"><feFuncA type="linear" slope="1.6" /></feComponentTransfer>
+      <feMerge><feMergeNode in="glow" /><feMergeNode in="SourceGraphic" /></feMerge>
     </filter>
     <filter id="crt-hit" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
-      <feImage class="crt-map" x="0" y="0" width="1" height="1" preserveAspectRatio="none" result="map" />
-      <feDisplacementMap class="crt-bendmap" in="SourceGraphic" in2="map" scale="0" xChannelSelector="R" yChannelSelector="G" result="bent" />
-      <feGaussianBlur in="bent" stdDeviation="2.4" result="glow" />
-      <feComposite in="bent" in2="glow" operator="arithmetic" k1="0" k2="1" k3="0.55" k4="0" result="lit" />
-      <feColorMatrix in="lit" type="matrix" values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" result="r" />
+      <feColorMatrix in="SourceGraphic" type="matrix" values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" result="r" />
       <feOffset class="crt-ab" data-dir="1" in="r" dx="0" dy="0" result="r2" />
-      <feColorMatrix in="lit" type="matrix" values="0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0" result="g" />
-      <feColorMatrix in="lit" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0" result="b" />
+      <feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0" result="g" />
+      <feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0" result="b" />
       <feOffset class="crt-ab" data-dir="-1" in="b" dx="0" dy="0" result="b2" />
       <feComposite in="r2" in2="g" operator="arithmetic" k1="0" k2="1" k3="1" k4="0" result="rg" />
       <feComposite in="rg" in2="b2" operator="arithmetic" k1="0" k2="1" k3="1" k4="0" />
