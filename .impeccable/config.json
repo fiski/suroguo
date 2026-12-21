@@ -11,6 +11,15 @@
         ],
         "createdAt": "2026-12-19T23:17:54.853Z",
         "reason": "Claude: .ring::after is a centred 0.4rem dot (inset:0; margin:auto) inside a ringed target node, not a side border stripe"
+      },
+      {
+        "rule": "marquee",
+        "value": "*",
+        "files": [
+          "src/pages/index.astro"
+        ],
+        "createdAt": "2026-12-21T22:38:21.222Z",
+        "reason": "Claude triage: the translateX loops are a light window over static aria-hidden hairlines (the window moves, the lit copy is counter-moved so no content scrolls) plus a hover-only dash on the door leads; the user asked for the front-page lines to animate"
       }
     ]
   }

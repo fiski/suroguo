@@ -148,6 +148,54 @@ test('the corporate logo leads back to the corporate home, not the divider', asy
   await expect(page.locator('.site-header .brand')).toHaveAttribute('href', '/corporate');
 });
 
+test('the signal keeps one clock, and its wave runs out from the line through each band in turn', async ({ page }) => {
+  await page.goto('/');
+  const parts = await page.evaluate(() => document.getAnimations()
+    .filter((a): a is CSSAnimation => a instanceof CSSAnimation && /^(relay|blip|charge|lit)$/.test(a.animationName))
+    .map((a) => {
+      const box = (a.effect as KeyframeEffect).target!.getBoundingClientRect();
+      return { name: a.animationName, start: a.startTime, delay: a.effect!.getTiming().delay as number, out: Math.abs(box.x + box.width / 2 - innerWidth / 2) };
+    }));
+  expect(new Set(parts.map((p) => p.name))).toEqual(new Set(['relay', 'blip', 'charge', 'lit']));
+  expect(new Set(parts.map((p) => p.start)).size).toBe(1);
+
+  const lit = parts.filter((p) => p.name === 'lit').sort((a, b) => a.out - b.out);
+  expect(lit.length).toBeGreaterThan(10);
+  lit.slice(1).forEach((p, i) => expect(p.delay, `cluster ${Math.round(p.out)}px out`).toBeGreaterThanOrEqual(lit[i].delay));
+  expect(lit.at(-1)!.delay - lit[0].delay).toBeGreaterThan(700);
+});
+
+test('the hairlines jitter a pixel or two, in whole pixels so they stay sharp', async ({ page }) => {
+  await page.goto('/');
+  const offsets = await page.evaluate(() => {
+    const jitters = document.getAnimations().filter((a) => a instanceof CSSAnimation && a.animationName === 'jitter');
+    const seen: number[] = [];
+    for (const t of [0, 900, 1800, 2700, 3600, 4500, 6000, 8000]) {
+      for (const a of jitters) {
+        a.pause();
+        a.currentTime = t;
+        seen.push(new DOMMatrix(getComputedStyle((a.effect as KeyframeEffect).target!).transform).m41);
+      }
+    }
+    return { clusters: jitters.length, seen };
+  });
+  expect(offsets.clusters).toBeGreaterThan(10);
+  expect(offsets.seen.some((x) => x !== 0)).toBe(true);
+  for (const x of offsets.seen) {
+    expect(Number.isInteger(x), `${x}px`).toBe(true);
+    expect(Math.abs(x)).toBeLessThanOrEqual(4);
+  }
+});
+
+test('pointing at a door sends a dash along its lead', async ({ page }) => {
+  await page.goto('/');
+  const dashes = () => page.evaluate(() => document.getAnimations()
+    .filter((a) => a instanceof CSSAnimation && a.animationName.startsWith('pkt')).length);
+  expect(await dashes()).toBe(0);
+  await staff(page).locator('.name').hover();
+  await expect.poll(dashes).toBe(1);
+});
+
 test('reduced motion: the divider is still from the start', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');

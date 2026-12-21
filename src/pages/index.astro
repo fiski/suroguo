@@ -2,7 +2,8 @@
 /**
  * The front door: one hairline splits the screen into two ways in. Corporate (the public site, /corporate)
  * on the left over the star sky; Staff login (the records terminal, /portal) on the right over faint
- * scanlines. A white label plate sits on the line and reads out the door you point at.
+ * scanlines. A white label plate sits on the line and reads out the door you point at. The hairline bands either
+ * side of it jitter, and every five seconds a wave of light runs out through them from the line (the signal).
  * Doors are plain links and the plate reacts through CSS :has(), so all of it works without JavaScript.
  * The script runs the Earth-date clock and the two ways in. Staff: the line wipes the corporate half away,
  * the bezel of a monitor closes in round the picture and the picture switches off into a dot of light, the
@@ -22,13 +23,16 @@ function rng(seed: number) {
   };
 }
 
+type Line = { x: number; y1: number; y2: number; o: number };
+
 /** A band of vertical hairlines in barcode-like clusters, x in 0..100. Some lines stop short. */
 function band(seed: number) {
   const r = rng(seed);
-  const lines: { x: number; y1: number; y2: number; o: number }[] = [];
+  const clusters: Line[][] = [];
   let x = 1 + r() * 3;
   while (x < 99) {
     const n = 2 + Math.floor(r() * 6);
+    const lines: Line[] = [];
     for (let i = 0; i < n && x < 99; i++) {
       const short = r() > 0.78;
       lines.push({
@@ -39,11 +43,39 @@ function band(seed: number) {
       });
       x += 0.7 + r() * 1.1;
     }
+    clusters.push(lines);
     x += 3 + r() * 7;
   }
-  return lines;
+  return clusters;
 }
-const bands = { left: band(29), right: band(314) };
+
+/**
+ * Each cluster of a band is drawn on its own so it can move by itself: it jitters sideways a pixel or two on its
+ * own rhythm, and lights up as the signal's wave passes it. A band fades out toward its outer edge and at top and
+ * bottom; that fade is drawn into the lines (their opacity, the stroke's gradient), since a mask over moving
+ * parts would make the browser redraw the whole band on every frame.
+ * x0 and w: the cluster's strip of the band, a little wider than its lines (0..100). at: how far out from the
+ * line it sits (0..1), when the wave reaches it. u, p, dp: its jitter step (px), period and phase (s).
+ */
+function clusters(side: 'left' | 'right', seed: number) {
+  const r = rng(seed * 7 + 1);
+  const pad = 0.6;
+  return band(seed).map((lines) => {
+    const x0 = +(lines[0].x - pad).toFixed(2);
+    const w = +(lines[lines.length - 1].x - lines[0].x + 2 * pad).toFixed(2);
+    const mid = x0 + w / 2;
+    return {
+      x0,
+      w,
+      at: +((side === 'left' ? 100 - mid : mid) / 100).toFixed(3),
+      u: (r() < 0.5 ? -1 : 1) * (r() < 0.75 ? 1 : 2),
+      p: +(5 + r() * 6).toFixed(2),
+      dp: -(r() * 11).toFixed(2),
+      lines: lines.map((l) => ({ ...l, o: +(l.o * Math.min(1, (side === 'left' ? l.x : 100 - l.x) / 50)).toFixed(3) })),
+    };
+  });
+}
+const bands = { left: clusters('left', 29), right: clusters('right', 314) };
 const marks = ['009', '517'];
 ---
 <Base title="Suroguo" bare>
@@ -58,7 +90,7 @@ const marks = ['009', '517'];
         <span class="name">Corporate</span>
         <span class="sub">Voyage 2030, the missions, and the call for crew.</span>
       </span>
-      <span class="lead" aria-hidden="true"></span>
+      <span class="lead" aria-hidden="true"><span class="pkt"></span></span>
     </a>
 
     <a class="door staff" href="/portal">
@@ -67,16 +99,30 @@ const marks = ['009', '517'];
         <span class="name">Staff login</span>
         <span class="sub">Internal records. Authorised personnel only.</span>
       </span>
-      <span class="lead" aria-hidden="true"></span>
+      <span class="lead" aria-hidden="true"><span class="pkt"></span></span>
     </a>
 
     <div class="spine" aria-hidden="true">
-      {Object.entries(bands).map(([side, lines]) => (
-        <svg class:list={['band', side]} viewBox="0 0 100 100" preserveAspectRatio="none" focusable="false">
-          {lines.map((l) => (
-            <line x1={l.x} x2={l.x} y1={l.y1} y2={l.y2} opacity={l.o} vector-effect="non-scaling-stroke" />
+      {Object.entries(bands).map(([side, cls]) => (
+        <div class:list={['band', side]}>
+          <svg class="defs" width="0" height="0" focusable="false">
+            <linearGradient id={`fade-${side}`} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="100">
+              <stop offset="0" stop-color="currentColor" stop-opacity="0" />
+              <stop offset="0.14" stop-color="currentColor" />
+              <stop offset="0.86" stop-color="currentColor" />
+              <stop offset="1" stop-color="currentColor" stop-opacity="0" />
+            </linearGradient>
+          </svg>
+          {cls.map((c) => (
+            <span class="cl" style={`left:${c.x0}%;width:${c.w}%;--u:${c.u}px;--p:${c.p}s;--dp:${c.dp}s;--at:${c.at}`}>
+              <svg viewBox={`${c.x0} 0 ${c.w} 100`} preserveAspectRatio="none" focusable="false" stroke={`url(#fade-${side})`}>
+                {c.lines.map((l) => (
+                  <line x1={l.x} x2={l.x} y1={l.y1} y2={l.y2} opacity={l.o} vector-effect="non-scaling-stroke" />
+                ))}
+              </svg>
+            </span>
           ))}
-        </svg>
+        </div>
       ))}
       <span class="line"></span>
       <div class="plate-wrap">
@@ -278,6 +324,16 @@ const marks = ['009', '517'];
   }
   .corp .lead::before { left: 0; }
   .staff .lead::before { left: 100%; }
+  /* pointing at a door sends a dash along its lead to the plate, over and over (cut to the lead, from the ring on) */
+  .pkt { position: absolute; inset: -1px 0; overflow: hidden; }
+  .corp .pkt { left: 0.3rem; }
+  .staff .pkt { right: 0.3rem; }
+  .pkt::before { content: ''; position: absolute; inset: 0; opacity: 0; background: linear-gradient(to right, transparent calc(100% - 3rem), var(--fg)); }
+  .staff .pkt::before { background: linear-gradient(to left, transparent calc(100% - 3rem), var(--fg)); }
+  html.js:not(.reduced) .corp:is(:hover, :focus-visible) .pkt::before { animation: pkt-in-r 1.4s var(--sig-ease) infinite; }
+  html.js:not(.reduced) .staff:is(:hover, :focus-visible) .pkt::before { animation: pkt-in-l 1.4s var(--sig-ease) infinite; }
+  @keyframes pkt-in-r { from { transform: translateX(-100%); opacity: 1; } 75% { opacity: 1; } to { transform: none; opacity: 0; } }
+  @keyframes pkt-in-l { from { transform: translateX(100%); opacity: 1; } 75% { opacity: 1; } to { transform: none; opacity: 0; } }
 
   .door:is(:hover, :focus-visible) .name { color: var(--fg); }
   .door:is(:hover, :focus-visible) .lead { background: var(--fg); }
@@ -289,27 +345,58 @@ const marks = ['009', '517'];
   .spine { position: absolute; inset: 0; pointer-events: none; }
   .line { position: absolute; top: 0; bottom: 0; left: 50%; width: 1px; background: var(--hair-strong); }
 
+  /* each band is a row of clusters (see clusters() above), dimmed in two parts so the signal can light one:
+     --o on the cluster, --rest on its lines, which the wave lifts to full and lets fall back */
   .band {
     position: absolute;
     top: 0;
     height: 100%;
     width: var(--band-w);
-    stroke: var(--ink);
+    color: var(--ink);
     stroke-width: 1;
     shape-rendering: crispEdges;
-    opacity: 0.45;
-    transition: opacity 0.6s var(--ease);
-    --fade-v: linear-gradient(to bottom, transparent, #000 14%, #000 86%, transparent);
-    mask-composite: intersect;
+    --o: 0.71;
+    --rest: 0.35;
   }
-  .band.left { right: 50%; mask-image: var(--fade-v), linear-gradient(to left, #000 50%, transparent); }
-  .band.right { left: 50%; mask-image: var(--fade-v), linear-gradient(to right, #000 50%, transparent); }
-  .band line { stroke-opacity: 0.55; }
+  .band.left { right: 50%; }
+  .band.right { left: 50%; }
+  /* not display: none, or its gradient would paint nothing */
+  .band .defs { position: absolute; }
+  .cl { position: absolute; top: 0; height: 100%; opacity: var(--o); transition: opacity 0.6s var(--ease); }
+  .cl svg { display: block; width: 100%; height: 100%; opacity: var(--rest); transition: opacity 0.6s var(--ease); }
 
   .divide:has(.corp:is(:hover, :focus-visible)) .band.left,
-  .divide:has(.staff:is(:hover, :focus-visible)) .band.right { opacity: 1; }
+  .divide:has(.staff:is(:hover, :focus-visible)) .band.right { --o: 1; --rest: 0.55; }
   .divide:has(.corp:is(:hover, :focus-visible)) .band.right,
-  .divide:has(.staff:is(:hover, :focus-visible)) .band.left { opacity: 0.15; }
+  .divide:has(.staff:is(:hover, :focus-visible)) .band.left { --o: 0.24; }
+
+  /* ---- the signal, every --cycle ----
+     The Ceres relay blinks twice, the plate's dot blips, the line charges out from the plate, and a wave runs
+     out from the line through both bands, lighting each cluster of hairlines in turn. In between, the clusters
+     jitter sideways a pixel or two, each on its own rhythm, in whole-pixel steps so the hairlines stay sharp.
+     Transforms and opacity only, run by the compositor. */
+  .divide { --cycle: 5s; --sig: 0.5s; --travel: 1.1s; --sig-ease: cubic-bezier(0.25, 0.6, 0.3, 1); }
+  html.js:not(.reduced) .cl { animation: jitter var(--p) steps(1, end) var(--dp) infinite; }
+  @keyframes jitter {
+    17% { transform: translateX(var(--u)); }
+    34% { transform: translateX(calc(var(--u) * 2)); }
+    51% { transform: translateX(var(--u)); }
+    68% { transform: none; }
+    84% { transform: translateX(calc(var(--u) * -1)); }
+  }
+  /* the wave leaves the line 0.3s into the cycle and reaches the outer edge --travel later */
+  html.js:not(.reduced) .cl svg { animation: lit var(--cycle) ease-out calc(var(--sig) + 0.3s + var(--at) * var(--travel)) infinite; }
+  @keyframes lit { 2% { opacity: 1; } 14% { opacity: var(--rest); } }
+
+  /* the line lights up and down from the plate, then lets go */
+  .line::after { content: ''; position: absolute; inset: 0; background: var(--fg); opacity: 0; }
+  html.js:not(.reduced) .line::after { animation: charge var(--cycle) var(--sig-ease) var(--sig) infinite; }
+  @keyframes charge {
+    0%, 2% { transform: scaleY(0); opacity: 0.8; }
+    8% { transform: scaleY(1); opacity: 0.8; }
+    16%, 100% { transform: scaleY(1); opacity: 0; }
+  }
+  html:is(.to-staff, .to-corp) .line::after { animation: none; }
 
   .plate-wrap { position: absolute; top: 50%; left: 50%; width: var(--plate-w); transform: translate(-50%, -50%); }
   .hatch {
@@ -345,7 +432,10 @@ const marks = ['009', '517'];
     white-space: nowrap;
   }
   .f { display: flex; align-items: center; gap: 0.6rem; font-size: 0.6875rem; letter-spacing: 0.06em; text-transform: uppercase; }
-  .f::after { content: ''; width: 0.4rem; height: 0.4rem; border-radius: 50%; background: rgb(0 0 0 / 0.3); }
+  .f::after { content: ''; width: 0.4rem; height: 0.4rem; border-radius: 50%; background: #000; opacity: 0.3; }
+  /* standing by: the dot blips as each signal leaves the plate (above) */
+  html.js:not(.reduced) .idle .f::after { animation: blip var(--cycle) steps(1, end) var(--sig) infinite; }
+  @keyframes blip { 4% { opacity: 1; } 9% { opacity: 0.3; } }
 
   /* the plate reads out the door being pointed at; each new reading blinks in */
   .state.to-corp, .state.to-staff, .state.to-term, .state.to-site,
@@ -374,6 +464,9 @@ const marks = ['009', '517'];
   .mark.r { right: 1.5rem; }
   .ring { width: 0.7rem; height: 0.7rem; border: 1px solid currentColor; border-radius: 50%; display: grid; place-items: center; }
   .ring::after { content: ''; width: 0.25rem; height: 0.25rem; border-radius: 50%; background: currentColor; }
+  /* the relay's light blinks twice as each signal comes in (above) */
+  html.js:not(.reduced) .ring::after { animation: relay var(--cycle) steps(1, end) var(--sig) infinite; }
+  @keyframes relay { 0% { opacity: 0; } 2.4% { opacity: 1; } 4.8% { opacity: 0; } 7.2%, 100% { opacity: 1; } }
   .dot { width: 0.45rem; height: 0.45rem; border: 1px solid currentColor; border-radius: 50%; }
   .legal { position: absolute; bottom: 1.5rem; left: 1.5rem; margin: 0; max-width: none; }
 
@@ -384,15 +477,17 @@ const marks = ['009', '517'];
   html:not(.reduced) .divide:has(.staff:is(:hover, :focus-visible)) .rec .dot { animation: rec 1.2s steps(1, end) infinite; }
   @keyframes rec { 50% { opacity: 0; } }
 
-  /* ---- one entrance: the line draws, the plate prints, then the doors and readouts come up ---- */
-  html.js:not(.reduced) .line { animation: draw 0.9s var(--ease) both; }
+  /* ---- one entrance: the line draws, the plate prints, then the doors and readouts come up ----
+     Each fill is backwards only: every one ends on the element's own value, and one left holding (fill both)
+     keeps its element on the compositor for good, which made the HUD a full-screen layer redrawn each frame. */
+  html.js:not(.reduced) .line { animation: draw 0.9s var(--ease) backwards; }
   @keyframes draw { from { transform: scaleY(0); } }
-  html.js:not(.reduced) .band { animation: fade-in 1.4s ease 0.35s both; }
-  html.js:not(.reduced) .plate-wrap { animation: print 0.45s steps(6, end) 0.6s both; }
+  html.js:not(.reduced) .band { animation: fade-in 1.4s ease 0.35s backwards; }
+  html.js:not(.reduced) .plate-wrap { animation: print 0.45s steps(6, end) 0.6s backwards; }
   /* ends past the box on every side so the hatch above the plate is not cut off */
   @keyframes print { from { clip-path: inset(-2rem 100% -2rem -2rem); } to { clip-path: inset(-2rem -2rem -2rem -2rem); } }
-  html.js:not(.reduced) :is(.door-text, .lead) { animation: fade-in 0.9s ease 1.05s both; }
-  html.js:not(.reduced) :is(.hud, .legal) { animation: fade-in 0.8s ease 1.4s both; }
+  html.js:not(.reduced) :is(.door-text, .lead) { animation: fade-in 0.9s ease 1.05s backwards; }
+  html.js:not(.reduced) :is(.hud, .legal) { animation: fade-in 0.8s ease 1.4s backwards; }
   @keyframes fade-in { from { opacity: 0; } }
 
   /* ---- the way in to the staff side ----
@@ -452,7 +547,7 @@ const marks = ['009', '517'];
   html.js.to-staff .staff .lead { animation: none; background: var(--fg); }
   html.js.to-staff .readout .state:not(.to-term) { display: none; }
   html.js.to-staff .readout .state.to-term { display: grid; }
-  html.js.to-staff .to-term .f::after { background: #000; animation: rec 0.4s steps(1, end) infinite; }
+  html.js.to-staff .to-term .f::after { opacity: 1; animation: rec 0.4s steps(1, end) infinite; }
   html.js.to-staff .rec { color: var(--fg); }
   html.js.to-staff .rec .dot { background: currentColor; animation: rec 1.2s steps(1, end) infinite; }
 
@@ -498,7 +593,7 @@ const marks = ['009', '517'];
   html.js.to-corp .corp .lead { background: var(--fg); }
   html.js.to-corp .readout .state:not(.to-site) { display: none; }
   html.js.to-corp .readout .state.to-site { display: grid; }
-  html.js.to-corp .to-site .f::after { background: #000; }
+  html.js.to-corp .to-site .f::after { opacity: 1; }
   html.js.to-corp .plate-wrap { animation: unprint 0.3s steps(6, end) 0.5s both; }
   /* the entrance print run on: the plate goes the way the line went, hatch and all */
   @keyframes unprint { from { clip-path: inset(-2rem); } to { clip-path: inset(-2rem -2rem -2rem calc(100% + 2rem)); } }
@@ -526,6 +621,11 @@ const marks = ['009', '517'];
     .lead, .band { display: none; }
     .line { top: 50%; bottom: auto; left: 0; right: 0; width: auto; height: 1px; }
     @keyframes draw { from { transform: scaleX(0); } }
+    @keyframes charge {
+      0%, 2% { transform: scaleX(0); opacity: 0.8; }
+      8% { transform: scaleX(1); opacity: 0.8; }
+      16%, 100% { transform: scaleX(1); opacity: 0; }
+    }
     .emblem { width: 3.6rem; }
     .emblem img { width: 2.1rem; }
     .t { font-size: 1.35rem; }
