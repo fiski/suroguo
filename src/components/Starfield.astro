@@ -1,7 +1,9 @@
 ---
 /**
  * Fixed star layer behind every public page. Generated at build time from a seed, so the sky is the
- * same on every visit and costs no JavaScript. A few stars twinkle (not under reduced motion).
+ * same on every visit and costs no JavaScript. The sky itself is one static SVG that is painted once.
+ * The only motion is a handful of stars that slowly breathe: they are plain HTML dots animating
+ * opacity, which the browser runs on the compositor without repainting the sky. Off under reduced motion.
  */
 function rng(seed: number) {
   return () => {
@@ -23,25 +25,40 @@ const stars = Array.from({ length: 520 }, () => {
     o: +(big ? 0.85 : 0.18 + Math.pow(r(), 2) * 0.6).toFixed(2),
     // a faint colour cast: most white, some cool, a few warm
     fill: m < 0.12 ? '#c9dcff' : m > 0.93 ? '#ffe2c2' : '#ffffff',
-    tw: r() < 0.06 ? +(2.5 + r() * 4).toFixed(1) : 0,
-    delay: +(r() * 5).toFixed(1),
   };
 });
+
+const b = rng(7);
+const breathers = Array.from({ length: 22 }, () => ({
+  x: +(3 + b() * 94).toFixed(1),
+  y: +(3 + b() * 94).toFixed(1),
+  size: b() > 0.7 ? 3 : 2,
+  dur: +(4 + b() * 5).toFixed(1),
+  delay: +(b() * 9).toFixed(1),
+}));
 ---
 <div class="starfield" aria-hidden="true">
   <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid slice">
     {stars.map((s) => (
-      <circle cx={s.x} cy={s.y} r={s.rad} fill={s.fill} opacity={s.o}
-        class={s.tw ? 'tw' : undefined}
-        style={s.tw ? `--tw:${s.tw}s;--d:-${s.delay}s` : undefined} />
+      <circle cx={s.x} cy={s.y} r={s.rad} fill={s.fill} opacity={s.o} />
     ))}
   </svg>
+  {breathers.map((s) => (
+    <span style={`left:${s.x}%;top:${s.y}%;width:${s.size}px;height:${s.size}px;--dur:${s.dur}s;--d:-${s.delay}s`}></span>
+  ))}
 </div>
 
 <style>
   .starfield { position: fixed; inset: 0; z-index: -1; pointer-events: none; }
   .starfield svg { width: 100%; height: 100%; display: block; }
-  .tw { animation: twinkle var(--tw) ease-in-out var(--d) infinite; }
-  @keyframes twinkle { 0%, 100% { opacity: 0.9; } 50% { opacity: 0.15; } }
-  @media (prefers-reduced-motion: reduce) { .tw { animation: none; } }
+  .starfield span {
+    position: absolute;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 0 6px 1px rgba(201, 220, 255, 0.6);
+    opacity: 0.05;
+    animation: breathe var(--dur) ease-in-out var(--d) infinite;
+  }
+  @keyframes breathe { 50% { opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { .starfield span { animation: none; } }
 </style>
