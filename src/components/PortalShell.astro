@@ -4,12 +4,15 @@
  * (date, recording, target, type, clearance meter). Behaviour lives in scripts/crt.ts.
  */
 import Base from '../layouts/Base.astro';
+import { CRT_KEY } from '../lib/crt';
 import '../styles/crt.css';
 interface Props { title: string; target?: string; type?: string }
 const { title, target = 'Records terminal', type = 'Index' } = Astro.props;
 ---
 <Base title={title} bare>
-  <div class="crt crt-on" data-crt>
+  <!-- Served mid power-on, so the picture powers on from the first paint (the front page's staff door ends on
+       that very frame). The script after it settles the switch and reduced motion; scripts/crt.ts takes over. -->
+  <div class="crt crt-on crt-boot" data-crt>
     <div class="crt-screen">
       <div class="crt-tube">
         <div class="crt-scroll" tabindex="-1">
@@ -47,6 +50,15 @@ const { title, target = 'Records terminal', type = 'Index' } = Astro.props;
       <div class="crt-fx crt-flash"></div>
     </div>
   </div>
+  <!-- After the monitor, not inside it: the browser may paint when it reaches a script, and from here that
+       paint is the whole tube at the start of its power-on, not a bezel with no glass yet. -->
+  <script is:inline define:vars={{ key: CRT_KEY }}>
+    (function (el) {
+      if (!el) return;
+      try { if (localStorage.getItem(key) === 'off') el.classList.remove('crt-on'); } catch (e) {}
+      if (!el.classList.contains('crt-on') || document.documentElement.classList.contains('reduced')) el.classList.remove('crt-boot');
+    })(document.querySelector('[data-crt]'));
+  </script>
 
   <!-- The bend is drawn into the frame (scripts/crt.ts), not filtered over the page: a full-screen filter
        would run again on every scroll frame. Only a hit splits red and blue, and only while it lasts. -->

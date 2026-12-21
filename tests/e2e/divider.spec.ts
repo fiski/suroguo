@@ -43,6 +43,44 @@ test('each door opens its side', async ({ page }) => {
   await expect(page).toHaveURL(/\/portal\/?$/);
 });
 
+/** Clicks the staff door; reports whether the page took the click over (the tube) and stops the navigation. */
+async function clickStaff(page: Page) {
+  return page.evaluate(() => {
+    const door = document.querySelector<HTMLAnchorElement>('.door.staff')!;
+    let taken = false;
+    door.addEventListener('click', (e) => {
+      taken = e.defaultPrevented;
+      e.preventDefault();
+    }, { once: true });
+    door.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 }));
+    return { taken, entering: document.documentElement.classList.contains('to-staff') };
+  });
+}
+
+test('the staff door turns the screen into the CRT, then opens the portal', async ({ page }) => {
+  await page.goto('/');
+  await staff(page).click();
+  await expect(page.locator('html')).toHaveClass(/to-staff/);
+  await expect(reading(page)).toHaveText('Connecting');
+  await expect(page.locator('.tube-front .beam')).toBeAttached();
+  await expect(page).toHaveURL(/\/portal\/?$/);
+  await expect(page.locator('.crt')).toBeVisible();
+});
+
+test('the tube waits for motion and for the CRT switch: otherwise the staff door is a plain link', async ({ page }) => {
+  await page.goto('/');
+  expect(await clickStaff(page)).toEqual({ taken: true, entering: true });
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  expect(await clickStaff(page)).toEqual({ taken: false, entering: false });
+
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.evaluate(() => localStorage.setItem('suroguo-crt', 'off'));
+  await page.goto('/');
+  expect(await clickStaff(page)).toEqual({ taken: false, entering: false });
+});
+
 test('the clock runs on the in-world year', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('[data-clock]')).toHaveText(/^\d\d\.\d\d\.2027 \d\d:\d\d:\d\d$/);

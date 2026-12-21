@@ -151,6 +151,16 @@ test.describe('CRT monitor', () => {
     await expect(page.locator('[data-crt-toggle]')).toHaveAttribute('aria-pressed', 'false');
   });
 
+  test('the portal is served mid power-on, so the picture starts with the first paint', async ({ page }) => {
+    const html = await (await page.request.get('/portal')).text();
+    expect(html).toContain('class="crt crt-on crt-boot"');
+    await page.goto('/portal');
+    await expect(page.locator('.crt')).not.toHaveClass(/crt-boot/); // and settles once powered on
+    await page.locator('[data-crt-toggle]').click();
+    await page.reload();
+    await expect(page.locator('.crt')).not.toHaveClass(/crt-on|crt-boot/);
+  });
+
   test('reduced motion: no power-on, no shake', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/portal');

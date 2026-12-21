@@ -8,10 +8,9 @@
  * Everything decorative stops under reduced motion, and the "CRT" switch in the portal header
  * turns the whole effect off (remembered in localStorage when it is available).
  */
-import { bendPoint, bentOutline, decay, hudDate, hudTime, meterCells, type Box, type Radii } from '../lib/crt';
+import { CRT_KEY, bendPoint, bentOutline, decay, hudDate, hudTime, meterCells, type Box, type Radii } from '../lib/crt';
 import type { Level } from '../lib/levels';
 
-const KEY = 'suroguo-crt';
 const BOOT_MS = 700;
 const LEAVE_MS = 280;
 const CURVE = 0.022;
@@ -36,7 +35,7 @@ let afterBootQueue: (() => void)[] = [];
 
 function readPref(): boolean {
   try {
-    return localStorage.getItem(KEY) !== 'off';
+    return localStorage.getItem(CRT_KEY) !== 'off';
   } catch {
     return true;
   }
@@ -44,7 +43,7 @@ function readPref(): boolean {
 
 function writePref(value: boolean): void {
   try {
-    localStorage.setItem(KEY, value ? 'on' : 'off');
+    localStorage.setItem(CRT_KEY, value ? 'on' : 'off');
   } catch {
     /* storage blocked: the switch still works for this page */
   }
@@ -177,8 +176,13 @@ export function afterBoot(fn: () => void): void {
   else fn();
 }
 
+/** Power the tube on. The page is served mid power-on (PortalShell), so the picture starts from its first paint. */
 function boot(): void {
-  if (!crt || !crtActive()) return;
+  if (!crt) return;
+  if (!crtActive()) {
+    crt.classList.remove('crt-boot');
+    return;
+  }
   booting = true;
   crt.classList.remove('crt-leave');
   crt.classList.add('crt-boot');

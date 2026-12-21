@@ -2,7 +2,7 @@
 
 The public website of Suroguo Mining Corporation, plus the staff archive hidden behind it.
 
-- **Front door:** `/` splits the screen into two ways in, Corporate and Staff login (`src/pages/index.astro`). A white label plate on the dividing line reads out the door being pointed at; it reacts through CSS `:has()`, so it works without JavaScript.
+- **Front door:** `/` splits the screen into two ways in, Corporate and Staff login (`src/pages/index.astro`). A white label plate on the dividing line reads out the door being pointed at; it reacts through CSS `:has()`, so it works without JavaScript. Clicking Staff turns the screen into the CRT: the line wipes the corporate half away, a monitor's bezel closes in and the picture folds into the dot of light the portal powers on from (skipped under reduced motion or with the CRT switched off).
 - **Corporate:** `/corporate` (the home page with the hero asteroid), `/missions`, `/vision`, `/careers`, `/apply`, `/credits`. The header logo leads to `/corporate`.
 - **Staff portal:** `/portal` (login) → `/portal/archive` (the lore)
 

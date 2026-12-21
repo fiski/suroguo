@@ -3,8 +3,10 @@
  * The front door: one hairline splits the screen into two ways in. Corporate (the public site, /corporate)
  * on the left over the star sky; Staff login (the records terminal, /portal) on the right over faint
  * scanlines. A white label plate sits on the line and reads out the door you point at.
- * Doors are plain links and the plate reacts through CSS :has(), so all of it works without JavaScript;
- * the script only runs the Earth-date clock.
+ * Doors are plain links and the plate reacts through CSS :has(), so all of it works without JavaScript.
+ * The script runs the Earth-date clock and the way in to the staff side: the line wipes the corporate half
+ * away, the bezel of a monitor closes in round the picture and the picture switches off into a dot of
+ * light, the very frame the portal's tube powers on from (see .tube-back and styles/crt.css).
  */
 import Base from '../layouts/Base.astro';
 import Starfield from '../components/Starfield.astro';
@@ -43,6 +45,8 @@ const bands = { left: band(29), right: band(314) };
 const marks = ['009', '517'];
 ---
 <Base title="Suroguo" bare>
+  <!-- the monitor the staff door turns into: bezel and dark glass behind the page, its glass effects in front -->
+  <div class="tube-back" aria-hidden="true"><span class="glass"></span></div>
   <div class="divide">
     <h1 class="sr-only">Suroguo Mining Corporation</h1>
 
@@ -81,6 +85,7 @@ const marks = ['009', '517'];
             <span class="state idle"><span class="k">Suroguo Mining Corporation</span><span class="t">Select access</span><span class="f">Serial N09-517-2030</span></span>
             <span class="state to-corp"><span class="k">Public</span><span class="t">Access open</span><span class="f">No clearance required</span></span>
             <span class="state to-staff"><span class="k">Internal</span><span class="t">Restricted</span><span class="f">Clearance phrase required</span></span>
+            <span class="state to-term"><span class="k">Internal</span><span class="t">Connecting</span><span class="f">Records terminal 4.1</span></span>
           </span>
         </div>
       </div>
@@ -99,10 +104,11 @@ const marks = ['009', '517'];
     </div>
     <p class="legal">© 2027 Suroguo Mining Corporation</p>
   </div>
+  <div class="tube-front" aria-hidden="true"><span class="scan"></span><span class="vignette"></span><span class="beam"></span></div>
 </Base>
 
 <script>
-  import { hudDate, hudTime } from '../lib/crt';
+  import { CRT_KEY, hudDate, hudTime } from '../lib/crt';
 
   const clock = document.querySelector<HTMLElement>('[data-clock]');
   const tick = () => {
@@ -111,6 +117,62 @@ const marks = ['009', '517'];
   };
   tick();
   setInterval(tick, 1000);
+
+  // ---- the way in to the staff side (the html.to-staff animations in the styles below) ----
+
+  /** When the picture is down to a dot of light: the end of the staff-off animation. */
+  const ENTER_MS = 1200;
+  const root = document.documentElement;
+  const divide = document.querySelector<HTMLElement>('.divide');
+  const staff = document.querySelector<HTMLAnchorElement>('.door.staff');
+
+  /** The tube only runs with motion allowed and the portal's CRT switch left on. */
+  function tubeWanted(): boolean {
+    if (root.classList.contains('reduced')) return false;
+    try {
+      return localStorage.getItem(CRT_KEY) !== 'off';
+    } catch {
+      return true;
+    }
+  }
+
+  // Fetch the portal while the pointer is on the door, so it is ready when the picture goes off.
+  let prefetched = false;
+  function prefetch(): void {
+    if (prefetched || !staff) return;
+    prefetched = true;
+    const link = document.createElement('link');
+    link.rel = 'prefetch';
+    link.href = staff.href;
+    document.head.append(link);
+  }
+
+  staff?.addEventListener('pointerenter', prefetch);
+  staff?.addEventListener('focus', prefetch);
+  staff?.addEventListener('click', (event) => {
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    if (root.classList.contains('to-staff')) {
+      event.preventDefault(); // already on the way in
+      return;
+    }
+    if (!tubeWanted()) return; // a plain link
+    event.preventDefault();
+    prefetch();
+    root.classList.add('to-staff');
+    const href = staff.href;
+    window.setTimeout(() => location.assign(href), ENTER_MS);
+  });
+
+  // Back from the portal, the page can come out of the cache still switched off: light it again and
+  // run the entrance from the start (hiding the divider for a moment restarts its animations).
+  window.addEventListener('pageshow', (event) => {
+    if (!event.persisted || !root.classList.contains('to-staff')) return;
+    root.classList.remove('to-staff');
+    if (!divide) return;
+    divide.style.display = 'none';
+    void divide.offsetWidth;
+    divide.style.display = '';
+  });
 </script>
 
 <style>
@@ -120,6 +182,7 @@ const marks = ['009', '517'];
     --band-w: min(22rem, 24vw);
     --ink: #ecebe8;
     --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+    --off-ease: cubic-bezier(0.6, 0, 0.9, 0.4);
     position: relative;
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -263,7 +326,7 @@ const marks = ['009', '517'];
   .f::after { content: ''; width: 0.4rem; height: 0.4rem; border-radius: 50%; background: rgb(0 0 0 / 0.3); }
 
   /* the plate reads out the door being pointed at; each new reading blinks in */
-  .state.to-corp, .state.to-staff,
+  .state.to-corp, .state.to-staff, .state.to-term,
   .divide:has(.door:is(:hover, :focus-visible)) .state.idle { display: none; }
   .divide:has(.corp:is(:hover, :focus-visible)) .state.to-corp,
   .divide:has(.staff:is(:hover, :focus-visible)) .state.to-staff { display: grid; }
@@ -310,6 +373,88 @@ const marks = ['009', '517'];
   html.js:not(.reduced) :is(.hud, .legal) { animation: fade-in 0.8s ease 1.4s both; }
   @keyframes fade-in { from { opacity: 0; } }
 
+  /* ---- the way in to the staff side ----
+     A click on Staff adds html.to-staff (the script above). The plate reads Connecting; the line sweeps
+     across and wipes the corporate half away while the staff side's scanlines spread behind it (0 to 0.5s);
+     the bezel and glass of a monitor close in round the picture (0.48 to 0.78s); the picture folds into the
+     beam and down to a dot of light (0.92 to 1.2s), and the portal loads. Bezel, glass and beam copy .crt, .crt-screen and .crt-beam in styles/crt.css, so
+     the portal's power-on starts from this last frame. All of it runs as animations, which win over the
+     hover styles still under the pointer. Never under reduced motion, or with the portal's CRT switched off. */
+  .divide, .tube-back, .tube-front {
+    --bezel: clamp(4px, 1.1vw, 16px);
+    --radius: clamp(14px, 2.4vw, 34px);
+  }
+  .tube-back, .tube-front { display: none; position: fixed; pointer-events: none; }
+  html.to-staff :is(.tube-back, .tube-front) { display: block; }
+  .tube-back { inset: 0; background: radial-gradient(130% 90% at 50% -10%, #1d1c1a 0%, #0c0c0b 55%, #050505 100%); }
+  .glass {
+    position: absolute;
+    inset: var(--bezel);
+    border-radius: var(--radius);
+    background: #000;
+    box-shadow: 0 0 0 1px #000, 0 0 0 2px #1c1b19, 0 1px 0 2px #2a2926;
+  }
+  .tube-front { inset: var(--bezel); border-radius: var(--radius); overflow: hidden; }
+  .tube-front > span { position: absolute; inset: 0; }
+  .scan { background: repeating-linear-gradient(to bottom, rgb(0 0 0 / 0.09) 0 1.5px, rgb(0 0 0 / 0.36) 1.5px 3px); }
+  .vignette {
+    border-radius: var(--radius);
+    background: radial-gradient(ellipse 75% 70% at 50% 50%, transparent 62%, rgb(0 0 0 / 0.55) 100%);
+    box-shadow: inset 0 0 4rem 0.5rem rgb(0 0 0 / 0.85), inset 0 0 0.6rem rgb(0 0 0 / 0.9);
+  }
+  .tube-front > .beam {
+    inset: 50% 0 auto;
+    height: 3px;
+    margin-top: -1.5px;
+    opacity: 0;
+    background: #fff;
+    box-shadow: 0 0 12px 3px rgb(236 235 232 / 0.9), 0 0 40px 10px rgb(236 235 232 / 0.35);
+  }
+
+  /* the line wipes the corporate side away; the scanlines follow it over */
+  html.js.to-staff .line { animation: staff-sweep 0.5s var(--ease) both; }
+  @keyframes staff-sweep { 75% { opacity: 1; } to { left: 0; opacity: 0; } }
+  html.js.to-staff .corp { animation: staff-wipe 0.5s var(--ease) both; }
+  @keyframes staff-wipe { from { clip-path: inset(0 0 0 0); } to { clip-path: inset(0 100% 0 0); } }
+  html.js.to-staff .staff .world { animation: staff-spread 0.5s var(--ease) both; }
+  @keyframes staff-spread { to { left: -100%; opacity: 1; } }
+  /* the corporate side's readouts and both hairline bands go with it */
+  html.js.to-staff .band,
+  html.js.to-staff .hud > :is(.tl, .mark.l),
+  html.js.to-staff .legal { animation: staff-fade 0.35s ease both; }
+  @keyframes staff-fade { to { opacity: 0; } }
+
+  /* the staff side stays lit, pointer or not, and the plate reads Connecting, its dot blinking */
+  html.js.to-staff .staff .door-text { animation: none; }
+  html.js.to-staff .staff .name { color: var(--fg); text-shadow: 0 0 0.5em rgb(236 235 232 / 0.35); outline: none; }
+  html.js.to-staff .staff .lead { animation: none; background: var(--fg); }
+  html.js.to-staff .readout .state:not(.to-term) { display: none; }
+  html.js.to-staff .readout .state.to-term { display: grid; }
+  html.js.to-staff .to-term .f::after { background: #000; animation: rec 0.4s steps(1, end) infinite; }
+  html.js.to-staff .rec { color: var(--fg); }
+  html.js.to-staff .rec .dot { background: currentColor; animation: rec 1.2s steps(1, end) infinite; }
+
+  /* the monitor closes in, then the picture folds into the beam */
+  html.js.to-staff .divide {
+    animation:
+      staff-glass 0.3s var(--ease) 0.48s both,
+      staff-off 0.28s var(--off-ease) 0.92s both;
+  }
+  @keyframes staff-glass { from { clip-path: inset(0 round 0); } to { clip-path: inset(var(--bezel) round var(--radius)); } }
+  @keyframes staff-off {
+    0% { transform: none; }
+    60% { transform: scale(1, 0.004); }
+    100% { transform: scale(0.04, 0.004); }
+  }
+  html.js.to-staff :is(.scan, .vignette) { animation: fade-in 0.3s ease 0.48s both; }
+  html.js.to-staff .tube-front > .beam { animation: staff-beam 0.28s ease-in 0.92s both; }
+  /* ends on the first frame of the portal's crt-beam-on */
+  @keyframes staff-beam {
+    0%, 45% { opacity: 0; transform: scaleX(1); }
+    60% { opacity: 1; transform: scaleX(1); }
+    100% { opacity: 1; transform: scaleX(0.04); }
+  }
+
   /* ---- phones and tablets: the line runs across, Corporate above it, Staff below.
      Side by side needs about 60rem before the captions crowd the plate. ---- */
   @media (max-width: 60rem) {
@@ -342,6 +487,10 @@ const marks = ['009', '517'];
     .br { bottom: 1rem; right: 1rem; }
     .legal { bottom: 1rem; left: 1rem; }
     .staff .world { background: repeating-linear-gradient(to bottom, rgb(236 235 232 / 0.07) 0 1px, transparent 1px 3px), radial-gradient(70% 60% at 50% 40%, rgb(236 235 232 / 0.07), transparent 70%); }
+    /* the way in to the staff side wipes upwards */
+    @keyframes staff-sweep { 75% { opacity: 1; } to { top: 0; opacity: 0; } }
+    @keyframes staff-wipe { from { clip-path: inset(0 0 0 0); } to { clip-path: inset(0 0 100% 0); } }
+    @keyframes staff-spread { to { top: -100%; opacity: 1; } }
   }
   /* small phones: no room for the relay line, and no pointer to start the recorder */
   @media (max-width: 30rem) {

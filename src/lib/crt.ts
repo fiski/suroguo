@@ -1,5 +1,8 @@
 import { LEVELS, type Level } from './levels';
 
+/** localStorage key of the portal's CRT switch ('off' when switched off). */
+export const CRT_KEY = 'suroguo-crt';
+
 /**
  * Where a point of the flat picture lands on the curved face of the tube (barrel distortion).
  * The tube at normalised position o (each axis in [-1, 1]) shows the picture at o * (1 + k * |o|²),
