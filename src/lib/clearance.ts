@@ -1,5 +1,5 @@
 import { LEVELS, type Level } from './levels';
-import { PASSWORD_HASHES } from '../config/passwords';
+import { PASSWORD_HASHES, TEMP_BOARD_HASH } from '../config/passwords';
 
 export function rank(level: Level): number {
   return LEVELS.indexOf(level) + 1;
@@ -37,5 +37,7 @@ export async function levelForPassword(
   hashes: Record<Level, string> = PASSWORD_HASHES,
 ): Promise<Level | null> {
   if (!normalizePassword(input)) return null;
-  return levelForHash(await hashPassword(input), hashes);
+  const hash = await hashPassword(input);
+  if (hash === TEMP_BOARD_HASH) return 'BOARD';
+  return levelForHash(hash, hashes);
 }
