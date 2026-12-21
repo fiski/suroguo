@@ -3,6 +3,10 @@ import { PASSWORD_HASHES } from '../config/passwords';
 import { getReached, raiseReached, STORAGE_KEY } from '../lib/session';
 import { filterDocs, type DocLike } from '../lib/archive';
 import type { Level } from '../lib/levels';
+import { afterBoot, crtActive, hit, leave, setHud } from './crt';
+
+/** The hardest hit: someone tried a door their clearance does not open. */
+const DENIED = { shake: 14, split: 9, flash: 0.12, ms: 560 };
 
 function storage(): Storage | null {
   try {
@@ -48,22 +52,36 @@ export function enableSubmit(form: HTMLFormElement): void {
 export function initLogin(): void {
   const form = document.getElementById('login') as HTMLFormElement | null;
   const error = document.getElementById('login-error');
+  const ok = document.getElementById('login-ok');
   if (!form || !error) return;
-  currentLevel(); // an incoming #k raises the in-memory level before any new login
+  setHud({ level: currentLevel() }); // an incoming #k raises the in-memory level before any new login
   enableSubmit(form);
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     const input = form.elements.namedItem('password') as HTMLInputElement;
     const level = await levelForPassword(input.value);
     if (!level) {
+      // restart the stamp so every failed attempt lands again
+      error.hidden = true;
+      void error.offsetWidth;
       error.hidden = false;
       input.select();
+      hit(DENIED);
       return;
     }
     error.hidden = true;
     const reached = raiseReached(storage(), level);
     const suffix = persisted(reached) ? '' : `#k=${PASSWORD_HASHES[reached]}`;
-    location.href = `/portal/archive${suffix}`;
+    const href = `/portal/archive${suffix}`;
+    setHud({ level: reached });
+    if (!crtActive() || !ok) {
+      location.href = href;
+      return;
+    }
+    ok.hidden = false;
+    ok.querySelector('[data-ok-level]')!.textContent = `Level ${reached}`;
+    hit({ shake: 5, split: 7, flash: 0.35, ms: 520 });
+    window.setTimeout(() => leave(href), 650);
   });
 }
 
@@ -73,13 +91,36 @@ export function initArchive(): void {
   const list = document.getElementById('archive');
   const empty = document.getElementById('no-results');
   if (!locked || !list || !empty) return;
-  if (!level) return; // stays locked: list hidden by default
+  setHud({ level });
+  if (!level) {
+    afterBoot(() => hit({ ...DENIED, shake: 8 }));
+    return; // stays locked: list hidden by default
+  }
   locked.hidden = true;
   list.hidden = false;
   document.querySelectorAll<HTMLElement>('[data-level-label]').forEach((el) => (el.textContent = level));
 
   const items = [...list.querySelectorAll<HTMLLIElement>('li[data-clearance]')];
   for (const li of items) li.classList.toggle('is-locked', !canRead(level, li.dataset.clearance as Level));
+
+  // A withheld title is a door: knock and the tube kicks back.
+  for (const li of items) {
+    const knock = li.querySelector<HTMLButtonElement>('.title-redacted');
+    const say = li.querySelector<HTMLElement>('.row-denied');
+    let timer = 0;
+    knock?.addEventListener('click', () => {
+      if (!say) return;
+      say.textContent = `Access denied / ${li.dataset.clearance} clearance required`;
+      li.classList.add('is-denied');
+      hit(DENIED);
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        li.classList.remove('is-denied');
+        say.textContent = '';
+        knock.focus({ preventScroll: true });
+      }, 1800);
+    });
+  }
 
   const docs: (DocLike & { el: HTMLLIElement })[] = items.map((el) => ({
     id: el.dataset.id ?? '',
@@ -99,8 +140,26 @@ export function initArchive(): void {
     );
     for (const d of docs) d.el.hidden = !shown.has(d);
     empty.hidden = shown.size > 0;
+    const mission = selects.find((s) => s.name === 'mission');
+    setHud({
+      target: mission?.value ? mission.selectedOptions[0].text : 'All missions',
+      type: `Index / ${shown.size} record${shown.size === 1 ? '' : 's'}`,
+    });
+    return shown;
   };
-  selects.forEach((s) => s.addEventListener('change', apply));
+  const records = list.querySelector('.records');
+  selects.forEach((s) =>
+    s.addEventListener('change', () => {
+      const shown = apply();
+      // the list re-tunes: visible rows wipe back in, in order
+      let n = 0;
+      for (const d of docs) if (shown.has(d)) d.el.style.setProperty('--n', String(n++));
+      records?.classList.remove('retune');
+      void (records as HTMLElement | null)?.offsetWidth;
+      records?.classList.add('retune');
+      hit({ shake: 2, split: 4, ms: 260 });
+    }),
+  );
   apply();
   carryHandoff(level);
 }
@@ -111,9 +170,16 @@ export function initDoc(): void {
   const body = article?.querySelector<HTMLElement>('.doc-body');
   const locked = article?.querySelector<HTMLElement>('.doc-locked');
   if (!article || !body || !locked) return;
+  setHud({ level });
   if (canRead(level, article.dataset.clearance as Level)) {
     body.hidden = false;
     locked.hidden = true;
+    if (crtActive()) {
+      body.classList.add('tune');
+      afterBoot(() => hit({ shake: 1.5, split: 6, flash: 0.08, ms: 800 }));
+    }
+  } else {
+    afterBoot(() => hit(DENIED));
   }
   carryHandoff(level);
 }

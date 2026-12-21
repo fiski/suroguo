@@ -1,7 +1,7 @@
 ---
 import { getCollection } from 'astro:content';
 import PortalShell from '../../../components/PortalShell.astro';
-import { sortDocs } from '../../../lib/archive';
+import { docNumber, sortDocs } from '../../../lib/archive';
 import { LEVELS } from '../../../lib/levels';
 
 const docs = sortDocs(await getCollection('archive'));
@@ -9,11 +9,11 @@ const missions = (await getCollection('missions')).sort((a, b) => a.data.order -
 const years = [...new Set(docs.map((d) => d.data.date.slice(0, 4)))].sort().reverse();
 const redact = (t: string) => t.split(/\s+/).slice(0, 5).map((w) => '█'.repeat(w.length));
 ---
-<PortalShell title="Records archive">
+<PortalShell title="Records archive" target="All missions" type={`Index / ${docs.length} records`}>
   <h1>Records archive</h1>
 
   <div id="archive-locked">
-    <p>This archive requires clearance.</p>
+    <p class="denied"><strong>Access denied</strong><span>This archive requires clearance</span></p>
     <p><a href="/portal">Log in</a></p>
   </div>
 
@@ -32,16 +32,17 @@ const redact = (t: string) => t.split(/\s+/).slice(0, 5).map((w) => '█'.repeat
     </form>
 
     <ul class="records">
-      {docs.map((d) => (
-        <li data-id={d.id} data-clearance={d.data.clearance} data-mission={d.data.mission?.id ?? ''} data-year={d.data.date.slice(0, 4)} data-date={d.data.date}>
-          <span class="meta small"><time datetime={d.data.date}>{d.data.date}</time> / {d.data.type}</span>
+      {docs.map((d, i) => (
+        <li style={`--i:${i}`} data-id={d.id} data-clearance={d.data.clearance} data-mission={d.data.mission?.id ?? ''} data-mission-name={missions.find((m) => m.id === d.data.mission?.id)?.data.name ?? ''} data-year={d.data.date.slice(0, 4)} data-date={d.data.date}>
+          <span class="meta small"><span class="num">{docNumber(d.id, d.data.date)}</span> / <time datetime={d.data.date}>{d.data.date}</time> / {d.data.type}</span>
           <a class="title" href={`/portal/archive/${d.id}`}>{d.data.title}</a>
-          <span class="title-redacted" aria-label="Title withheld">{redact(d.data.title).map((w) => <span class="redacted">{w}</span>)}</span>
+          <button type="button" class="title-redacted" aria-label={`Title withheld, ${d.data.clearance} clearance`}>{redact(d.data.title).map((w) => <span class="redacted">{w}</span>)}</button>
+          <span class="row-denied small" aria-live="polite"></span>
           <span class="tag" data-level={d.data.clearance}>{d.data.clearance}</span>
         </li>
       ))}
     </ul>
-    <p id="no-results" hidden>No records match.</p>
+    <p id="no-results" class="muted" hidden>No records match.</p>
   </div>
 </PortalShell>
 
@@ -53,15 +54,34 @@ const redact = (t: string) => t.split(/\s+/).slice(0, 5).map((w) => '█'.repeat
 <style>
   .filters { display: flex; flex-wrap: wrap; gap: 1rem 1.5rem; margin: 1.5rem 0 2rem; }
   .filters label { display: grid; gap: 0.3rem; font-size: var(--step--1); color: var(--accent); text-transform: uppercase; letter-spacing: 0.08em; }
-  select { font: inherit; text-transform: none; letter-spacing: 0; color: var(--fg); background: var(--bg-raised); border: 1px solid var(--line); padding: 0.4rem 0.6rem; }
-  .records { list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--line); }
-  .records li { display: grid; grid-template-columns: 1fr auto; gap: 0.2rem 1rem; padding: 1rem 0; border-bottom: 1px solid var(--line); }
+  select { font: inherit; text-transform: none; letter-spacing: 0; padding: 0.4rem 0.6rem; }
+  .records { list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--hair); }
+  .records li { position: relative; display: grid; grid-template-columns: 1fr auto; gap: 0.2rem 1rem; padding: 1rem 0.75rem 1rem 1.75rem; border-bottom: 1px solid var(--hair); }
   .records li[hidden] { display: none; }
   .meta { grid-column: 1; color: var(--muted); }
-  .title, .title-redacted { grid-column: 1; }
-  .tag { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
-  .title-redacted { display: none; }
-  .title-redacted .redacted { margin-right: 0.6em; background: #2a2828; box-shadow: 0 0 0 1px #2a2828; }
+  .num { color: var(--fg); opacity: 0.8; }
+  .title, .title-redacted, .row-denied { grid-column: 1; }
+  .title { text-decoration: none; }
+  .title::after { content: ''; position: absolute; inset: 0; } /* whole row opens the record */
+  .tag { grid-column: 2; grid-row: 1 / span 2; align-self: center; position: relative; }
+
+  /* selection bar: the row under the cursor lights up like a terminal menu */
+  .records li::before { content: '▶'; position: absolute; left: 0.4rem; top: 50%; translate: 0 -50%; font-size: 0.7em; opacity: 0; }
+  .records li:hover, .records li:focus-within { background: rgb(236 235 232 / 0.07); box-shadow: inset 2px 0 0 var(--fg); }
+  .records li:hover::before, .records li:focus-within::before { opacity: 1; }
+  .records li:hover .title, .records li:focus-within .title { color: var(--fg); text-shadow: 0 0 0.6em rgb(236 235 232 / 0.6); }
+
+  .title-redacted { display: none; flex-wrap: wrap; gap: 0.35rem 0.6rem; justify-self: start; max-width: 100%; font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: not-allowed; text-align: left; }
+  .title-redacted .redacted { max-width: 100%; overflow: hidden; }
   .is-locked .title { display: none; }
-  .is-locked .title-redacted { display: block; }
+  .is-locked .title-redacted { display: flex; }
+  .row-denied { display: none; color: #e58f7c; text-transform: uppercase; letter-spacing: 0.12em; text-shadow: 0 0 0.6em rgb(229 143 124 / 0.6); }
+  .is-denied .row-denied { display: block; }
+  .is-denied { background: rgb(208 122 104 / 0.1) !important; box-shadow: inset 2px 0 0 #d07a68 !important; }
+  .is-denied .title-redacted { display: none; }
+
+  /* rows tune in one after another */
+  html.js:not(.reduced) .crt-on #archive:not([hidden]) .records li { animation: row-in 0.35s steps(4) both; animation-delay: calc(0.55s + var(--i) * 0.05s); }
+  html.js:not(.reduced) .crt-on #archive .records.retune li { animation: row-in 0.25s steps(3) both; animation-delay: calc(var(--n, 0) * 0.03s); }
+  @keyframes row-in { from { opacity: 0; clip-path: inset(0 100% 0 0); } to { opacity: 1; clip-path: inset(0 0 0 0); } }
 </style>

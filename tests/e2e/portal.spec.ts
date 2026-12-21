@@ -110,3 +110,64 @@ test('storage blocked: no downgrade after a lower password', async ({ page }) =>
   await page.locator('li[data-clearance=OFFICER] a.title').first().click();
   await expect(page.locator('.doc-body')).toBeVisible();
 });
+
+test.describe('CRT monitor', () => {
+  test('HUD carries clearance, target and type', async ({ page }) => {
+    await login(page, PASSWORDS.OFFICER);
+    const hud = page.locator('.crt-hud');
+    await expect(hud.locator('[data-hud=level]')).toHaveText('OFFICER');
+    await expect(hud.locator('.meter i.lit')).toHaveCount(2);
+    await expect(hud.locator('[data-hud=target]')).toHaveText('All missions');
+    await page.selectOption('select[name=mission]', 'ryugu');
+    await expect(hud.locator('[data-hud=target]')).toHaveText(/Ryugu/);
+    await expect(hud.locator('[data-hud=type]')).toHaveText(/^Index \/ \d+ records?$/);
+  });
+
+  test('a withheld title answers with access denied, then settles', async ({ page }) => {
+    await login(page, PASSWORDS.CREW);
+    const row = page.locator('li[data-clearance=BOARD]').first();
+    await row.locator('.title-redacted').click();
+    await expect(row.locator('.row-denied')).toHaveText(/Access denied \/ BOARD clearance required/i);
+    await expect(row.locator('.row-denied')).toBeHidden({ timeout: 4000 });
+    await expect(row.locator('.title-redacted')).toBeVisible();
+  });
+
+  test('a record shows its instrument plate', async ({ page }) => {
+    await login(page, PASSWORDS.CREW);
+    await page.goto(`/portal/archive/${DOCS.CREW}`);
+    await expect(page.locator('.doc-body .plate .scope')).toContainText(/Ryugu/i);
+    expect(await page.locator('.doc-body .plate .trace').count()).toBe(3);
+    await expect(page.locator('.doc-body .plate .hex')).toHaveText(/^([0-9A-F]{2}[ \n])+[0-9A-F]{2}$/);
+  });
+
+  test('the CRT switch turns the tube off and is remembered', async ({ page }) => {
+    await page.goto('/portal');
+    await expect(page.locator('.crt')).toHaveClass(/crt-on/);
+    await page.locator('[data-crt-toggle]').click();
+    await expect(page.locator('.crt')).not.toHaveClass(/crt-on/);
+    await expect(page.locator('.crt-scan')).toBeHidden();
+    await page.reload();
+    await expect(page.locator('.crt')).not.toHaveClass(/crt-on/);
+    await expect(page.locator('[data-crt-toggle]')).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  test('reduced motion: no power-on, no shake', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/portal');
+    await expect(page.locator('.crt')).not.toHaveClass(/crt-boot/);
+    await page.locator('#login input[name=password]').fill('wrong');
+    await page.locator('#login button[type=submit]').click();
+    await expect(page.locator('#login-error')).toBeVisible();
+    expect(await page.locator('.crt-tube').evaluate((e) => e.style.translate)).toBe('');
+  });
+
+  for (const route of ['/portal', '/portal/archive', `/portal/archive/${DOCS.CREW}`]) {
+    test(`no horizontal scroll at phone width: ${route}`, async ({ page }) => {
+      await page.setViewportSize({ width: 375, height: 800 });
+      await login(page, PASSWORDS.BOARD);
+      await page.goto(route);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+      expect(await page.locator('.crt-scroll').evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(0);
+    });
+  }
+});

@@ -1,14 +1,27 @@
 ---
+import { getCollection } from 'astro:content';
 import PortalShell from '../../components/PortalShell.astro';
+
+const count = (await getCollection('archive')).length;
+
+const BOOT = [
+  'SMC RECORDS TERMINAL 4.1',
+  'Memory check ........ 640K OK',
+  'Ceres relay ......... linked',
+  `Archive index ....... ${count} records`,
+  'All sessions are recorded.',
+];
 ---
-<PortalShell title="Staff login">
+<PortalShell title="Staff login" target="Records terminal" type="Authentication">
+  <pre class="boot small" aria-hidden="true">{BOOT.map((line, i) => <span style={`--i:${i}`}>{line}</span>)}</pre>
   <h1>Staff login</h1>
   <p class="muted">Enter your clearance phrase. Phrases are issued by your station commander.</p>
   <form id="login" class="login">
     <label for="password" class="small">Clearance phrase</label>
-    <input id="password" name="password" type="password" autocomplete="off" required />
+    <div class="prompt"><span aria-hidden="true">&gt;</span><input id="password" name="password" type="password" autocomplete="off" required /></div>
     <button type="submit" class="button" disabled>Enter</button>
-    <p id="login-error" class="error small" role="alert" hidden>Phrase not recognised. This attempt has been logged.</p>
+    <p id="login-error" class="denied" role="alert" hidden><strong>Phrase not recognised</strong><span>This attempt has been logged</span></p>
+    <p id="login-ok" class="accepted" role="status" hidden><strong>Clearance accepted</strong><span data-ok-level></span></p>
   </form>
 </PortalShell>
 
@@ -18,10 +31,20 @@ import PortalShell from '../../components/PortalShell.astro';
 </script>
 
 <style>
+  .boot { display: grid; margin: 0 0 2.5rem; color: var(--muted); font-family: var(--font-mono); line-height: 1.55; }
+  html.js:not(.reduced) .boot span { opacity: 0; animation: boot-line 0.01s linear forwards; animation-delay: calc(0.75s + var(--i) * 0.16s); }
+  @keyframes boot-line { to { opacity: 1; } }
   .login { display: grid; gap: 0.75rem; max-width: 24rem; margin-top: 2rem; }
   label { color: var(--accent); text-transform: uppercase; letter-spacing: 0.08em; }
-  input { font: inherit; color: var(--fg); background: var(--bg-raised); border: 1px solid var(--line); padding: 0.75rem; }
-  input:focus { border-color: var(--accent); outline: none; }
+  .prompt { display: flex; align-items: center; gap: 0.6rem; }
+  .prompt input { flex: 1; min-width: 0; font: inherit; padding: 0.75rem; letter-spacing: 0.2em; }
   button { justify-self: start; }
-  .error { color: #d07a68; }
+  .denied, .accepted { margin: 0.5rem 0 0; }
+  .denied[hidden], .accepted[hidden] { display: none; }
+  .accepted {
+    display: inline-grid; gap: 0.35rem; padding: 0.9rem 1.2rem; border: 2px solid var(--fg); color: var(--fg);
+    box-shadow: 0 0 18px rgb(236 235 232 / 0.25), inset 0 0 18px rgb(236 235 232 / 0.1);
+  }
+  .accepted strong { font-size: var(--step-2); letter-spacing: 0.14em; font-weight: 500; text-transform: uppercase; }
+  .accepted span { font-size: var(--step--1); text-transform: uppercase; letter-spacing: 0.12em; }
 </style>

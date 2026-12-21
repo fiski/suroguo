@@ -1,0 +1,77 @@
+---
+/**
+ * Instrument captures printed on an archive record: a contour plot of the mission's body
+ * (when there is one) and dashed signal traces over a hex dump of the record. Seeded by id.
+ */
+import { contours, hexRows, traces } from '../lib/plate';
+
+interface Props { id: string; number: string; body?: string; text: string }
+const { id, number, body, text } = Astro.props;
+
+// contour panel: 200 x 200 field
+const rings = body ? contours(id, 100, 100, 82) : [];
+const ticks = [20, 60, 100, 140, 180];
+
+// trace panel: 0..50 over 500 x 160
+const W = 500;
+const X0 = 6;
+const X1 = W - 6;
+const t = traces(id, X0, X1, 86, 46);
+const scale = Array.from({ length: 51 }, (_, i) => X0 + ((X1 - X0) * i) / 50);
+const hex = hexRows(text, 24, 4);
+---
+<figure class:list={['plate', { solo: !body }]} aria-label={`Instrument capture for record ${number}`}>
+  {body && (
+    <div class="panel scope">
+      <svg viewBox="0 0 200 200" role="img" aria-label={`Contour capture of ${body}`}>
+        <rect x="0.5" y="0.5" width="199" height="199" class="box" />
+        {ticks.map((v) => <><line x1={v} y1="0" x2={v} y2="5" class="tick" /><line x1={v} y1="200" x2={v} y2="195" class="tick" /><line x1="0" y1={v} x2="5" y2={v} class="tick" /><line x1="200" y1={v} x2="195" y2={v} class="tick" /></>)}
+        {rings.map((d, i) => <path d={d} class:list={['ring', { core: i >= rings.length - 2 }]} />)}
+        <line x1="100" y1="78" x2="100" y2="122" class="cross" />
+        <line x1="78" y1="100" x2="122" y2="100" class="cross" />
+        <circle cx="182" cy="184" r="5" class="beam" />
+        <text x="10" y="18" class="lbl">{body}</text>
+        <text x="10" y="30" class="lbl dim">λ 1.2 MM</text>
+      </svg>
+    </div>
+  )}
+  <div class="panel signal">
+    <svg viewBox={`0 0 ${W} 190`} role="img" aria-label="Signal traces">
+      <line x1={X0} y1="10" x2={X0} y2="160" class="axis" />
+      <line x1={X1} y1="10" x2={X1} y2="160" class="axis" />
+      <line x1={t.marker} y1="10" x2={t.marker} y2="160" class="axis" />
+      <line x1={X0} y1="86" x2={X1} y2="86" class="axis" />
+      {t.paths.map((d) => <path d={d} class="trace" />)}
+      {scale.map((x) => <line x1={x} y1="166" x2={x} y2="174" class="tick" />)}
+      <text x={X0} y="188" class="lbl">0</text>
+      <text x={X1} y="188" class="lbl" text-anchor="end">50</text>
+    </svg>
+    <pre class="hex" aria-hidden="true">{hex.join('\n')}</pre>
+  </div>
+</figure>
+
+<style>
+  .plate { display: grid; grid-template-columns: minmax(0, 15rem) minmax(0, 1fr); gap: 1.5rem; margin: 0 0 2.5rem; align-items: end; }
+  .plate.solo { grid-template-columns: minmax(0, 1fr); }
+  svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .scope svg { background: #000; }
+  .box { fill: none; stroke: var(--hair-strong); }
+  .tick, .axis { stroke: var(--fg); stroke-width: 1; vector-effect: non-scaling-stroke; }
+  .axis { opacity: 0.9; }
+  .ring { fill: none; stroke: var(--fg); stroke-width: 0.8; opacity: 0.75; }
+  .ring.core { fill: var(--fg); opacity: 1; filter: drop-shadow(0 0 4px rgb(236 235 232 / 0.9)); }
+  .cross { stroke: var(--fg); stroke-width: 0.8; opacity: 0.7; }
+  .beam { fill: var(--fg); }
+  .trace { fill: none; stroke: var(--fg); stroke-width: 1.2; stroke-dasharray: 3 3; vector-effect: non-scaling-stroke; }
+  .lbl { fill: var(--fg); font-family: var(--font-mono); font-size: 9px; letter-spacing: 0.12em; text-transform: uppercase; }
+  .signal .lbl { font-size: 11px; }
+  .dim { opacity: 0.65; }
+  .hex { margin: 0.6rem 0 0; font-size: 0.72rem; line-height: 1.35; color: var(--fg); opacity: 0.85; white-space: pre-wrap; word-break: break-all; }
+  @media (max-width: 40rem) { .plate { grid-template-columns: minmax(0, 1fr); } .scope { max-width: 14rem; } }
+
+  /* traces draw themselves in as the record tunes in */
+  html.js:not(.reduced) .crt-on .tune .trace { animation: trace-in 1.6s ease-out 0.5s both; }
+  html.js:not(.reduced) .crt-on .tune .ring { animation: ring-in 0.9s steps(6) both; }
+  @keyframes trace-in { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+  @keyframes ring-in { from { opacity: 0; } }
+</style>
