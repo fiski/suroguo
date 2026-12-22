@@ -198,7 +198,7 @@ const bars = Array.from({ length: 96 }, (_, i) => 4 + 30 * Math.abs(Math.sin(i *
 
   /* ---- below the desktop breakpoint: the page scrolls, windows run full width ---- */
   @media not ((min-width: 64rem) and (min-height: 36rem)) {
-    .v2-desktop { grid-template-columns: 1fr; }
+    .v2-desktop { grid-template-columns: minmax(0, 1fr); }
     .v2-index { grid-column: 1 / -1; order: 0; min-height: 0; }
     .v2-index-foot { margin-top: 1rem; }
     .v2-window-slot { grid-column: 1 / -1; order: 1; }
