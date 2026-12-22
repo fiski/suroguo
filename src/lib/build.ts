@@ -13,6 +13,9 @@ function git(cmd: string): string {
   }
 }
 
+/** The public repo the site is built from: the front page asks GitHub whether main has moved past this build. */
+export const REPO = 'fiski/suroguo';
+
 export type BuildInfo = { id: string; commit: string; modified: boolean; built: string };
 
 const commit = git('rev-parse --short HEAD') || 'unknown';

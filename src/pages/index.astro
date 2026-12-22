@@ -16,7 +16,7 @@
 import Base from '../layouts/Base.astro';
 import Starfield from '../components/Starfield.astro';
 import { RAMP } from '../lib/ascii';
-import { BUILD } from '../lib/build';
+import { BUILD, REPO } from '../lib/build';
 
 const builtAt = BUILD.built.slice(0, 16).replace('T', ' ');
 
@@ -196,13 +196,14 @@ const marks = ['009', '517'];
             <span class="state to-site"><span class="k">Public</span><span class="t">Admitted</span><span class="f">Visitor pass issued</span></span>
           </span>
         </div>
-        <div class="build" data-build={BUILD.id} data-state="checking">
+        <div class="build" data-build={BUILD.id} data-commit={BUILD.commit} data-repo={REPO} data-state="checking">
           <span class="b-id">Build {BUILD.commit}{BUILD.modified && <em> modified</em>}</span>
           <time datetime={BUILD.built}>{builtAt} UTC</time>
           <span class="b-status" role="status">
             <span class="s-checking">Checking deploy</span>
             <span class="s-current">Latest deploy</span>
             <span class="s-stale">Newer deploy out, <a href="" data-reload>reload</a></span>
+            <span class="s-behind"><a href="" data-compare><span data-ahead></span> not deployed</a></span>
             <span class="s-unknown">Deploy not reachable</span>
           </span>
         </div>
@@ -239,11 +240,38 @@ const marks = ['009', '517'];
 
   // ---- the build box under the plate: is this page the live deploy? (see lib/build.ts, pages/version.json.ts) ----
 
+  /**
+   * The live deploy can be current and still behind: commits pushed to main and not deployed. GitHub's public API
+   * (no key, 60 calls an hour per visitor) says how far main has moved past this build's commit; if it cannot
+   * say, the box stays at Latest deploy.
+   */
+  async function behind(box: HTMLElement) {
+    const { repo, commit } = box.dataset;
+    if (!repo || !commit || commit === 'unknown') return;
+    try {
+      const r = await fetch(`https://api.github.com/repos/${repo}/compare/${commit}...main`, { headers: { Accept: 'application/vnd.github+json' } });
+      if (!r.ok) return;
+      const { ahead_by: ahead } = (await r.json()) as { ahead_by: number };
+      if (!(ahead > 0)) return;
+      const n = box.querySelector<HTMLElement>('[data-ahead]');
+      const link = box.querySelector<HTMLAnchorElement>('[data-compare]');
+      if (n) n.textContent = `${ahead} commit${ahead === 1 ? '' : 's'}`;
+      if (link) link.href = `https://github.com/${repo}/compare/${commit}...main`;
+      box.dataset.state = 'behind';
+    } catch {
+      // offline, rate-limited or blocked: nothing to add
+    }
+  }
+
   const build = document.querySelector<HTMLElement>('.build');
   if (build) {
     fetch('/version.json', { cache: 'no-store' })
       .then((r) => (r.ok ? r.json() : Promise.reject()))
-      .then((live: { id: string }) => { build.dataset.state = live.id === build.dataset.build ? 'current' : 'stale'; })
+      .then((live: { id: string }) => {
+        if (live.id !== build.dataset.build) { build.dataset.state = 'stale'; return; }
+        build.dataset.state = 'current';
+        return behind(build);
+      })
       .catch(() => { build.dataset.state = 'unknown'; });
     build.querySelector('[data-reload]')?.addEventListener('click', (e) => { e.preventDefault(); location.reload(); });
   }
@@ -606,11 +634,12 @@ const marks = ['009', '517'];
   .build[data-state='checking'] .s-checking,
   .build[data-state='current'] .s-current,
   .build[data-state='stale'] .s-stale,
+  .build[data-state='behind'] .s-behind,
   .build[data-state='unknown'] .s-unknown { display: inline; }
   .build[data-state='current'] .b-status { color: var(--fg); }
   .build[data-state='current'] .b-status::before { background: currentColor; }
-  .build[data-state='stale'] .b-status { color: var(--fg); }
-  .build[data-state='stale'] .b-status::before { animation: rec 1.2s steps(1, end) infinite; background: currentColor; }
+  .build:is([data-state='stale'], [data-state='behind']) .b-status { color: var(--fg); }
+  .build:is([data-state='stale'], [data-state='behind']) .b-status::before { animation: rec 1.2s steps(1, end) infinite; background: currentColor; }
   .build a { color: inherit; text-decoration: underline; text-underline-offset: 0.2em; pointer-events: auto; }
   html:not(.js) .b-status { display: none; }
 
