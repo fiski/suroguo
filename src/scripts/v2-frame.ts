@@ -59,7 +59,7 @@ function build(win: Box, slot: HTMLElement): Record<'fill' | 'top' | 'bottom' | 
   el.setAttribute('aria-hidden', 'true');
   Object.assign(el.style, {
     position: 'fixed', left: `${win.left}px`, top: `${win.top}px`, width: `${win.width}px`, height: `${win.height}px`,
-    zIndex: '2', pointerEvents: 'none', contain: 'size layout style', // no paint containment: it would clip the frame to the window's box, and the careers tile is outside it
+    zIndex: '2', pointerEvents: 'none', contain: 'size layout style', // no paint containment: it would clip the frame to the window's box, and a tile may lie outside it
   });
   const part = (css: Partial<CSSStyleDeclaration>) => {
     const p = document.createElement('i');

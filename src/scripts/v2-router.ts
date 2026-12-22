@@ -87,6 +87,20 @@ const HOME: Record<SectionKey, string> = {
 };
 let openedFrom: string | null = null; // data-tile of the tile the open window grew from
 
+/** The box a window grows from for `tile`: the tile itself, except the careers tile, which sits outside the
+ *  window's place: its window grows from a box of its size centred in the tile field above the telemetry strip. */
+function seedBox(tile: HTMLElement): { left: number; top: number; width: number; height: number } {
+  const own = tile.getBoundingClientRect();
+  if (tile.dataset.tile !== 'careers') return own;
+  const rects = [...document.querySelectorAll<HTMLElement>('.v2-field [data-tile]:not([data-tile="telemetry"])')]
+    .map((t) => t.getBoundingClientRect()).filter((r) => r.width && r.height);
+  if (!rects.length) return own;
+  const left = Math.min(...rects.map((r) => r.left)), top = Math.min(...rects.map((r) => r.top));
+  const right = Math.max(...rects.map((r) => r.right)), bottom = Math.max(...rects.map((r) => r.bottom));
+  const width = Math.min(own.width, right - left), height = Math.min(own.height, bottom - top);
+  return { left: (left + right - width) / 2, top: (top + bottom - height) / 2, width, height };
+}
+
 function tileFor(path: string, key: string | null): HTMLElement | null {
   const section = sectionOf(path);
   const k = key ?? (section && HOME[section]);
@@ -227,7 +241,7 @@ export async function go(href: string, mode: 'push' | 'pop' = 'push', from?: HTM
 
   // open or close at desktop size: the frame
   const tile = opening ?? closing;
-  const tileBox = !reduced && DESK.matches && tile ? tile.getBoundingClientRect() : null;
+  const tileBox = !reduced && DESK.matches && tile ? seedBox(tile) : null;
   if (tileBox?.width && tileBox.height) {
     let land!: () => void;
     settled = new Promise<void>((r) => { land = r; });
