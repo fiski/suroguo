@@ -23,12 +23,10 @@ const BUMP = 1.0;
 /** Keeps gravel and grit visible at this size, as in the Hayabusa2 images; the rock turns slowly enough not to shimmer. */
 const FINENESS = 0.3;
 
-/** An opt-in render budget (the v2 grid's tile). Without it the scene draws on every animation frame at up to 2x. */
+/** An opt-in render budget (the v2 grid's tile). Without it the scene draws on every animation frame. */
 export interface MissionAsteroidOptions {
   /** Highest frame rate drawn; time still advances with the clock, so the turn keeps its speed. */
   fps?: number;
-  /** Highest device pixel ratio rendered (default 2). */
-  maxPixelRatio?: number;
 }
 
 export async function startMissionAsteroid(
@@ -51,7 +49,7 @@ export async function startMissionAsteroid(
     if (!gl) { setState('static'); return null; }
     const renderer = new THREE.WebGLRenderer({ canvas, context: gl, alpha: true, antialias: true });
     renderer.setClearColor(0x000000, 0);
-    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, opts.maxPixelRatio ?? 2));
+    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.AgXToneMapping;
     renderer.toneMappingExposure = 1.3;
