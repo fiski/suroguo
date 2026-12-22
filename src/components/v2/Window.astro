@@ -11,7 +11,7 @@ interface Props {
 }
 const { crumbs, back, status, close = '/v2' } = Astro.props;
 ---
-<section class="v2-window" role="dialog" aria-labelledby="v2-window-title">
+<section class="v2-window" aria-labelledby="v2-window-title">
   <div class="v2-window-bar">
     <p class="v2-window-title" id="v2-window-title"><span class="v2-window-sys">SYS / </span>{crumbs.join(' / ')}</p>
     {back && <a class="v2-window-back" href={back.href}><span aria-hidden="true">&lt; </span>{back.label}</a>}
@@ -49,10 +49,16 @@ const { crumbs, back, status, close = '/v2' } = Astro.props;
   .v2-window-back:hover, .v2-close:hover { background: var(--fg); color: var(--bg); }
   .v2-window-back:focus-visible, .v2-close:focus-visible { outline-offset: -2px; }
 
-  .v2-window-body { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; padding-block: 0 2.5rem; }
+  /* the window's own gutter: section components keep their styles, and their padding and any full-bleed pull
+     (margin-inline: -var(--gutter)) follow it. Sideways overflow is clipped as a safety net; the body only ever
+     scrolls down. */
+  .v2-window-body {
+    --gutter: clamp(1rem, 2.2vw, 2rem);
+    flex: 1; min-height: 0; overflow: auto; overflow-x: hidden; overscroll-behavior: contain; padding-block: 0 2.5rem;
+  }
   .v2-window-body:focus-visible { outline-offset: -2px; }
-  /* section components keep their own styles; only their gutters follow the window's padding */
-  .v2-window-body :global(.wrap) { max-width: none; padding-inline: clamp(1rem, 2.2vw, 2rem); }
+  .v2-window-body[data-arrived]:focus-visible { outline: none; }
+  .v2-window-body :global(.wrap) { max-width: none; padding-inline: var(--gutter); }
 
   .v2-window-status {
     flex: none; display: flex; justify-content: space-between; align-items: center; gap: 1rem;

@@ -4,10 +4,11 @@
  * when no window is open. While held it keeps the still and carries no data-model, so the window's own
  * MissionAsteroid is the only stage that starts on a window page.
  */
-interface Props { held: boolean; model: string; still: string; alt: string }
-const { held, model, still, alt } = Astro.props;
+interface Props { held: boolean; model: string; still: string; alt?: string }
+// decorative by default: the tile's own label names the rock; an alt makes the stage an image of its own
+const { held, model, still, alt = '' } = Astro.props;
 ---
-<div class="stage mission-asteroid" data-state="static" data-model={held ? undefined : model} role="img" aria-label={alt}>
+<div class="stage mission-asteroid" data-state="static" data-model={held ? undefined : model} role={alt ? 'img' : undefined} aria-label={alt || undefined}>
   <img class="still" src={still} alt="" aria-hidden="true" decoding="async" />
 </div>
 

@@ -28,7 +28,7 @@ test('index column lists the five sections and the staff clue', async ({ page })
   await expect(page.locator('.v2-index a[href^="/v2/"]')).toHaveCount(5);
   await expect(page.locator('a[data-clue="portal-entry"]')).toBeVisible();
   await expect(page.locator('a[href="/credits"]')).toBeVisible();
-  await expect(page.locator('[role=dialog]')).toHaveCount(0);
+  await expect(page.locator('.v2-window')).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 
@@ -37,7 +37,7 @@ test('careers tile opens the careers window', async ({ page }) => {
   await page.goto('/v2');
   await page.click('[data-tile=careers]');
   await expect(page).toHaveURL(/\/v2\/careers\/?$/);
-  const dialog = page.locator('[role=dialog]');
+  const dialog = page.locator('.v2-window');
   await expect(dialog).toBeVisible();
   await expect(dialog).toContainText('SYS / CAREERS');
   await expect(page.locator('.v2-index a', { hasText: 'Careers' })).toHaveAttribute('aria-current', 'page');
@@ -168,7 +168,7 @@ test.describe('no JS', () => {
   test.use({ javaScriptEnabled: false });
   test('no JS still opens windows', async ({ page }) => {
     await page.goto('/v2/careers');
-    await expect(page.locator('[role=dialog]')).toBeVisible();
+    await expect(page.locator('.v2-window')).toBeVisible();
     await expect(page.locator('[data-clue="crew-phrase"]')).toBeAttached();
   });
 });
@@ -184,7 +184,7 @@ for (const row of OPEN_ROWS) {
     await page.goto('/v2');
     await page.click(`.v2-index a[href="${row.href}"]`);
     await expect(page).toHaveURL(new RegExp(`${row.href}/?$`));
-    await expect(page.locator('[role=dialog]')).toContainText(`SYS / ${CRUMB[row.key]}`);
+    await expect(page.locator('.v2-window')).toContainText(`SYS / ${CRUMB[row.key]}`);
     await expect(page.locator(`.v2-index a[href="${row.href}"]`)).toHaveAttribute('aria-current', 'page');
     expect(errors).toEqual([]);
   });
@@ -196,7 +196,7 @@ test('missions nest with a back step', async ({ page }) => {
   await expect(page.locator('a[href="/v2/missions/ryugu"]').first()).toBeAttached();
   await page.locator('a[href="/v2/missions/ryugu"]').first().click();
   await expect(page).toHaveURL(/\/v2\/missions\/ryugu\/?$/);
-  await expect(page.locator('[role=dialog]')).toContainText('SYS / MISSIONS / 162173 RYUGU');
+  await expect(page.locator('.v2-window')).toContainText('SYS / MISSIONS / 162173 RYUGU');
   await expect(page.locator('.v2-window-back')).toHaveAttribute('href', '/v2/missions');
   await expect(page.locator('.v2-window .mission-asteroid')).toHaveAttribute('data-state', 'live', { timeout: 15000 });
   await page.click('.v2-window-back');
@@ -312,7 +312,7 @@ test('orbit labels stay at 11px or more at the smallest desktop', async ({ page 
 test('operations window maps its own scroll to the stage rail', async ({ page }) => {
   const errors = errorsOf(page);
   await page.goto('/v2/operations');
-  await expect(page.locator('[role=dialog]')).toContainText('SYS / OPERATIONS');
+  await expect(page.locator('.v2-window')).toContainText('SYS / OPERATIONS');
   const body = page.locator('.v2-window-body');
   // scroll the window body until the third stage document's top has passed the body's middle
   await body.evaluate((el) => {
@@ -377,4 +377,136 @@ test('operations window in portrait: a rail jump lands the stage just under the 
   expect(t).toBeGreaterThanOrEqual(slot.y + slot.height - 1); // clear of the scene
   expect(t).toBeLessThanOrEqual(slot.y + slot.height + 24); // and right under it, not a viewport-sized gap lower
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
+});
+
+const WINDOW_ROUTES = V2_ROUTES.filter((r) => r !== '/v2');
+
+test('a window is a labelled region, not a dialog', async ({ page }) => {
+  for (const route of WINDOW_ROUTES) {
+    await page.goto(route);
+    await expect(page.locator('.v2-window'), route).toHaveCount(1);
+    await expect(page.locator('[role=dialog]'), route).toHaveCount(0);
+    await expect(page.locator('.v2-window'), route).toHaveAttribute('aria-labelledby', 'v2-window-title');
+  }
+});
+
+test('a window page puts focus in the window body without scrolling', async ({ page }) => {
+  for (const route of WINDOW_ROUTES) {
+    await page.goto(route);
+    await expect.poll(() => page.evaluate(() => document.activeElement?.classList.contains('v2-window-body')), { message: route }).toBe(true);
+    const s = await page.evaluate(() => ({ win: window.scrollY, body: document.querySelector('.v2-window-body')!.scrollTop }));
+    expect(s, route).toEqual({ win: 0, body: 0 });
+  }
+  // the arrival focus draws no ring; tabbing back to the body does
+  const body = page.locator('.v2-window-body');
+  await expect(body).toHaveCSS('outline-style', 'none');
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Shift+Tab');
+  await expect(body).toBeFocused();
+  await expect(body).toHaveCSS('outline-style', 'solid');
+});
+
+test('focus on a window page does not scroll a small screen', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/v2/careers');
+  await expect.poll(() => page.evaluate(() => document.activeElement?.classList.contains('v2-window-body'))).toBe(true);
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+});
+
+for (const [route, row] of [['/v2/about', '/v2/about'], ['/v2/careers', '/v2/careers'], ['/v2/missions/ryugu', '/v2/missions']] as const) {
+  test(`closing a window returns focus to its index row: ${route}`, async ({ page }) => {
+    await page.goto(route);
+    await page.keyboard.press('Escape');
+    await expect(page).toHaveURL(/\/v2\/?$/);
+    await expect(page.locator(`.v2-index a[href="${row}"]`)).toBeFocused();
+  });
+}
+
+test('a fresh /v2 load leaves focus alone', async ({ page }) => {
+  await page.goto('/v2');
+  await page.waitForTimeout(300);
+  expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true);
+});
+
+test('a held Escape closes once and ignores the repeats', async ({ page }) => {
+  await page.goto('/v2/careers');
+  await page.evaluate(() => {
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', repeat: true, bubbles: true, cancelable: true }));
+  });
+  await page.waitForTimeout(600);
+  expect(path(page)).toBe('/v2/careers');
+});
+
+for (const vp of [{ width: 390, height: 844 }, { width: 800, height: 1000 }]) {
+  test(`no sideways document scroll on any route: ${vp.width}x${vp.height}`, async ({ page }) => {
+    await page.setViewportSize(vp);
+    for (const route of V2_ROUTES) {
+      await page.goto(route);
+      const { sw, cw } = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth }));
+      expect(sw, route).toBeLessThanOrEqual(cw);
+    }
+  });
+}
+
+test('operations on a phone lets the page scroll the story', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/v2/operations');
+  expect(await page.locator('.v2-window-body').evaluate((el) => getComputedStyle(el).overflowY)).toBe('visible');
+});
+
+// scrollWidth counts content the body clips, so this holds even with the body's overflow-x safety net
+for (const vp of [{ width: 1024, height: 576 }, { width: 800, height: 1000 }, { width: 390, height: 844 }]) {
+  test(`no sideways overflow inside any window: ${vp.width}x${vp.height}`, async ({ page }) => {
+    await page.setViewportSize(vp);
+    for (const route of WINDOW_ROUTES) {
+      await page.goto(route);
+      const { sw, cw } = await page.locator('.v2-window-body').evaluate((el) => ({ sw: el.scrollWidth, cw: el.clientWidth }));
+      expect(sw, route).toBeLessThanOrEqual(cw);
+    }
+  });
+}
+
+test('every v2 page has one h1', async ({ page }) => {
+  for (const route of V2_ROUTES) {
+    await page.goto(route);
+    await expect(page.locator('h1'), route).toHaveCount(1);
+  }
+});
+
+test('the grid asteroid is decorative inside its labelled tile', async ({ page }) => {
+  await page.goto('/v2');
+  const stage = page.locator('.v2-asteroid-tile .mission-asteroid');
+  await expect(stage).not.toHaveAttribute('role', /./);
+  await expect(stage).not.toHaveAttribute('aria-label', /.*/);
+});
+
+test('the careers tile is marked current in the careers window and does nothing on click', async ({ page }) => {
+  const urls: string[] = [];
+  await page.goto('/v2/careers');
+  page.on('request', (r) => { if (r.isNavigationRequest()) urls.push(r.url()); });
+  const tile = page.locator('[data-tile=careers]');
+  await expect(tile).toHaveAttribute('aria-current', 'page');
+  await expect(tile).toHaveCSS('outline-style', 'solid');
+  await tile.click();
+  await page.waitForTimeout(600);
+  expect(await tile.evaluate((el) => el.classList.contains('hit'))).toBe(false);
+  expect(urls).toEqual([]);
+  await page.goto('/v2/about');
+  await expect(page.locator('[data-tile=careers]')).not.toHaveAttribute('aria-current', /./);
+});
+
+test('a link clicked after a tile cancels the tile', async ({ page }) => {
+  const urls: string[] = [];
+  page.on('request', (r) => { if (r.isNavigationRequest()) urls.push(r.url()); });
+  // hold the second navigation open past the tile's delay, so the old page is still alive when the timer is due
+  await page.route('**/v2/about**', async (route) => { await new Promise((r) => setTimeout(r, 1000)); await route.continue(); });
+  await page.goto('/v2');
+  await page.evaluate(() => {
+    document.querySelector('[data-tile=careers]')!.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+    (document.querySelector('.v2-index a[href="/v2/about"]') as HTMLAnchorElement).click();
+  });
+  await page.waitForURL(/\/v2\/about\/?$/);
+  await page.waitForTimeout(500);
+  expect(path(page)).toBe('/v2/about');
+  expect(urls.filter((u) => /\/v2\/careers/.test(u))).toEqual([]);
 });

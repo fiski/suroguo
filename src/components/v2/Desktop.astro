@@ -38,7 +38,7 @@ const rock = missions.find((m) => m.data.model) ?? missions[0];
     </p>
   </nav>
 
-  <a class="v2-tile t-careers" href="/v2/careers" data-tile="careers">
+  <a class="v2-tile t-careers" href="/v2/careers" data-tile="careers" aria-current={current === 'careers' ? 'page' : undefined}>
     <span class="v2-label">Careers <i>{ROLES.length}</i></span>
     <span class="v2-tile-body"><span class="v2-tile-line">{ROLES.length} open roles /</span></span>
   </a>
@@ -47,7 +47,7 @@ const rock = missions.find((m) => m.data.model) ?? missions[0];
     <a class="v2-tile v2-asteroid-tile t-asteroid" href="/v2/missions" data-tile="asteroid">
       <span class="v2-label">{rock.data.name} <i>Live</i></span>
       <span class="v2-tile-body">
-        <AsteroidTile held={open} model={rock.data.model?.src ?? ''} still={rock.data.model?.still ?? rock.data.image} alt="" />
+        <AsteroidTile held={open} model={rock.data.model?.src ?? ''} still={rock.data.model?.still ?? rock.data.image} />
       </span>
     </a>
 
@@ -137,8 +137,9 @@ const rock = missions.find((m) => m.data.model) ?? missions[0];
     background-size: 100% 220%; mix-blend-mode: screen;
     animation: v2-sweep 0.45s steps(9) forwards;
   }
-  .v2-tile.active { outline: 1px solid var(--scan); outline-offset: -1px; z-index: 1; }
-  .v2-tile.active .v2-label { color: var(--scan); }
+  .v2-tile.active, .v2-tile[aria-current='page'] { outline: 1px solid var(--scan); outline-offset: -1px; z-index: 1; }
+  .v2-tile.active .v2-label, .v2-tile[aria-current='page'] .v2-label { color: var(--scan); }
+  .v2-tile[aria-current='page'] { cursor: default; }
   @keyframes v2-sweep { from { background-position: 0 100%; } to { background-position: 0 -20%; } }
   @keyframes v2-blink { 33% { background: var(--fg); color: var(--bg); } 66% { background: var(--bg); } }
   :global(html.reduced) .v2-tile.hit, :global(html.reduced) .v2-tile.hit::after { animation: none; }

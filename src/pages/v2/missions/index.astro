@@ -16,4 +16,8 @@ import SurveyGrid from '../../../components/SurveyGrid.astro';
 
 <style>
   .survey-section { padding-block: 4rem; }
+  /* SurveyGrid's two-column stage keeps v1's 20rem floor, which with its 16 / 10 ratio pushes it wider than a small
+     desktop window's column. Here the ratio alone sizes it. Outranks the scoped `.stage[data-astro-cid]`, since
+     this page's styles load before the component's. */
+  .survey-section :global(.survey .stage) { min-height: 0; }
 </style>
