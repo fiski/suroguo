@@ -1,10 +1,7 @@
 ---
-import { getCollection, render } from 'astro:content';
+import { getCollection } from 'astro:content';
 import Base from '../../layouts/Base.astro';
-import Timeline from '../../components/Timeline.astro';
-import BracketFrame from '../../components/BracketFrame.astro';
-import HudReadout from '../../components/HudReadout.astro';
-import MissionAsteroid from '../../components/MissionAsteroid.astro';
+import MissionDetail from '../../components/sections/MissionDetail.astro';
 
 export async function getStaticPaths() {
   const missions = await getCollection('missions');
@@ -13,48 +10,7 @@ export async function getStaticPaths() {
 
 const { mission } = Astro.props;
 const m = mission.data;
-const { Content } = await render(mission);
-const facts = [
-  { label: 'Status', value: m.status },
-  ...(m.crew ? [{ label: 'Crew', value: String(m.crew) }] : []),
-  ...(m.valueUsd ? [{ label: 'Est. value', value: `US$${m.valueUsd}` }] : []),
-  ...(m.composition ? [{ label: 'Composition', value: m.composition.join(', ') }] : []),
-];
 ---
 <Base title={m.name} description={m.summary}>
-  <article class="wrap mission">
-    <header class="head">
-      <div>
-        <p class="eyebrow label">{m.label}</p>
-        <h1>{m.name}</h1>
-        <div class="body"><Content /></div>
-      </div>
-      <BracketFrame>
-        {m.model
-          ? <MissionAsteroid model={m.model.src} still={m.model.still} alt={m.model.alt} />
-          : <img src={m.image} alt={m.imageAlt} data-clue={m.order === 1 ? 'crew-target' : undefined} />}
-      </BracketFrame>
-    </header>
-
-    <div class="facts"><HudReadout items={facts} /></div>
-
-    <section aria-labelledby="record">
-      <h2 id="record">Mission record</h2>
-      <Timeline events={m.timeline} />
-    </section>
-
-    <p class="cta"><a class="button" href="/apply">Join the journey</a></p>
-  </article>
+  <MissionDetail mission={mission} />
 </Base>
-
-<style>
-  .mission { padding-top: 4rem; }
-  .head { display: grid; grid-template-columns: 1.1fr 1fr; gap: clamp(2rem, 5vw, 6rem); align-items: center; }
-  .head img { width: 100%; aspect-ratio: 1; object-fit: cover; filter: grayscale(1); mix-blend-mode: lighten; }
-  .facts { margin: 4rem 0; padding: 2rem 0; border-block: 1px solid var(--hair); }
-  .facts :global(dd) { white-space: normal; }
-  .eyebrow.label { font-family: var(--font-mono); font-size: var(--step--1); }
-  #record { margin-bottom: 2.5rem; }
-  .cta { margin-top: 4rem; }
-  @media (max-width: 48rem) { .head { grid-template-columns: 1fr; } }
-</style>

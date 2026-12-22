@@ -1,6 +1,9 @@
 ---
 /** Home-page pointer to /operations: one line, five tiny dot tracks (one per stage), a link. */
 import { STAGES } from '../lib/operations';
+import { linkFor, type Base } from '../lib/v2';
+interface Props { base?: Base }
+const { base = '' } = Astro.props;
 const TRACK = 12;
 ---
 <div class="ops-teaser-body">
@@ -16,7 +19,7 @@ const TRACK = 12;
       );
     })}
   </ol>
-  <a class="link-more" href="/operations">See how we open Bennu <span aria-hidden="true">→</span></a>
+  <a class="link-more" href={linkFor(base, '/operations')}>See how we open Bennu <span aria-hidden="true">→</span></a>
 </div>
 
 <style>

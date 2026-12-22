@@ -1,10 +1,12 @@
 ---
 import type { CollectionEntry } from 'astro:content';
+import { linkFor, type Base } from '../lib/v2';
 import BracketFrame from './BracketFrame.astro';
 import HudReadout from './HudReadout.astro';
-interface Props { mission: CollectionEntry<'missions'>; flip?: boolean }
-const { mission, flip = false } = Astro.props;
+interface Props { mission: CollectionEntry<'missions'>; flip?: boolean; base?: Base }
+const { mission, flip = false, base = '' } = Astro.props;
 const m = mission.data;
+const href = linkFor(base, `/missions/${mission.id}`);
 const items = [
   { label: 'Target', value: m.name },
   { label: 'Status', value: m.status },
@@ -17,9 +19,9 @@ const items = [
     <h2>{m.label}</h2>
     <p>{m.summary}</p>
     <HudReadout items={items} />
-    <a class="link-more" href={`/missions/${mission.id}`}>Read more about {m.name}</a>
+    <a class="link-more" href={href}>Read more about {m.name}</a>
   </div>
-  <a class="media" href={`/missions/${mission.id}`} tabindex="-1" aria-hidden="true">
+  <a class="media" href={href} tabindex="-1" aria-hidden="true">
     <BracketFrame><img src={m.image} alt="" loading="lazy" /></BracketFrame>
   </a>
 </article>

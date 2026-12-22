@@ -6,6 +6,7 @@ import SurveyGrid from '../components/SurveyGrid.astro';
 import HeroAsteroid from '../components/HeroAsteroid.astro';
 import HudReadout from '../components/HudReadout.astro';
 import OrbitDiagram from '../components/OrbitDiagram.astro';
+import CorporateClosing from '../components/sections/CorporateClosing.astro';
 import OperationsTeaser from '../components/OperationsTeaser.astro';
 import { countdown } from '../lib/countdown';
 import { HERO_LINES } from '../lib/typewriter';
@@ -44,13 +45,7 @@ const missions = (await getCollection('missions')).sort((a, b) => a.data.order -
     <div class="wrap">
       <HudReadout class="countdown-hud" items={[{ label: 'T-minus', value: tMinus, id: 'hud-countdown' }]} />
     </div>
-    <div class="wrap closing-grid" data-reveal>
-      <div>
-        <h2 id="closing-h">Mankind was not made to stay home.</h2>
-        <p>If you have ever looked up and felt that someone should go, it might be you.</p>
-      </div>
-      <a class="button" href="/apply">Join Voyage 2030</a>
-    </div>
+    <CorporateClosing />
   </section>
 </Base>
 
@@ -103,12 +98,9 @@ const missions = (await getCollection('missions')).sort((a, b) => a.data.order -
   }
   .actions { margin-top: 1.75rem; }
   .targets { padding-top: clamp(4rem, 9vw, 7rem); }
-  .closing-grid { display: flex; justify-content: space-between; align-items: flex-end; gap: 1.5rem 3rem; flex-wrap: wrap; margin-top: clamp(1.5rem, 4vw, 3rem); }
-  .closing-grid h2 { margin-bottom: 0.75rem; }
   .orbit-band { overflow-x: clip; }
   .ops-teaser { padding-block: 4rem 2rem; }
   .survey-section { padding-block: 4rem; }
   .closing { padding-block: 4rem 6rem; }
-  .closing p { color: var(--muted); }
   .closing :global(.countdown-hud) { margin-top: clamp(1rem, 3vw, 2rem); }
 </style>

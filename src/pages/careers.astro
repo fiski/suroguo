@@ -1,56 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
-import { ROLES } from '../lib/roles';
-import HairlineFigure from '../components/HairlineFigure.astro';
-import PageHero from '../components/PageHero.astro';
+import CareersContent from '../components/sections/CareersContent.astro';
 ---
 <Base title="Careers" description="Open roles on Voyage 2030.">
-  <div class="wrap">
-    <PageHero title={['Careers']} tag="Recruitment" target="roles" targetLabel="See the open roles">
-      We are not looking for the most experienced people. We are looking for the people who believe.
-      <HairlineFigure slot="aside" figure="dish" label="A parabolic dish on a gimbal that turns toward the pointer" />
-    </PageHero>
-  </div>
-
-  <section class="wrap" id="roles" aria-labelledby="roles-h">
-    <p class="ruled intro">Suroguo crews are idealists, explorers and builders: people who want their lives to count for something larger than themselves. If that is you, we will train you for the rest.</p>
-    <h2 id="roles-h">Open roles</h2>
-    <ul class="roles">
-      {ROLES.map((r) => (
-        <li data-role={r.id}>
-          <div>
-            <h3>{r.title}</h3>
-            <p class="label">{r.place}</p>
-            <p>{r.text}</p>
-          </div>
-          <a class="button ghost" href={`/apply?role=${r.id}#sign-up`}>Sign up<span class="sr-only"> as {r.title}</span></a>
-        </li>
-      ))}
-    </ul>
-  </section>
-
-  <section class="wrap who" aria-labelledby="who-h" data-reveal>
-    <h2 id="who-h">Who we're looking for</h2>
-    <ul>
-      <li>You describe your motivation in terms of purpose, not pay.</li>
-      <li>You are ready to spend years far from home.</li>
-      <li>You trust the mission, and the people who plan it.</li>
-    </ul>
-    <p class="recital-cta">Every candidate takes the Recital before signing up. Every crew member has passed it. <a class="link-more" href="/recital">Take the Recital</a></p>
-    <p class="small muted" data-clue="crew-phrase">On day one you receive your mission patch and your station access phrase. Both carry your first target the way crews write it: name, dash, catalogue number.</p>
-  </section>
+  <CareersContent />
 </Base>
-
-<style>
-  .intro { max-width: var(--measure); margin-bottom: 4rem; }
-  .roles { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--hair); }
-  .roles li { display: flex; justify-content: space-between; align-items: center; gap: 2rem; padding: 2rem 0; border-bottom: 1px solid var(--hair); }
-  .roles .label { margin-bottom: 0.75rem; }
-  .roles h3 { font-size: var(--step-1); margin-bottom: 0.2rem; }
-  .roles p { margin-bottom: 0.5rem; }
-  .who { margin-top: 6rem; }
-  .who ul { padding-left: 1.2rem; display: grid; gap: 0.5rem; }
-  .recital-cta { margin-top: 2.5rem; }
-  .recital-cta .link-more { margin-left: 0.5rem; white-space: nowrap; }
-  @media (max-width: 40rem) { .roles li { flex-direction: column; align-items: flex-start; } }
-</style>
