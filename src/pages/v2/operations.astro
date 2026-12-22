@@ -17,7 +17,14 @@ import OperationsContent from '../../components/sections/OperationsContent.astro
      scene fills the body's height (container units) rather than the viewport's. */
   @media (min-width: 64rem) and (min-height: 36rem) {
     .v2-window-body:has(.story) { container-type: size; }
+  }
+  @media (min-width: 64rem) and (min-height: 36rem) and (orientation: landscape) {
     .v2-window-body .story .scene-slot { height: calc(100cqh - var(--rail-h)); } /* outranks the section's scoped rule */
+  }
+  /* portrait keeps the section's stacked layout (scene on top, documents beneath), sized to the body */
+  @media (min-width: 64rem) and (min-height: 36rem) and (orientation: portrait) {
+    .v2-window-body .story .scene-slot { height: calc(45cqh - var(--rail-h)); }
+    .v2-window-body .story .stage-doc { scroll-margin-top: 45cqh; }
   }
   /* Below the desktop the document scrolls: the body lets go of its own overflow so the rail and scene stick to the
      page, as on v1. */

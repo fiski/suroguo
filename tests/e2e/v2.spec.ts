@@ -328,3 +328,24 @@ test('operations scene goes live inside the window', async ({ page }) => {
   await expect(page.locator('#ops-scene')).toHaveAttribute('data-state', 'live', { timeout: 15000 });
   expect(errors).toEqual([]);
 });
+
+test('operations window keeps the stacked layout in portrait, sized to the body', async ({ page }) => {
+  const errors = errorsOf(page);
+  await page.setViewportSize({ width: 1024, height: 1400 });
+  await page.goto('/v2/operations');
+  const body = page.locator('.v2-window-body');
+  const b = (await body.boundingBox())!;
+  const slot = (await page.locator('.scene-slot').boundingBox())!;
+  expect(slot.height).toBeLessThan(b.height * 0.6);
+  // scroll the body so the second stage document sits in the lower part, under the pinned scene
+  await body.evaluate((el) => {
+    const doc = el.querySelectorAll<HTMLElement>('.stage-doc')[1];
+    el.scrollTop += doc.getBoundingClientRect().top - (el.getBoundingClientRect().top + el.clientHeight * 0.6);
+  });
+  await page.waitForTimeout(200);
+  const s2 = (await page.locator('.scene-slot').boundingBox())!;
+  const d = (await page.locator('.stage-doc').nth(1).boundingBox())!;
+  expect(d.y).toBeGreaterThanOrEqual(s2.y + s2.height - 1); // not covered by the scene
+  expect(d.y).toBeLessThan(b.y + b.height); // inside the body
+  expect(errors).toEqual([]);
+});
