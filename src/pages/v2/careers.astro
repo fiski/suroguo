@@ -1,0 +1,15 @@
+---
+import V2Base from '../../layouts/V2Base.astro';
+import Desktop from '../../components/v2/Desktop.astro';
+import Window from '../../components/v2/Window.astro';
+import CareersContent from '../../components/sections/CareersContent.astro';
+import CorporateClosing from '../../components/sections/CorporateClosing.astro';
+---
+<V2Base title="Careers" description="Open roles on Voyage 2030.">
+  <Desktop open>
+    <Window crumbs={['CAREERS']} status="/v2/careers">
+      <CareersContent base="/v2" />
+      <CorporateClosing base="/v2" />
+    </Window>
+  </Desktop>
+</V2Base>

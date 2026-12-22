@@ -1,0 +1,64 @@
+---
+/**
+ * v2 window chrome: a title bar (SYS / crumbs, an optional back step, X), a body that scrolls on its own, and a
+ * status line. The window carries view-transition-name v2-window, so page loads wipe it in and out (see V2Base).
+ */
+interface Props {
+  crumbs: string[];
+  back?: { href: string; label: string };
+  status: string;
+  close?: string;
+}
+const { crumbs, back, status, close = '/v2' } = Astro.props;
+---
+<section class="v2-window" role="dialog" aria-labelledby="v2-window-title">
+  <div class="v2-window-bar">
+    <p class="v2-window-title" id="v2-window-title"><span class="v2-window-sys">SYS / </span>{crumbs.join(' / ')}</p>
+    {back && <a class="v2-window-back" href={back.href}><span aria-hidden="true">&lt; </span>{back.label}</a>}
+    <a class="v2-close" href={close} aria-label="Close window">X</a>
+  </div>
+  <div class="v2-window-body" data-scroller tabindex="0">
+    <slot />
+  </div>
+  <div class="v2-window-status">
+    <span>{status}</span>
+    <span aria-hidden="true">ESC CLOSE</span>
+  </div>
+</section>
+
+<style>
+  .v2-window {
+    view-transition-name: v2-window;
+    display: flex; flex-direction: column;
+    background: var(--bg);
+    border: 1px solid var(--hair-strong);
+  }
+  .v2-window-bar {
+    flex: none; display: flex; align-items: stretch; min-height: 2.25rem;
+    border-bottom: 1px solid var(--hair-strong);
+    font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.14em; text-transform: uppercase;
+  }
+  .v2-window-title { flex: 1; min-width: 0; margin: 0; max-width: none; padding: 0 0.9rem; display: flex; align-items: center; }
+  .v2-window-sys { color: var(--muted); white-space: pre; }
+  .v2-window-back, .v2-close {
+    display: flex; align-items: center; justify-content: center; text-decoration: none; color: var(--fg);
+    border-left: 1px solid var(--hair-strong);
+  }
+  .v2-window-back { padding: 0 0.9rem; white-space: nowrap; }
+  .v2-close { width: 2.6rem; }
+  .v2-window-back:hover, .v2-close:hover { background: var(--fg); color: var(--bg); }
+  .v2-window-back:focus-visible, .v2-close:focus-visible { outline-offset: -2px; }
+
+  .v2-window-body { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; padding-block: 0 2.5rem; }
+  .v2-window-body:focus-visible { outline-offset: -2px; }
+  /* section components keep their own styles; only their gutters follow the window's padding */
+  .v2-window-body :global(.wrap) { max-width: none; padding-inline: clamp(1rem, 2.2vw, 2rem); }
+
+  .v2-window-status {
+    flex: none; display: flex; justify-content: space-between; align-items: center; gap: 1rem;
+    min-height: 1.75rem; padding: 0 0.9rem;
+    border-top: 1px solid var(--hair-strong);
+    font-family: var(--font-mono); font-size: 0.6875rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted);
+  }
+  .v2-window-status span:first-child { text-transform: none; }
+</style>

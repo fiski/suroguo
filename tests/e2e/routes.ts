@@ -11,3 +11,5 @@ export const FRONT_ROUTES = [
   '/recital',
   '/credits',
 ];
+
+export const V2_ROUTES = ['/v2', '/v2/careers'];

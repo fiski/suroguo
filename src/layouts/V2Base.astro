@@ -1,0 +1,75 @@
+---
+/**
+ * v2 layout: the corporate site as a fixed desktop. At desktop size the document never scrolls; only the open
+ * window's body does. Every window is its own page, and page loads between them run as cross-document view
+ * transitions, so the desktop stays put and only the window changes.
+ */
+import BaseHead from '../components/BaseHead.astro';
+import Header from '../components/Header.astro';
+import { V2_PUBLIC } from '../lib/v2';
+
+interface Props { title: string; description?: string }
+const { title, description = 'Suroguo recruits the crews who will carry mankind into the asteroid belt.' } = Astro.props;
+---
+<!doctype html>
+<html lang="en" class="v2">
+  <head>
+    <BaseHead title={title} description={description} noindex={!V2_PUBLIC} />
+    <!-- the transition opt-in, inline so it is parsed before the first render whatever the bundled CSS is doing -->
+    <style is:inline>@view-transition { navigation: auto; }</style>
+    <!-- a page left mid-transition aborts it; its promises then reject, which is expected, not an error.
+         Inline in the head so the listener exists before the first render, when pagereveal fires. -->
+    <script is:inline>
+      (function () {
+        var quiet = function (e) {
+          var vt = e.viewTransition;
+          if (vt) [vt.ready, vt.finished, vt.updateCallbackDone].forEach(function (p) { p && p.catch(function () {}); });
+        };
+        addEventListener('pagereveal', quiet);
+        addEventListener('pageswap', quiet);
+      })();
+    </script>
+  </head>
+  <body class="v2-body">
+    <Header version="v2" />
+    <main id="main" class="v2-main"><slot /></main>
+    <script>import '../scripts/motion';</script>
+    <script>import '../scripts/v2-desktop';</script>
+  </body>
+</html>
+
+<style is:global>
+  /* The desktop is the same on every page: no root crossfade, only the window moves. */
+  ::view-transition-old(root),
+  ::view-transition-new(root) { animation: none; }
+
+  /* Opening: the window wipes in from the right in steps. Closing: it wipes back out. */
+  ::view-transition-new(v2-window):only-child { animation: v2-wipe-in 380ms steps(12) both; }
+  ::view-transition-old(v2-window):only-child { animation: v2-wipe-out 380ms steps(12) both; }
+  /* Window to window: a quick crossfade. */
+  ::view-transition-old(v2-window) { animation: v2-fade-out 150ms linear both; }
+  ::view-transition-new(v2-window) { animation: v2-fade-in 150ms linear both; }
+  ::view-transition-group(v2-window) { animation-duration: 150ms; }
+
+  @keyframes v2-wipe-in { from { clip-path: inset(0 0 0 100%); } to { clip-path: inset(0); } }
+  @keyframes v2-wipe-out { from { clip-path: inset(0); } to { clip-path: inset(0 0 0 100%); } }
+  @keyframes v2-fade-in { from { opacity: 0; } }
+  @keyframes v2-fade-out { to { opacity: 0; } }
+
+  html.reduced::view-transition-group(*),
+  html.reduced::view-transition-old(*),
+  html.reduced::view-transition-new(*) { animation: none !important; }
+  @media (prefers-reduced-motion: reduce) {
+    ::view-transition-group(*),
+    ::view-transition-old(*),
+    ::view-transition-new(*) { animation: none !important; }
+  }
+
+  /* Desktop size: a fixed screen, header on top, the desktop filling the rest. */
+  @media (min-width: 64rem) and (min-height: 36rem) {
+    html.v2, .v2-body { height: 100svh; overflow: hidden; }
+    .v2-body { display: flex; flex-direction: column; }
+    .v2-body > .site-header { flex: none; }
+    .v2-main { flex: 1; min-height: 0; }
+  }
+</style>
