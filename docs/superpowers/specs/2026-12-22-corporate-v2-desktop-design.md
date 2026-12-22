@@ -81,7 +81,7 @@ Chosen: 1, by the user, on the recommendation that it gives the same result as 2
 ## Settled after the builder check (Claude's calls)
 
 - **Tile to window mapping** (from the mockup): asteroid and missions tiles open Missions; verse opens About; countdown and orbit open Voyage; operations and telemetry open Operations; careers opens Careers.
-- **Voyage window** holds the countdown, the orbit chart at full size and the timeline.
+- **Voyage window** holds the countdown and the orbit chart at full size (v1 has no voyage timeline).
 - **Credits** stay reachable: the Staff link and a Credits link sit at the foot of the index column (a `/v2/credits` window is not needed; the link goes to v1's `/credits`).
 - **The toggle on pages without a v2 counterpart** (`/apply`, `/recital`, `/credits`) goes to `/v2`.
 - **GPU baseline:** measure the v2 grid against `/corporate`, not `/` (which is now the divider page).
