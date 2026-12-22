@@ -174,6 +174,9 @@ test.describe('no JS', () => {
 });
 
 const OPEN_ROWS = INDEX.filter((r) => V2_ROUTES.includes(r.href));
+test('every index row has a v2 route', () => {
+  expect(OPEN_ROWS.length).toBe(INDEX.length);
+});
 const CRUMB: Record<string, string> = { about: 'ABOUT', missions: 'MISSIONS', operations: 'OPERATIONS', careers: 'CAREERS', voyage: 'VOYAGE 2030' };
 for (const row of OPEN_ROWS) {
   test(`every window opens from its index row: ${row.label}`, async ({ page }) => {
@@ -196,6 +199,8 @@ test('missions nest with a back step', async ({ page }) => {
   await expect(page.locator('[role=dialog]')).toContainText('SYS / MISSIONS / 162173 RYUGU');
   await expect(page.locator('.v2-window-back')).toHaveAttribute('href', '/v2/missions');
   await expect(page.locator('.v2-window .mission-asteroid')).toHaveAttribute('data-state', 'live', { timeout: 15000 });
+  await page.click('.v2-window-back');
+  await expect(page).toHaveURL(/\/v2\/missions\/?$/);
   await page.goto('/v2/missions/bennu');
   await expect(page.locator('[data-clue="crew-target"]')).toBeAttached();
   expect(errors).toEqual([]);
@@ -290,4 +295,36 @@ test('orbit labels stay at 11px or more at the smallest desktop', async ({ page 
   for (const s of sizes) expect(s).toBeGreaterThanOrEqual(11);
   await expect(page.locator('[data-tile=orbit]')).toContainText('HELIOS');
   await expect(page.locator('[data-tile=orbit]')).toContainText('TERRA');
+});
+
+test('operations window maps its own scroll to the stage rail', async ({ page }) => {
+  const errors = errorsOf(page);
+  await page.goto('/v2/operations');
+  await expect(page.locator('[role=dialog]')).toContainText('SYS / OPERATIONS');
+  const body = page.locator('.v2-window-body');
+  // scroll the window body until the third stage document's top has passed the body's middle
+  await body.evaluate((el) => {
+    const doc = el.querySelectorAll<HTMLElement>('.stage-doc')[2];
+    const mid = el.getBoundingClientRect().top + el.clientHeight / 2;
+    el.scrollTop += doc.getBoundingClientRect().top - mid + 40;
+  });
+  await expect(page.locator('.stage-rail a[aria-current="step"]')).toHaveAttribute('href', '#extraction');
+  await expect(page.locator('.stage-rail a[aria-current]')).toHaveCount(1);
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  // the rail and the scene stay pinned inside the body
+  const b = (await body.boundingBox())!;
+  const rail = (await page.locator('.stage-rail').boundingBox())!;
+  expect(Math.abs(rail.y - b.y)).toBeLessThanOrEqual(1);
+  const slot = (await page.locator('.scene-slot').boundingBox())!;
+  expect(slot.y).toBeGreaterThanOrEqual(rail.y + rail.height - 1);
+  expect(slot.y + slot.height).toBeLessThanOrEqual(b.y + b.height + 1);
+  expect(errors).toEqual([]);
+});
+
+test('operations scene goes live inside the window', async ({ page }) => {
+  const errors = errorsOf(page);
+  await page.goto('/v2/operations');
+  await page.locator('.v2-window #survey').scrollIntoViewIfNeeded();
+  await expect(page.locator('#ops-scene')).toHaveAttribute('data-state', 'live', { timeout: 15000 });
+  expect(errors).toEqual([]);
 });

@@ -3,6 +3,9 @@
  * the last stage document whose top has crossed the viewport middle; the moment is on while a cinematic line's band
  * covers the middle. The stage rail marks the same active stage (aria-current), with or without the 3D scene.
  * Native scrolling only: this listens, it never moves the page.
+ * Inside a v2 window the story scrolls in the window body ([data-scroller]), not the document: then the body's scroll,
+ * its middle and its clip box take the place of the window's. Where that body does not clip (small screens, where
+ * the document scrolls), the window is used as on v1.
  */
 import { activeStage } from '../lib/operations';
 import { startOperationsScene, type OpsHandle } from './operations-scene';
@@ -18,9 +21,13 @@ if (story && scene && labels) {
   const tabs = [...document.querySelectorAll<HTMLAnchorElement>('.stage-rail a')];
   let handle: OpsHandle | null = null;
   let marked = -1;
+  const holder = story.closest<HTMLElement>('[data-scroller]');
+  const own = () => (holder && getComputedStyle(holder).overflowY !== 'visible' ? holder : null); // read live: a resize can cross the v2 breakpoint
+  const scroller = own();
 
   const read = () => {
-    const mid = innerHeight / 2;
+    const box = own();
+    const mid = box ? box.getBoundingClientRect().top + box.clientHeight / 2 : innerHeight / 2;
     const stage = activeStage(docs.map((d) => d.getBoundingClientRect().top), mid);
     const moment = moments.some((m) => { const r = m.getBoundingClientRect(); return r.top <= mid && r.bottom >= mid; });
     return { stage, moment };
@@ -49,9 +56,10 @@ if (story && scene && labels) {
       (window as unknown as { suroguoOps?: OpsHandle }).suroguoOps = h;
       apply(); // the visitor may have moved on while the model loaded
     });
-  }, { rootMargin: '600px 0px' });
+  }, { root: scroller, rootMargin: '600px 0px' });
   io.observe(story);
 
+  holder?.addEventListener('scroll', onScroll, { passive: true });
   addEventListener('scroll', onScroll, { passive: true });
   addEventListener('resize', onScroll, { passive: true });
   addEventListener('hashchange', onScroll);
