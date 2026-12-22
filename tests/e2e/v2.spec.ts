@@ -439,11 +439,12 @@ test.describe('reduced motion', () => {
   });
 });
 
-test('telemetry animates and orbit has SMIL motion', async ({ page }) => {
+test('telemetry animates and the orbit disk runs', async ({ page }) => {
   await page.goto('/v2');
   const name = await page.locator('[data-tile=telemetry] rect').first().evaluate((e) => getComputedStyle(e).animationName);
   expect(name).not.toBe('none');
-  await expect(page.locator('[data-tile=orbit] animateMotion')).toHaveCount(2);
+  await expect(page.locator('[data-tile=orbit] [data-orbit-field]')).toHaveAttribute('data-state', 'live', { timeout: 15000 });
+  await expect(page.locator('[data-tile=orbit] canvas')).toHaveCount(1);
   await expect(page.locator('[data-tile=orbit]')).toContainText('HELIOS');
   await expect(page.locator('[data-tile=orbit]')).toContainText('TERRA');
 });

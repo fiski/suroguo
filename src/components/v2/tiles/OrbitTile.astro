@@ -1,36 +1,61 @@
 ---
 /**
- * Helios, Terra and the target on two ellipses, moved by SMIL animateMotion (no JS per frame). Under reduced
- * motion the script pauses the animations, so the bodies sit where they start.
+ * Helios, Terra and the target as a particle disk (src/scripts/orbit-field.ts), started once the page has arrived with no
+ * window open (else on the first close, like the grid asteroid). It holds (stops drawing) while a window covers the field ('v2:window', from src/scripts/v2-router.ts) and goes on
+ * when the window closes. Without WebGL (or without scripts) the plain two-ellipse chart shows instead.
  */
 ---
 <span class="v2-orbit-key" aria-hidden="true"><span><i class="sun"></i>HELIOS</span><span><i class="terra"></i>TERRA</span></span>
-<svg class="v2-orbit" viewBox="0 0 400 140" aria-hidden="true" data-orbit>
+<div class="v2-orbit-stage" data-state="static" data-orbit-field aria-hidden="true"></div>
+<svg class="v2-orbit" viewBox="0 0 400 140" aria-hidden="true">
   <g fill="none" stroke="var(--hair-strong)" stroke-width="0.6">
     <ellipse cx="200" cy="70" rx="70" ry="28" />
     <ellipse cx="200" cy="70" rx="170" ry="56" stroke-dasharray="2 4" />
   </g>
   <circle cx="200" cy="70" r="4" fill="var(--fg)" />
-  <g>
-    <circle r="2.5" fill="var(--scan)" />
-    <animateMotion dur="12s" repeatCount="indefinite" path="M270 70 A70 28 0 1 1 130 70 A70 28 0 1 1 270 70 Z" />
-  </g>
-  <circle r="2.5" fill="var(--fg)">
-    <animateMotion dur="30s" repeatCount="indefinite" path="M370 70 A170 56 0 1 1 30 70 A170 56 0 1 1 370 70 Z" />
-  </circle>
+  <circle cx="200" cy="98" r="2.5" fill="var(--scan)" />
+  <circle cx="320" cy="110" r="2.5" fill="var(--fg)" />
 </svg>
 
 <script>
-  const svg = document.querySelector<SVGSVGElement>('[data-orbit]');
-  if (svg && document.documentElement.classList.contains('reduced')) {
-    svg.pauseAnimations();
-    svg.setCurrentTime(0);
-  }
+  import { startOrbitField, type OrbitFieldHandle } from '../../../scripts/orbit-field';
+  const w = window as unknown as { suroguoRevealed?: Promise<void> };
+  const stage = document.querySelector<HTMLElement>('[data-orbit-field]');
+  let open = !!document.querySelector('.v2-desktop.is-open');
+  let handle: OrbitFieldHandle | null = null;
+  const start = () => {
+    if (!stage || handle) return;
+    const canvas = document.createElement('canvas');
+    canvas.className = 'v2-orbit-canvas';
+    stage.append(canvas);
+    handle = startOrbitField(canvas);
+    if (!handle) { canvas.remove(); stage.dataset.state = 'fallback'; return; }
+    handle.hold(open);
+    stage.dataset.state = 'live';
+  };
+  // one WebGL view at a time: a page loaded with a window open (which may run its own scene) starts the disk on the
+  // first close, once that wipe is done
+  if (!open) (w.suroguoRevealed ?? Promise.resolve()).then(() => { if (!open) start(); });
+  addEventListener('v2:window', (e) => {
+    const { detail } = e as CustomEvent<{ open: boolean; settled: Promise<unknown> }>;
+    open = detail.open;
+    handle?.hold(open);
+    if (!open && !handle) detail.settled.then(() => { if (!open) start(); });
+  });
 </script>
 
 <style>
+  /* the stage covers the whole tile (the tile body is unpositioned for it, in Desktop.astro); label and key sit over it */
+  .v2-orbit-stage { position: absolute; inset: 0; pointer-events: none; }
   .v2-orbit { width: 90%; height: 90%; }
-  .v2-orbit-key { position: absolute; left: 0; bottom: 0; display: flex; flex-direction: column; gap: 0.2rem; font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: var(--track); text-transform: uppercase; color: var(--muted); }
+  /* with scripts the plain chart only shows when the disk cannot start */
+  :global(html.js) .v2-orbit-stage:not([data-state='fallback']) ~ .v2-orbit { visibility: hidden; }
+  .v2-orbit-stage :global(.v2-orbit-canvas) { position: absolute; inset: 0; width: 100%; height: 100%; display: block; animation: v2-orbit-in 1.2s ease both; }
+  @keyframes v2-orbit-in { from { opacity: 0; } }
+  .v2-orbit-key { position: absolute; z-index: 1; left: 0.9rem; bottom: 0.75rem; display: flex; flex-direction: column; gap: 0.2rem; font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: var(--track); text-transform: uppercase; color: var(--muted); }
   .v2-orbit-key i { display: inline-block; width: 0.5rem; height: 0.5rem; margin-right: 0.5rem; border-radius: 50%; background: var(--fg); }
   .v2-orbit-key i.terra { background: var(--scan); }
+  @media (prefers-reduced-motion: reduce) {
+    .v2-orbit-stage :global(.v2-orbit-canvas) { animation: none; }
+  }
 </style>
