@@ -62,7 +62,7 @@ document.addEventListener('click', (e) => {
   }
   if (tile.getAttribute('aria-current') === 'page') { e.preventDefault(); return; }
   e.preventDefault();
-  if (root.classList.contains('reduced')) { go(tile.href); return; }
+  if (root.classList.contains('reduced')) { go(tile.href, 'push', tile); return; }
   // a click with no press just before it (Enter on a focused tile) lights the tile from its middle; the delay
   // counts from the press, so the time the button was held is not added on top of it
   let wait = DELAY;
@@ -71,7 +71,7 @@ document.addEventListener('click', (e) => {
   pressed = null;
   cancel();
   const href = tile.href;
-  pending = window.setTimeout(() => go(href), wait);
+  pending = window.setTimeout(() => go(href, 'push', tile), wait);
 });
 
 const typing = (t: EventTarget | null) =>
@@ -79,7 +79,7 @@ const typing = (t: EventTarget | null) =>
 
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape' || e.repeat || e.defaultPrevented || typing(e.target)) return;
-  document.querySelector<HTMLAnchorElement>('.v2-close')?.click();
+  document.querySelector<HTMLAnchorElement>('.v2-window-slot:not(.is-leaving) .v2-close')?.click();
 });
 
 // Focus on a page load (the router does it for swaps). preventScroll keeps the body and the page where they are (a

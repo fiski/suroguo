@@ -237,17 +237,15 @@ test('a press runs to the end when the first frame is stamped before the press',
   await page.mouse.up();
 });
 
-test('a page loaded with a window starts the grid asteroid after the first closing wipe', async ({ page }) => {
+test('a page loaded with a window starts the grid asteroid after the first close has run', async ({ page }) => {
   await page.addInitScript(() => {
-    const w = window as unknown as { __vtDone?: number; __glAt?: number };
-    const start = document.startViewTransition?.bind(document);
-    if (start) {
-      document.startViewTransition = ((cb: () => unknown) => {
-        const t = start(cb as () => Promise<void>);
-        t.finished.then(() => { w.__vtDone = performance.now(); }, () => { w.__vtDone = performance.now(); });
-        return t;
-      }) as typeof document.startViewTransition;
-    }
+    const w = window as unknown as { __frameAt?: number; __frameGone?: number; __glAt?: number };
+    new MutationObserver((records) => {
+      for (const r of records) {
+        for (const n of r.addedNodes) if (n instanceof HTMLElement && n.classList.contains('v2-frame')) w.__frameAt = performance.now();
+        for (const n of r.removedNodes) if (n instanceof HTMLElement && n.classList.contains('v2-frame')) w.__frameGone = performance.now();
+      }
+    }).observe(document, { childList: true, subtree: true });
     const orig = HTMLCanvasElement.prototype.getContext;
     HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type: string, ...rest: unknown[]) {
       if (type === 'webgl2' && w.__glAt === undefined) w.__glAt = performance.now();
@@ -261,11 +259,42 @@ test('a page loaded with a window starts the grid asteroid after the first closi
   await page.waitForURL(/\/v2\/?$/);
   await expect(page.locator('.v2-asteroid-tile .mission-asteroid')).toHaveAttribute('data-state', 'live', { timeout: 15000 });
   const t = await page.evaluate(() => {
-    const w = window as unknown as { __vtDone?: number; __glAt?: number };
-    return { done: w.__vtDone, gl: w.__glAt };
+    const w = window as unknown as { __frameAt?: number; __frameGone?: number; __glAt?: number };
+    return { at: w.__frameAt, gone: w.__frameGone, gl: w.__glAt };
   });
-  expect(t.done).toBeGreaterThan(0); // the close ran as a view transition
-  expect(t.gl).toBeGreaterThanOrEqual(t.done!);
+  expect(t.at).toBeGreaterThan(0); // the close shrank a frame into the tile
+  expect(t.gone).toBeGreaterThan(t.at!);
+  expect(t.gl).toBeGreaterThanOrEqual(t.gone!);
+});
+
+test('a window grows out of the pressed tile and shrinks back into it', async ({ page }) => {
+  await page.goto('/v2');
+  const tile = page.locator('.v2-tile[data-tile="countdown"]');
+  const box = (await tile.boundingBox())!;
+  await page.evaluate(() => {
+    const w = window as unknown as { __first?: DOMRect };
+    new MutationObserver((records, mo) => {
+      for (const r of records) for (const n of r.addedNodes) {
+        if (n instanceof HTMLElement && n.classList.contains('v2-frame')) {
+          // the fill's box on the frame's first frame: the tile's
+          w.__first = (n.firstElementChild as HTMLElement).getBoundingClientRect();
+          mo.disconnect();
+        }
+      }
+    }).observe(document.body, { childList: true, subtree: true });
+  });
+  await tile.click();
+  await page.waitForURL(/\/v2\/voyage$/);
+  const first = await page.evaluate(() => (window as unknown as { __first?: DOMRect }).__first);
+  expect(first).toBeTruthy();
+  expect(Math.abs(first!.x - box.x)).toBeLessThan(2);
+  expect(Math.abs(first!.width - box.width)).toBeLessThan(2);
+  await expect(page.locator('.v2-frame')).toHaveCount(0, { timeout: 3000 }); // landed and gone
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.v2-frame')).toHaveCount(1);
+  await expect(page.locator('.v2-window-slot.is-leaving')).toHaveCount(1); // fading, out of use
+  expect(await page.locator('.v2-window-slot.is-leaving').evaluate((el) => (el as HTMLElement).inert)).toBe(true);
+  await expect(page.locator('.v2-frame, .v2-window-slot')).toHaveCount(0, { timeout: 3000 });
 });
 
 test('opening and closing a window keeps the desktop alive', async ({ page }) => {

@@ -3,7 +3,8 @@
  * v2 layout: the corporate site as a fixed desktop. At desktop size the document never scrolls; only the open
  * window's body does. Every window is its own page. With JS the desktop stays alive and windows swap in place as
  * same-document view transitions (src/scripts/v2-router.ts); a real page load between v2 pages (no JS, a reload
- * target, the v1/v2 toggle) runs as a cross-document view transition. Both use the window wipe below.
+ * target, the v1/v2 toggle) runs as a cross-document view transition. At desktop size the router grows a window out
+ * of its tile without one (src/scripts/v2-frame.ts); everything else uses the window wipe below.
  */
 import BaseHead from '../components/BaseHead.astro';
 import Header from '../components/Header.astro';
@@ -53,7 +54,8 @@ const { title, description = 'Suroguo recruits the crews who will carry mankind 
   ::view-transition-old(root),
   ::view-transition-new(root) { animation: none; }
 
-  /* Opening: the window wipes in from the right. Closing: it wipes back out. Smooth, not stepped: twelve steps
+  /* Opening (a page load, or a swap below desktop size): the window wipes in from the right. Closing: it wipes
+     back out. Smooth, not stepped: twelve steps
      in 380 ms ran at about 31 a second and read as dropped frames. Same curve as the front page's wipes. */
   ::view-transition-new(v2-window):only-child { animation: v2-wipe-in 360ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
   ::view-transition-old(v2-window):only-child { animation: v2-wipe-out 280ms cubic-bezier(0.5, 0, 0.8, 0.3) both; }

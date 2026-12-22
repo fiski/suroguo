@@ -1,8 +1,15 @@
 /**
  * The v2 desktop stays alive between windows. Every window is still its own page (links, refresh, no-JS and the
  * history all work as pages), but with JS a window link does not load that page: the router fetches it, swaps in
- * its window, header, index and title, and pushes the URL. The swap runs as a same-document view transition, so
- * the window wipes in and out (CSS in V2Base) while the grid asteroid, the verse and the tiles keep running.
+ * its window, header, index and title, and pushes the URL, while the grid asteroid, the verse and the tiles keep
+ * running.
+ *
+ * At desktop size a window grows out of its tile: an empty frame grows from the tile to the window's place and the
+ * window fades in once it lands; closing runs it back into the tile the window came from (src/scripts/v2-frame.ts,
+ * all on the compositor, no view transition: one would freeze the page while it snapshots and animate the box's
+ * size on the main thread). The tile is the one pressed, or for an index row, the back button or a window opened
+ * by link, the section's own tile (HOME). Window to window, and every swap below desktop size, runs as a
+ * same-document view transition (CSS in V2Base).
  *
  * Window scripts are mounted and stopped here (src/scripts/v2-mounts.ts): light ones with the window, heavy ones
  * (WebGL) once the wipe is done. Anything the router cannot handle (a fetch that fails, a page without the
@@ -12,8 +19,9 @@
  * returns focus to its index row. The grid asteroid tile hears 'v2:window' ({ open, settled }: settled resolves when
  * the swap's transition is done) and holds while a window covers it.
  */
-import { INDEX, sectionOf } from '../lib/v2';
+import { INDEX, sectionOf, type SectionKey } from '../lib/v2';
 import { preload, mount } from './v2-mounts';
+import { grow, shrink, finishFrame } from './v2-frame';
 
 const root = document.documentElement;
 const trim = (p: string) => p.replace(/\/+$/, '') || '/';
@@ -71,6 +79,20 @@ function addStyles(doc: Document): Promise<unknown> {
   return Promise.all(waits);
 }
 
+// ---- the frame a window grows out of and shrinks back into ----
+const DESK = matchMedia('(min-width: 64rem) and (min-height: 36rem)');
+/** The tile a section's window grows from when no tile was pressed. */
+const HOME: Record<SectionKey, string> = {
+  about: 'verse', missions: 'asteroid', operations: 'operations', careers: 'careers', voyage: 'countdown',
+};
+let openedFrom: string | null = null; // data-tile of the tile the open window grew from
+
+function tileFor(path: string, key: string | null): HTMLElement | null {
+  const section = sectionOf(path);
+  const k = key ?? (section && HOME[section]);
+  return k ? document.querySelector<HTMLElement>(`.v2-desktop [data-tile="${k}"]`) : null;
+}
+
 // ---- the window on screen and what it runs ----
 let stopLight: () => void = () => {};
 let stopHeavy: () => void = () => {};
@@ -79,7 +101,8 @@ let shown = keyOf(new URL(location.href)); // the page the desktop shows, so a h
 let active: ViewTransition | null = null;
 let settled: Promise<unknown> = Promise.resolve(); // the swap's transition is done
 
-const slotOf = (d: Document) => d.querySelector<HTMLElement>('.v2-window-slot');
+// a closing window stays a moment, out of use, while it fades (is-leaving)
+const slotOf = (d: Document) => d.querySelector<HTMLElement>('.v2-window-slot:not(.is-leaving)');
 
 /** Puts focus in a window's body, with no ring for that arrival focus. */
 export function arrive(body: HTMLElement) {
@@ -103,8 +126,9 @@ function startHeavy(slot: HTMLElement | null, my: number) {
   mount(slot, true).then((stop) => { if (my === token) stopHeavy = stop; else stop(); });
 }
 
-/** Moves the new page's window and chrome into this document. */
-function swap(doc: Document, url: URL, mode: 'push' | 'pop') {
+/** Moves the new page's window and chrome into this document. With `keep`, a window closed by the swap stays in
+ *  place, inert, and is returned, for the frame to fade it out (it removes it). */
+function swap(doc: Document, url: URL, mode: 'push' | 'pop', keep = false): HTMLElement | null {
   const desktop = document.querySelector<HTMLElement>('.v2-desktop')!;
   const from = location.pathname;
   stopLight(); stopHeavy();
@@ -145,25 +169,33 @@ function swap(doc: Document, url: URL, mode: 'push' | 'pop') {
     if (open) field.setAttribute('aria-hidden', 'true'); else field.removeAttribute('aria-hidden');
   }
   const next = slotOf(doc), cur = slotOf(document);
+  let left: HTMLElement | null = null;
   if (next && cur) cur.replaceWith(take(next));
   else if (next) desktop.append(take(next));
-  else cur?.remove();
+  else if (cur && keep) {
+    left = cur;
+    cur.classList.add('is-leaving');
+    cur.inert = true;
+    cur.setAttribute('aria-hidden', 'true');
+  } else cur?.remove();
 
   if (mode === 'push') history.pushState(null, '', url.href);
   shown = keyOf(url);
   dispatchEvent(new CustomEvent('v2:window', { detail: { open, settled } }));
 
-  const body = document.querySelector<HTMLElement>('.v2-window-body');
+  const body = slotOf(document)?.querySelector<HTMLElement>('.v2-window-body');
   if (body) {
     arrive(body);
     if (url.hash) document.getElementById(decodeURIComponent(url.hash.slice(1)))?.scrollIntoView();
   } else focusRow(from);
   // below the desktop size the document scrolls: a new window starts at the top, as a page load would
   if (mode === 'push' && !url.hash) scrollTo(0, 0);
+  return left;
 }
 
-/** Shows the window for a URL: fetch, styles and code first, then the swap inside a view transition. */
-export async function go(href: string, mode: 'push' | 'pop' = 'push') {
+/** Shows the window for a URL: fetch, styles and code first, then the swap inside a view transition. `from` is
+ *  the tile pressed for it, if any. */
+export async function go(href: string, mode: 'push' | 'pop' = 'push', from?: HTMLElement) {
   const url = new URL(href, location.href);
   const my = ++token;
   let doc: Document;
@@ -178,13 +210,43 @@ export async function go(href: string, mode: 'push' | 'pop' = 'push') {
   }
   if (my !== token) return; // a later click won
 
-  const update = async () => {
-    swap(doc, url, mode);
+  // open, close or window to window, and the tile a window grows from or shrinks into
+  const wasOpen = !!slotOf(document), willOpen = !!slotOf(doc);
+  const closing = wasOpen && !willOpen ? tileFor(location.pathname, openedFrom) : null;
+  openedFrom = (willOpen && from?.dataset.tile) || null; // none: the section's own tile
+  const opening = !wasOpen && willOpen ? from ?? tileFor(url.pathname, null) : null;
+  active?.skipTransition();
+  finishFrame();
+  const reduced = root.classList.contains('reduced');
+  const motion = !reduced && 'startViewTransition' in document;
+
+  const mountLight = async () => {
     const slot = slotOf(document);
     if (slot) { const stop = await mount(slot, false); if (my === token) stopLight = stop; else stop(); }
   };
-  active?.skipTransition();
-  const motion = !root.classList.contains('reduced') && 'startViewTransition' in document;
+
+  // open or close at desktop size: the frame
+  const tile = opening ?? closing;
+  const tileBox = !reduced && DESK.matches && tile ? tile.getBoundingClientRect() : null;
+  if (tileBox?.width && tileBox.height) {
+    let land!: () => void;
+    settled = new Promise<void>((r) => { land = r; });
+    const winBox = closing ? slotOf(document)!.getBoundingClientRect() : null;
+    const left = swap(doc, url, mode, !!closing);
+    const slot = slotOf(document);
+    const run = slot ? grow(tileBox, slot.getBoundingClientRect(), slot)
+      : left && winBox ? shrink(winBox, tileBox, left)
+      : Promise.resolve();
+    run.then(land);
+    await mountLight();
+    settled.then(() => { if (my === token) startHeavy(slotOf(document), my); });
+    return;
+  }
+
+  const update = async () => {
+    swap(doc, url, mode);
+    await mountLight();
+  };
   if (!motion) {
     settled = Promise.resolve();
     await update();
