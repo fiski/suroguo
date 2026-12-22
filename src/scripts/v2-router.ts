@@ -12,7 +12,9 @@
  * same-document view transition (CSS in V2Base).
  *
  * Window scripts are mounted and stopped here (src/scripts/v2-mounts.ts): light ones with the window, heavy ones
- * (WebGL) once the wipe is done. Anything the router cannot handle (a fetch that fails, a page without the
+ * (WebGL) once the wipe is done. An element marked data-persist="<key>" that the next window also has is carried
+ * into it, still running, in place of the new copy (the operations console's live Bennu across a stage swap).
+ * Anything the router cannot handle (a fetch that fails, a page without the
  * desktop) falls back to an ordinary page load.
  *
  * Focus: a window starts with focus in its body (no ring on that arrival focus, see Window.astro); closing one
@@ -20,7 +22,7 @@
  * the swap's transition is done) and holds while a window covers it.
  */
 import { INDEX, sectionOf, type SectionKey } from '../lib/v2';
-import { preload, mount } from './v2-mounts';
+import { preload, mount, unmount } from './v2-mounts';
 import { grow, shrink, finishFrame } from './v2-frame';
 
 const root = document.documentElement;
@@ -108,8 +110,6 @@ function tileFor(path: string, key: string | null): HTMLElement | null {
 }
 
 // ---- the window on screen and what it runs ----
-let stopLight: () => void = () => {};
-let stopHeavy: () => void = () => {};
 let token = 0;
 let shown = keyOf(new URL(location.href)); // the page the desktop shows, so a hash-only popstate is left alone
 let active: ViewTransition | null = null;
@@ -136,8 +136,7 @@ function focusRow(path: string) {
 }
 
 function startHeavy(slot: HTMLElement | null, my: number) {
-  if (!slot) return;
-  mount(slot, true).then((stop) => { if (my === token) stopHeavy = stop; else stop(); });
+  if (slot) mount(slot, true, () => my === token);
 }
 
 /** Moves the new page's window and chrome into this document. With `keep`, a window closed by the swap stays in
@@ -145,8 +144,6 @@ function startHeavy(slot: HTMLElement | null, my: number) {
 function swap(doc: Document, url: URL, mode: 'push' | 'pop', keep = false): HTMLElement | null {
   const desktop = document.querySelector<HTMLElement>('.v2-desktop')!;
   const from = location.pathname;
-  stopLight(); stopHeavy();
-  stopLight = stopHeavy = () => {};
 
   const take = <T extends Element>(el: T) => {
     el.querySelectorAll('script').forEach((s) => s.remove()); // its code runs through v2-mounts, not page scripts
@@ -187,8 +184,20 @@ function swap(doc: Document, url: URL, mode: 'push' | 'pop', keep = false): HTML
   // focus: the new window's copy of it takes it, instead of the body
   const held = document.activeElement instanceof HTMLAnchorElement && cur?.contains(document.activeElement)
     && keyOf(new URL(document.activeElement.href)) === keyOf(url);
+  // live elements the new window also has are carried into it in place of its copies, and keep running
+  const carry: [copy: Element, own: Element][] = [];
+  if (next && cur) {
+    for (const copy of next.querySelectorAll<HTMLElement>('[data-persist]')) {
+      const own = cur.querySelector(`[data-persist="${CSS.escape(copy.dataset.persist!)}"]`);
+      if (own) carry.push([copy, own]);
+    }
+  }
+  unmount(carry.map(([, own]) => own));
   let left: HTMLElement | null = null;
-  if (next && cur) cur.replaceWith(take(next));
+  if (next && cur) {
+    cur.replaceWith(take(next));
+    for (const [copy, own] of carry) copy.replaceWith(own); // within this document: the old window is only detached
+  }
   else if (next) desktop.append(take(next));
   else if (cur && keep) {
     left = cur;
@@ -242,7 +251,7 @@ export async function go(href: string, mode: 'push' | 'pop' = 'push', from?: HTM
 
   const mountLight = async () => {
     const slot = slotOf(document);
-    if (slot) { const stop = await mount(slot, false); if (my === token) stopLight = stop; else stop(); }
+    if (slot) await mount(slot, false, () => my === token);
   };
 
   // open or close at desktop size: the frame
@@ -288,7 +297,7 @@ export async function go(href: string, mode: 'push' | 'pop' = 'push', from?: HTM
 const first = slotOf(document);
 if (first) {
   const my = token;
-  mount(first, false).then((stop) => { if (my === token) stopLight = stop; else stop(); });
+  mount(first, false, () => my === token);
   const w = window as unknown as { suroguoRevealed?: Promise<void> };
   (w.suroguoRevealed ?? Promise.resolve()).then(() => { if (my === token) startHeavy(first, my); });
 }

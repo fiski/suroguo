@@ -41,6 +41,8 @@ function toV1(p: string): string | null {
   for (const [v1, v2] of PAIRS) if (p === v2) return v1;
   if (p === '/v2/missions/survey-09') return '/corporate'; // v1 shows the survey on the corporate page
   if (p.startsWith('/v2/missions/')) return p.slice(3);
+  if (p.startsWith('/v2/operations/')) return '/operations#' + p.slice('/v2/operations/'.length); // v1's stage documents
+  if (p.startsWith('/v2/careers/')) return '/careers'; // v1 lists every role on one page
   return null;
 }
 

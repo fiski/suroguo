@@ -1,0 +1,181 @@
+/*
+ * The v2 window consoles (src/components/v2/*Console.astro): one grid that fits the window at desktop size, a
+ * selection pane on the left, the viewer in the middle, a readout on the right and a strip along the bottom.
+ * Panes that run out of room scroll inside, behind a hairline scrollbar; the window body never does. Below the
+ * desktop size the panes stack, the viewer first, and the page scrolls. Every class is cn- prefixed: this sheet is
+ * global, and a console holds other components (the orbit chart's .plate, the scene's .labels) it must not touch.
+ */
+.cn {
+  --rule: 1px solid var(--hair);
+  --cols: minmax(16rem, 1fr) minmax(0, 2.1fr) minmax(16rem, 1fr);
+  display: grid; gap: 1px; background: var(--hair);
+  font-family: var(--font-mono); font-size: 0.75rem; line-height: 1.5;
+}
+.cn-pane { position: relative; min-width: 0; min-height: 0; background: var(--bg); }
+.cn-label {
+  display: flex; justify-content: space-between; gap: 1rem; margin: 0; max-width: none;
+  font-size: 0.75rem; letter-spacing: var(--track); text-transform: uppercase; color: var(--muted);
+}
+.cn-label i { font-style: normal; color: var(--hair-strong); }
+
+/* ---- the side panes ---- */
+.cn-left, .cn-right {
+  padding: 0.75rem 0.9rem 1rem; overflow: auto;
+  scrollbar-width: thin; scrollbar-color: var(--hair-strong) transparent;
+}
+.cn-left { display: flex; flex-direction: column; }
+
+/* the selection list: a row per item, the picked one in scan blue */
+.cn-list { list-style: none; margin: 0.75rem 0 0; padding: 0; }
+.cn-list a {
+  display: grid; grid-template-columns: 2.4ch 1fr auto; column-gap: 0.9rem; row-gap: 0.1rem; align-items: center;
+  padding: 0.6rem 0; border-top: var(--rule); text-decoration: none; color: var(--fg);
+  letter-spacing: 0.08em; text-transform: uppercase;
+}
+.cn-list li:last-child a { border-bottom: var(--rule); }
+.cn-n { color: var(--muted); }
+.cn-name { font-size: 0.8125rem; }
+.cn-sub { grid-column: 2 / -1; color: var(--muted); font-size: 0.6875rem; letter-spacing: var(--track); }
+.cn-mark { width: 0.45rem; height: 0.45rem; border: 1px solid var(--hair-strong); }
+.cn-mark.on { background: var(--fg); border-color: var(--fg); }
+.cn-list a:hover { color: var(--scan); }
+.cn-list a[aria-current='page'] { color: var(--scan); cursor: default; }
+.cn-list a[aria-current='page'] .cn-n { color: var(--scan); }
+.cn-list a[aria-current='page'] .cn-mark.on { background: var(--scan); border-color: var(--scan); }
+.cn-list a:focus-visible { outline-offset: -1px; }
+
+/* the brief: the picked item in prose, at the foot of the left pane */
+.cn-brief { margin-top: auto; padding-top: 1.75rem; }
+.cn-brief.top { margin-top: 0.75rem; padding-top: 0; }
+.cn-brief-label { margin: 0 0 0.35rem; color: var(--scan); letter-spacing: var(--track); text-transform: uppercase; }
+.cn-brief-name {
+  margin: 0 0 0.85rem; font-family: var(--font-head); font-weight: 400; font-size: clamp(1.6rem, 2.4vw, 2.4rem);
+  line-height: 1.05; letter-spacing: 0; text-transform: none;
+}
+.cn-brief-body p { margin: 0 0 0.7rem; max-width: 34rem; color: var(--muted); font-family: var(--font-head); font-size: 0.9375rem; line-height: 1.45; }
+.cn-brief-body em, .cn-brief-body .lead { color: var(--fg); }
+.cn-cta {
+  display: inline-flex; gap: 0.6rem; margin-top: 0.5rem; padding: 0.55rem 0.8rem; border: 1px solid var(--hair-strong);
+  color: var(--fg); text-decoration: none; letter-spacing: var(--track); text-transform: uppercase; font-size: 0.6875rem;
+}
+.cn-cta:hover { background: var(--fg); color: var(--bg); }
+.cn-cta.solid { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+.cn-cta.solid:hover { background: var(--scan); border-color: var(--scan); }
+.cn-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.cn-actions .cn-cta { margin-top: 0; }
+
+/* ---- the viewer ---- */
+/* the viewer is a size container: its HUD and figure size themselves to it (ViewHud.astro) */
+.cn-viewer { overflow: hidden; container: viewer / size; }
+.cn-view { position: absolute; inset: 0; display: grid; place-items: center; }
+
+/* ---- the readout ---- */
+.cn-facts { margin: 0.75rem 0 0; }
+.cn-facts div { display: grid; grid-template-columns: 6.5rem 1fr; gap: 0.75rem; padding: 0.5rem 0; border-top: var(--rule); }
+.cn-facts div:last-child { border-bottom: var(--rule); }
+.cn dt { color: var(--muted); letter-spacing: var(--track); text-transform: uppercase; font-size: 0.6875rem; }
+.cn dd { margin: 0; color: var(--fg); font-variant-numeric: tabular-nums; }
+
+.cn-block { margin-top: 1.5rem; }
+.cn-block-head {
+  display: flex; justify-content: space-between; gap: 1rem; margin: 0 0 0.6rem; max-width: none;
+  letter-spacing: var(--track); text-transform: uppercase; font-size: 0.6875rem; color: var(--muted);
+}
+.cn-block-head b { font-weight: 400; color: var(--fg); font-variant-numeric: tabular-nums; }
+
+/* Department-of-Time dot tracks: filled dots count, dim dots are room left */
+.cn-dots { display: grid; grid-template-columns: repeat(var(--dots, 16), 1fr); gap: 0.3rem; max-width: 15rem; }
+.cn-dots i { aspect-ratio: 1; border-radius: 50%; background: var(--hair); }
+.cn-dots i.on { background: var(--fg); }
+
+.cn-tags { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.cn-tags li { padding: 0.2rem 0.5rem; border: var(--rule); letter-spacing: 0.08em; text-transform: uppercase; font-size: 0.6875rem; }
+
+.cn-bars { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.9rem; }
+.cn-bars li { display: grid; grid-template-columns: 1fr auto; align-items: baseline; row-gap: 0.4rem; }
+.cn-bars .cn-dots { grid-column: 1 / -1; }
+.cn-bar-name { letter-spacing: 0.08em; text-transform: uppercase; font-size: 0.6875rem; }
+.cn-bars b { font-weight: 400; text-align: right; font-variant-numeric: tabular-nums; }
+
+/* a list of links out of the readout (roles, stages) */
+.cn-links { list-style: none; margin: 0; padding: 0; display: grid; }
+.cn-links a {
+  display: flex; justify-content: space-between; gap: 1rem; padding: 0.45rem 0; border-top: var(--rule);
+  color: var(--fg); text-decoration: none; letter-spacing: 0.06em; text-transform: uppercase;
+}
+.cn-links li:last-child a { border-bottom: var(--rule); }
+.cn-links a:hover { color: var(--scan); }
+.cn-links a span { color: var(--muted); }
+
+/* ---- the strip along the bottom ---- */
+.cn-strip { padding: 0.75rem 0.9rem 0.9rem; }
+
+/* a log: dated entries on one line, one entry's text open under it */
+.cn-log { list-style: none; margin: 0; padding: 0 0 4.6rem; position: relative; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); }
+.cn-log::before { content: ''; position: absolute; left: 0; right: 0; top: 0.3rem; border-top: var(--rule); }
+.cn-log-pick { position: absolute; opacity: 0; pointer-events: none; }
+.cn-log label { position: relative; display: grid; gap: 0.2rem; padding: 0 1rem 0 0; cursor: pointer; }
+.cn-log-dot { width: 0.6rem; height: 0.6rem; border-radius: 50%; border: 1px solid var(--hair-strong); background: var(--bg); margin-bottom: 0.45rem; }
+.cn-log .logged .cn-log-dot { background: var(--fg); border-color: var(--fg); }
+.cn-log time { color: var(--muted); letter-spacing: 0.08em; font-size: 0.6875rem; }
+.cn-log-title { letter-spacing: 0.06em; text-transform: uppercase; }
+.cn-log-state { color: var(--hair-strong); letter-spacing: var(--track); text-transform: uppercase; font-size: 0.625rem; }
+.cn-log label:hover .cn-log-title { color: var(--scan); }
+.cn-log-pick:checked + label .cn-log-title, .cn-log-pick:checked + label time { color: var(--scan); }
+.cn-log-pick:checked + label .cn-log-dot { box-shadow: 0 0 0 3px var(--bg), 0 0 0 4px var(--scan); }
+.cn-log-pick:focus-visible + label { outline: 1px solid var(--accent); outline-offset: 2px; }
+.cn-log-text {
+  display: none; position: absolute; left: 0; right: 0; bottom: 0; margin: 0; max-width: 60rem;
+  padding-top: 0.6rem; border-top: var(--rule); color: var(--muted); line-height: 1.55; min-height: 3.9rem;
+}
+.cn-log-pick:checked ~ .cn-log-text { display: block; }
+
+/* keywords: a few columns of label and text */
+.cn-kw { margin: 0.75rem 0 0; display: grid; grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); gap: 1.5rem; }
+.cn-kw > div { padding-left: 1rem; border-left: var(--rule); }
+.cn-kw dd { margin-top: 0.35rem; color: var(--muted); line-height: 1.55; }
+.cn-kw dd.big { color: var(--fg); font-family: var(--font-head); font-size: clamp(1.15rem, 1.6vw, 1.6rem); line-height: 1.15; }
+
+/* ---- desktop: the console fills the window ---- */
+@media (min-width: 64rem) and (min-height: 36rem) {
+  .cn {
+    height: 100%;
+    grid-template-columns: var(--cols);
+    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-areas: 'left viewer right' 'strip strip strip';
+  }
+  .cn-left { grid-area: left; }
+  .cn-viewer { grid-area: viewer; }
+  .cn-right { grid-area: right; }
+  /* the strip's label sits under the left pane, its content under the viewer and the readout */
+  .cn-strip { grid-area: strip; display: grid; grid-template-columns: var(--cols); column-gap: 1.8rem; }
+  .cn-strip > :not(.cn-label) { grid-column: 2 / -1; }
+  .cn-strip > .cn-label { align-self: start; }
+}
+/* a short window: a tighter strip, less air in the panes (their overflow scrolls) */
+@media (min-width: 64rem) and (min-height: 36rem) and (max-height: 50rem) {
+  .cn-strip { padding-block: 0.6rem 0.7rem; }
+  .cn-log { padding-bottom: 3.6rem; }
+  .cn-log-dot { margin-bottom: 0.3rem; }
+  .cn-log-state { display: none; }
+  .cn-log-text { min-height: 3.1rem; padding-top: 0.45rem; }
+  .cn-brief { padding-top: 1.1rem; }
+  .cn-brief-name { font-size: clamp(1.4rem, 2vw, 1.9rem); margin-bottom: 0.6rem; }
+  .cn-brief-body p { font-size: 0.875rem; }
+  .cn-block { margin-top: 1.1rem; }
+  .cn-facts div { padding: 0.4rem 0; }
+}
+
+/* ---- below: panes stack, the viewer first, the page scrolls ---- */
+@media not ((min-width: 64rem) and (min-height: 36rem)) {
+  .cn { grid-template-columns: minmax(0, 1fr); }
+  .cn-viewer { aspect-ratio: 4 / 3; order: -1; }
+  .cn-brief { padding-top: 1.25rem; }
+  .cn-log { grid-template-columns: minmax(0, 1fr); padding: 0; gap: 1rem; margin-top: 0.75rem; }
+  .cn-log::before { left: 0.3rem; right: auto; top: 0.3rem; bottom: 0; border-top: 0; border-left: var(--rule); }
+  .cn-log label { grid-template-columns: 0.6rem auto 1fr; column-gap: 0.75rem; align-items: baseline; padding: 0; }
+  .cn-log-dot { grid-row: 1 / 3; margin: 0; }
+  .cn-log-state { display: none; }
+  .cn-log-text { display: block; position: static; border: 0; min-height: 0; padding: 0.3rem 0 0 1.35rem; }
+  .cn-kw { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+}

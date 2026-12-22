@@ -2,20 +2,12 @@
 import V2Base from '../../layouts/V2Base.astro';
 import Desktop from '../../components/v2/Desktop.astro';
 import Window from '../../components/v2/Window.astro';
-import CountdownHud from '../../components/CountdownHud.astro';
-import OrbitDiagram from '../../components/OrbitDiagram.astro';
+import VoyageConsole from '../../components/v2/VoyageConsole.astro';
 ---
 <V2Base title="Voyage 2030" description="Voyage 2030: the countdown and the route.">
   <Desktop open>
-    <Window crumbs={['VOYAGE 2030']} status="/v2/voyage">
-      <h1 class="sr-only">Voyage 2030</h1>
-      <div class="orbit-band"><div class="wrap"><OrbitDiagram /></div></div>
-      <div class="wrap hud-row"><CountdownHud class="countdown-hud" /></div>
+    <Window crumbs={['VOYAGE 2030']} status="/v2/voyage" fill>
+      <VoyageConsole />
     </Window>
   </Desktop>
 </V2Base>
-
-<style>
-  .orbit-band { overflow-x: clip; padding-top: 2rem; }
-  .hud-row { padding-block: 2rem; }
-</style>

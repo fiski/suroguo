@@ -1,0 +1,122 @@
+---
+/**
+ * The v2 about window (Mission & Vision) as a console: the charter to read on the left, the first interstellar
+ * contact in the viewer under the charter's one line ("Someone has to go first."), the four principles on the right,
+ * and the Recital's closing lines along the bottom with the ways on. One page, nothing to pick: the left pane is
+ * the only one long enough to scroll, inside itself.
+ */
+import ValueSketch from '../ValueSketch.astro';
+import ViewHud from './ViewHud.astro';
+import { STANZA } from '../../lib/recital';
+import { linkFor } from '../../lib/v2';
+import '../../styles/v2-console.css';
+
+const VALUES = [
+  { kind: 'mankind', term: 'Mankind first', text: 'Every decision is measured against one question: does it move humanity forward?' },
+  { kind: 'courage', term: 'Courage', text: 'Progress has never been safe. Those who accept the risk are owed the truth about it, and honour for taking it.' },
+  { kind: 'discipline', term: 'Discipline', text: 'Deep space forgives nothing. Every plan holds to the metre and to the minute.' },
+  { kind: 'abundance', term: 'Abundance', text: 'Scarcity is not a law of the universe. It is a choice, and the wrong one.' },
+] as const;
+---
+<div class="cn about">
+  <section class="cn-pane cn-left" aria-label="Charter">
+    <p class="cn-label">Charter <i>SMC</i></p>
+    <div class="cn-brief top">
+      <h1 class="cn-brief-name">The Mission &amp; Vision</h1>
+      <div class="cn-brief-body charter">
+        <p class="lead">Humanity must keep striving for self-actualization. Every effort serves the needs of mankind, at any cost.</p>
+        <p>Trust is earned twice: through respect for humanity, and through what is achieved. Determination and innovation are what make the best in class. They build a better future and deliver growth, year on year.</p>
+        <p>Earth has carried humanity for two hundred thousand years. Its water is running short, its metals are running thin, and the people who need them most are the ones who can least afford them. Overhead, millions of worlds hold more than mankind could use in a thousand years.</p>
+        <p class="lead">Someone has to go and get it.</p>
+        <p>The people who go will be remembered as the first sailors, the first flyers and the first to walk on the Moon are remembered. The work is worth the risk. And what comes home belongs, in the end, to everyone.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="cn-pane cn-viewer" aria-label="Viewer">
+    <div class="cn-view">
+      <img class="photo" src="/images/oumuamua.jpg" alt="An elongated dark asteroid tumbling through space, lit from one side" />
+      <p class="break"><span>Someone</span> <span>has to</span> <span>go first.</span></p>
+    </div>
+    <ViewHud mode="First contact" kicker="Survey contact" name="1I/‘Oumuamua" serial="Designation A/2017 U1" cross={false} />
+  </section>
+
+  <section class="cn-pane cn-right" aria-labelledby="values-h">
+    <p class="cn-label" id="values-h">Principles <i>04</i></p>
+    <dl class="values">
+      {VALUES.map((v, i) => (
+        <div>
+          <ValueSketch kind={v.kind} class="sketch" />
+          <dt><span class="cn-n">{String(i + 1).padStart(2, '0')}</span>{v.term}</dt>
+          <dd>{v.text}</dd>
+        </div>
+      ))}
+    </dl>
+  </section>
+
+  <section class="cn-pane cn-strip" aria-labelledby="recital-h">
+    <p class="cn-label" id="recital-h">Recital <i>Ulysses</i></p>
+    <div class="strip-row">
+      <blockquote class="verse">
+        {STANZA.slice(-3).map((l) => <p>{l}</p>)}
+      </blockquote>
+      <div class="go">
+        <p>Before every departure, the crew speaks these lines aloud. A sailor wrote them as an old man, about one more voyage.</p>
+        <div class="cn-actions">
+          <a class="cn-cta solid" href={linkFor('/v2', '/recital')}>Take the Recital</a>
+          <a class="cn-cta" href={linkFor('/v2', '/careers')}>See the open roles</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<style>
+  .charter p { font-size: 1rem; line-height: 1.55; }
+
+  /* the photograph fills the viewer; the charter's one line stands in the dark sky, upper right */
+  .cn-view { container-type: size; }
+  .photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: grayscale(1) contrast(1.05); opacity: 0.8; }
+  .break {
+    position: absolute; right: 2.5rem; top: 3.25rem; margin: 0; max-width: none; text-align: right;
+    font-family: var(--font-head); font-weight: 500; font-size: clamp(2rem, 11cqh, 5.5rem);
+    line-height: 0.88; letter-spacing: -0.02em; text-transform: uppercase; color: var(--fg);
+  }
+  .break span { display: block; }
+
+  .values { margin: 0.75rem 0 0; display: grid; }
+  .values div {
+    display: grid; grid-template-columns: 3rem 1fr; column-gap: 0.9rem; row-gap: 0.2rem; align-items: start;
+    padding: 0.7rem 0; border-top: var(--rule);
+  }
+  .values div:last-child { border-bottom: var(--rule); }
+  .values :global(.sketch) { grid-row: 1 / 3; width: 3rem; height: 3rem; }
+  .values dt { display: flex; gap: 0.6rem; color: var(--fg); font-size: 0.75rem; }
+  .values dt .cn-n { color: var(--muted); }
+  .values dd { color: var(--muted); font-family: var(--font-head); font-size: 0.875rem; line-height: 1.4; }
+
+  .strip-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 1.25rem 2.5rem; }
+  .verse { flex: 0 0 auto; margin: 0; }
+  .verse p {
+    margin: 0; max-width: none; font-family: var(--font-head); font-size: clamp(1rem, 1.2vw, 1.35rem); line-height: 1.25; white-space: nowrap;
+    padding-left: 1em; text-indent: -1em;
+  }
+  .verse p:last-child { color: var(--accent); }
+  .go { flex: 1 1 0; min-width: 16rem; max-width: 30rem; display: grid; gap: 0.6rem; }
+  .go p { margin: 0; color: var(--muted); line-height: 1.55; }
+
+  @media (min-width: 64rem) and (min-height: 36rem) and (max-height: 50rem) {
+    .values div { padding: 0.5rem 0; }
+    .values :global(.sketch) { width: 2.5rem; height: 2.5rem; }
+    .values div { grid-template-columns: 2.5rem 1fr; }
+  }
+  /* a narrow desktop: the verse wraps (each line hangs) and the note gives way to the actions */
+  @media (max-width: 80rem) { .verse { flex: 1 1 0; min-width: 0; } .verse p { white-space: normal; } .go { min-width: 13rem; } }
+  @media (max-height: 44rem) { .go p { display: none; } }
+  @media not ((min-width: 64rem) and (min-height: 36rem)) {
+    .strip-row { flex-direction: column; align-items: flex-start; }
+    .go { flex: none; max-width: none; }
+    .verse p { white-space: normal; }
+    .break { right: 1.5rem; top: 3rem; }
+  }
+</style>

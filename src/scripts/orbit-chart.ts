@@ -14,6 +14,8 @@ export function mountOrbitChart(chart: HTMLElement, { intro = true }: { intro?: 
   if (document.documentElement.classList.contains('reduced')) return () => {};
   try {
     const q = <T extends Element>(sel: string) => chart.querySelector<T>(sel)!;
+    // the chart's frame in its own units (OrbitDiagram crops it for the v2 console); labels are placed against it
+    const vb = (chart.dataset.vb ?? `0 0 ${W} ${H}`).split(' ').map(Number);
     const lines = svg.createDrawable(chart.querySelectorAll<SVGPathElement>('[data-orbit]'));
     const fade = chart.querySelectorAll<Element>('[data-orbit-fade]');
     const late = chart.querySelectorAll<Element>('[data-orbit-late]');
@@ -41,8 +43,8 @@ export function mountOrbitChart(chart: HTMLElement, { intro = true }: { intro?: 
 
     const at = (p: { x: number; y: number }) => `translate(${f(p.x)} ${f(p.y)})`;
     const place = (el: HTMLElement, l: ReturnType<typeof bodyLabelAt>) => {
-      el.style.left = `${((l.anchor.x / W) * 100).toFixed(2)}%`;
-      el.style.top = `${((l.anchor.y / H) * 100).toFixed(2)}%`;
+      el.style.left = `${(((l.anchor.x - vb[0]) / vb[2]) * 100).toFixed(2)}%`;
+      el.style.top = `${(((l.anchor.y - vb[1]) / vb[3]) * 100).toFixed(2)}%`;
       el.style.transform = l.shift;
       el.style.textAlign = l.align;
     };

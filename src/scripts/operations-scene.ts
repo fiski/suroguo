@@ -32,12 +32,16 @@ const approach = (v: number, target: number, rate: number, dt: number) => v + (t
 /**
  * `initialStage` may be a getter: it is read once the model has loaded, so a visitor who scrolled on meanwhile
  * gets a first frame already at the stage they reached. Under reduced motion the scene always shows stage 0
- * (the survey frame, matching the still), since it never follows scroll.
+ * (the survey frame, matching the still), since it never follows scroll. With `pick` (the v2 console, where a stage
+ * is chosen, not scrolled to) it shows the chosen stage under reduced motion too, cut to rather than eased.
  */
-export async function startOperationsScene(stage: HTMLElement, labels: HTMLElement, initialStage: number | (() => number)): Promise<OpsHandle | null> {
+export async function startOperationsScene(
+  stage: HTMLElement, labels: HTMLElement, initialStage: number | (() => number), opts: { pick?: boolean } = {},
+): Promise<OpsHandle | null> {
   const setState = (s: State) => (stage.dataset.state = s);
   const showStill = () => { delete stage.dataset.moment; setState('static'); };
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const follows = !reduced || !!opts.pick; // the scene takes stages it is given
   const clampStage = (i: number) => Math.min(Math.max(Math.round(i) || 0, 0), STAGES - 1);
 
   try {
@@ -236,7 +240,7 @@ export async function startOperationsScene(stage: HTMLElement, labels: HTMLEleme
     };
 
     // ---- state
-    let target = reduced ? 0 : clampStage(typeof initialStage === 'function' ? initialStage() : initialStage);
+    let target = !follows ? 0 : clampStage(typeof initialStage === 'function' ? initialStage() : initialStage);
     let moment = false;
     let t = 0, frame = 0;
     const fx = Array.from({ length: STAGES }, () => 0);
@@ -249,6 +253,13 @@ export async function startOperationsScene(stage: HTMLElement, labels: HTMLEleme
     const present = -0.75 - stationLon;
     let angle = target === 0 ? 0 : present;
     const lerpAngle = (a: number, b: number, k: number) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
+    /** every ease at its end for the current stage */
+    const snap = () => {
+      want(target).forEach((x, i) => (fx[i] = x));
+      back = target === 4 ? 1 : 0;
+      angle = target === 0 ? 0 : present;
+      shownLabel = target;
+    };
 
     const labelEl = document.createElement('span');
     labelEl.className = 'ops-label';
@@ -345,7 +356,11 @@ export async function startOperationsScene(stage: HTMLElement, labels: HTMLEleme
 
     let raf = 0;
     const handle = (stop: () => void): OpsHandle => ({
-      setStage(i: number) { if (!reduced) target = clampStage(i); },
+      setStage(i: number) {
+        if (!follows) return;
+        target = clampStage(i);
+        if (reduced) { snap(); draw(0); } // no easing: cut to the stage
+      },
       setMoment(on: boolean) {
         if (reduced) return;
         moment = !!on;

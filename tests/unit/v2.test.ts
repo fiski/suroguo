@@ -12,6 +12,7 @@ describe('v2 routes', () => {
     ['/apply', '/v2'], ['/recital', '/v2'], ['/credits', '/v2'], ['/', '/v2'],
     ['/missions/ryugu/', '/v2/missions/ryugu'], ['/v2/missions/', '/missions'],
     ['/v2/missions/survey-09', '/corporate'],
+    ['/v2/operations/extraction', '/operations#extraction'], ['/v2/careers/eva-specialist', '/careers'],
   ])('counterpart(%s) is %s', (from, to) => expect(counterpart(from)).toBe(to));
   it('links into v2 only where a counterpart exists', () => {
     expect(linkFor('/v2', '/careers')).toBe('/v2/careers');
@@ -24,6 +25,8 @@ describe('v2 routes', () => {
     expect(sectionOf('/v2')).toBeNull();
     expect(sectionOf('/v2/missions/ryugu')).toBe('missions');
     expect(sectionOf('/v2/about/')).toBe('about');
+    expect(sectionOf('/v2/operations/depot')).toBe('operations');
+    expect(sectionOf('/v2/careers/medical-officer')).toBe('careers');
     expect(INDEX.map((r) => r.n)).toEqual(['01', '02', '03', '04', '05']);
   });
 });

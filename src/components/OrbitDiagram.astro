@@ -8,11 +8,19 @@
  * With JS (and without reduced motion) the chart draws in, then plays the voyage on a loop: Earth and the target move
  * at their true rates, the craft flies the transfer on Kepler's timing, and the belt turns, inner edge fastest.
  * Without it, the chart shows the plan: Earth on departure day, the full transfer, the target at intercept.
+ * With `inner` (the v2 voyage console, where the chart has a fraction of a page) the frame crops to the inner system,
+ * out to the belt and the target, and takes the phone layout: Jupiter and the belt label off, the target's plate
+ * under the intercept. Labels are placed against the frame's own box (data-vb), so the live chart places them too.
  */
 import {
   W, H, S, AU, polar, f, onTransfer, anomalyAt, transferPath, DAYS, R1, R2, MARS, JUPITER,
   earthAt, targetAt, bodyLabelAt,
 } from '../lib/orbit';
+
+interface Props { inner?: boolean }
+const { inner = false } = Astro.props;
+// the frame: the whole system, or the inner system round the Sun (out past the target and the voyage's label)
+const VB = inner ? { x: S.x - 3.9 * AU, y: S.y - 3.05 * AU, w: 7.8 * AU, h: 5.9 * AU } : { x: 0, y: 0, w: W, h: H };
 
 /** A full circle around the Sun as a path (paths can be drawn in; circles start at an odd point). */
 const ring = (au: number) => {
@@ -67,25 +75,27 @@ const mars = polar(MARS.au, MARS.a0);
 const marsLbl = bodyLabelAt(MARS.au, MARS.a0, 0.2);
 const jupiter = polar(JUPITER.au, JUPITER.a0 + 14);
 
-const pct = (p: { x: number; y: number }) => `left:${((p.x / W) * 100).toFixed(2)}%;top:${((p.y / H) * 100).toFixed(2)}%`;
+const px = (x: number) => (((x - VB.x) / VB.w) * 100).toFixed(2), py = (y: number) => (((y - VB.y) / VB.h) * 100).toFixed(2);
+const pct = (p: { x: number; y: number }) => `left:${px(p.x)}%;top:${py(p.y)}%`;
 const movingStyle = (l: ReturnType<typeof bodyLabelAt>) => `${pct(l.anchor)};transform:${l.shift};text-align:${l.align}`;
 // the plate sits to the right of the intercept, clear of the transfer arc and its label
 const targetPlate = { x: target.x + 40, y: target.y };
-// narrow screens: the plate sits below the intercept so it stays on screen
-const targetPlateNarrow = { x: target.x + 20, y: target.y + 270 };
+// narrow screens: the plate sits below the intercept so it stays on screen (closer under it in the inner frame,
+// which is short)
+const targetPlateNarrow = { x: target.x + 20, y: target.y + (inner ? 150 : 270) };
 // the voyage's callout sits above the belt, on a leader up from the top of the arc
 const voyageFrom = onTransfer(Math.PI * 0.45);
-const voyageLabel = { x: voyageFrom.x - 8, y: 190 };
+const voyageLabel = { x: voyageFrom.x - 8, y: inner ? S.y - 2.8 * AU : 190 };
 const sunLabel = { x: S.x, y: S.y + 20 };
 const beltLabel = polar(3.42, 22);
 const jupiterLabel = polar(JUPITER.au, JUPITER.a0);
-const scale = [1, 2, 3, 4, 5].map((au) => ({ au, x: S.x + au * AU }));
+const scale = (inner ? [1, 2, 3] : [1, 2, 3, 4, 5]).map((au, i, all) => ({ au, x: S.x + au * AU, last: i === all.length - 1 }));
 const deg = Math.PI / 180;
 const arcSeg = (r: number, a0: number, a1: number) =>
   `M${f(r * Math.cos(a0 * deg))} ${f(r * Math.sin(a0 * deg))} A${r} ${r} 0 0 1 ${f(r * Math.cos(a1 * deg))} ${f(r * Math.sin(a1 * deg))}`;
 ---
-<div class="orbit" aria-hidden="true">
-  <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid meet">
+<div class:list={['orbit', { inner }]} aria-hidden="true" data-vb={`${VB.x} ${VB.y} ${VB.w} ${VB.h}`} style={`aspect-ratio: ${VB.w} / ${VB.h}`}>
+  <svg viewBox={`${VB.x} ${VB.y} ${VB.w} ${VB.h}`} preserveAspectRatio="xMidYMid meet">
     <defs>
       <linearGradient id="orbit-field-fade" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2={H}>
         <stop offset="0" class="fade-stop" stop-opacity="0" />
@@ -112,7 +122,7 @@ const arcSeg = (r: number, a0: number, a1: number) =>
 
     <!-- distance scale along the Sun's eastern ray -->
     <g class="scale" data-orbit-fade>
-      <path d={`M${S.x + 14} ${S.y}H${S.x + 5 * AU}`} />
+      <path d={`M${S.x + 14} ${S.y}H${S.x + scale[scale.length - 1].au * AU}`} />
       {scale.map((s) => <path d={`M${s.x} ${S.y - 5}v10`} />)}
     </g>
 
@@ -168,14 +178,14 @@ const arcSeg = (r: number, a0: number, a1: number) =>
   <span class="lbl faint mars-lbl" data-orbit-fade style={movingStyle(marsLbl)}>Mars</span>
   <span class="lbl faint belt-lbl" data-orbit-fade style={pct(beltLabel)}>Main belt<span class="sub">2.1 to 3.3 AU</span></span>
   <span class="lbl faint end jupiter" data-orbit-fade style={pct(jupiterLabel)}>Jupiter<span class="sub">5.20 AU</span></span>
-  {scale.map((s) => <span class="lbl tick" data-orbit-fade style={`left:${((s.x / W) * 100).toFixed(2)}%;top:${(((S.y + 16) / H) * 100).toFixed(2)}%`}>{s.au}{s.au === 5 ? ' AU' : ''}</span>)}
+  {scale.map((s) => <span class="lbl tick" data-orbit-fade style={`left:${px(s.x)}%;top:${py(S.y + 16)}%`}>{s.au}{s.last ? ' AU' : ''}</span>)}
   <span class="lbl end transfer-lbl" data-orbit-late style={pct(voyageLabel)}>Voyage 2030<span class="sub">Dep. 01.09.2030 / 517 days</span></span>
-  <div class="plate" data-orbit-late style={`${pct(targetPlate)};--narrow-left:${((targetPlateNarrow.x / W) * 100).toFixed(2)}%;--narrow-top:${((targetPlateNarrow.y / H) * 100).toFixed(2)}%`}>
+  <div class="plate" data-orbit-late style={`${pct(targetPlate)};--narrow-left:${px(targetPlateNarrow.x)}%;--narrow-top:${py(targetPlateNarrow.y)}%`}>
     <span class="plate-top">Intercept, outer belt</span>
     <span class="plate-name">Survey target 09</span>
     <span class="plate-sub">{R2.toFixed(2)} AU / Arr. 31.01.2032</span>
   </div>
-  <span class="corner" data-orbit-fade>Heliocentric, ecliptic plane<br />Distances to scale<span class="readout"></span></span>
+  <span class="corner" data-orbit-fade><span class="corner-text">Heliocentric, ecliptic plane<br />Distances to scale</span><span class="readout"></span></span>
 </div>
 
 <script>
@@ -234,6 +244,15 @@ const arcSeg = (r: number, a0: number, a1: number) =>
   }
   .readout { display: block; margin-top: 0.5rem; color: var(--fg); font-variant-numeric: tabular-nums; }
   .readout:empty { display: none; }
+
+  /* inner: the narrow layout at the frame's own size, clipped to it */
+  .orbit.inner { overflow: hidden; }
+  .inner .lbl.jupiter, .inner .belt-lbl, .inner .lead.wide { display: none; }
+  .inner .lead.narrow { display: inline; }
+  .inner .corner { top: auto; bottom: 1%; }
+  .inner .corner-text { display: none; }
+  .inner .readout { margin: 0; }
+  .inner .plate { left: var(--narrow-left) !important; top: var(--narrow-top) !important; transform: translate(-100%, 0); }
 
   @media (max-width: 48rem) {
     /* keep labels legible: show the Sun out to 3.6 AU (the whole belt and the voyage) and let Jupiter's orbit run off the sides */

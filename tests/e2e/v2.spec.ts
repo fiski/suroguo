@@ -46,16 +46,18 @@ test('careers tile opens the careers window', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test('window body scrolls, document does not', async ({ page }) => {
+test('a long pane scrolls inside the console; the body and the document do not', async ({ page }) => {
   const errors = errorsOf(page);
-  await page.goto('/v2/careers');
+  await page.goto('/v2/about');
   const body = page.locator('.v2-window-body');
-  const { sh, ch } = await body.evaluate((el) => ({ sh: el.scrollHeight, ch: el.clientHeight }));
+  const pane = page.locator('.v2-window .cn-left');
+  const { sh, ch } = await pane.evaluate((el) => ({ sh: el.scrollHeight, ch: el.clientHeight }));
   expect(sh).toBeGreaterThan(ch);
-  const box = (await body.boundingBox())!;
+  const box = (await pane.boundingBox())!;
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.wheel(0, 2000);
-  await expect.poll(() => body.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+  await expect.poll(() => pane.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+  expect(await body.evaluate((el) => el.scrollTop)).toBe(0);
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
   expect(errors).toEqual([]);
 });
@@ -229,13 +231,46 @@ test('the missions console picks a target in place', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test('the missions console fits the window: no scrolling body at desktop size', async ({ page }) => {
-  for (const vp of [{ width: 1600, height: 900 }, { width: 1280, height: 720 }]) {
+test('every window is a console that fits it: no scrolling body at desktop size', async ({ page }) => {
+  for (const vp of [{ width: 1600, height: 900 }, { width: 1280, height: 720 }, { width: 1024, height: 576 }]) {
     await page.setViewportSize(vp);
-    await page.goto('/v2/missions/ryugu');
-    const { sh, ch } = await page.locator('.v2-window-body').evaluate((el) => ({ sh: el.scrollHeight, ch: el.clientHeight }));
-    expect(sh, `${vp.width}x${vp.height}`).toBeLessThanOrEqual(ch);
+    for (const route of V2_ROUTES.filter((r) => r !== '/v2')) {
+      await page.goto(route);
+      await expect(page.locator('.v2-window .cn'), route).toHaveCount(1);
+      const { sh, ch } = await page.locator('.v2-window-body').evaluate((el) => ({ sh: el.scrollHeight, ch: el.clientHeight }));
+      expect(sh, `${route} ${vp.width}x${vp.height}`).toBeLessThanOrEqual(ch);
+    }
   }
+});
+
+test('the careers console picks a role in place', async ({ page }) => {
+  const errors = errorsOf(page);
+  await page.goto('/v2/careers');
+  const list = page.locator('.v2-window .role-list');
+  await expect(list.locator('a[aria-current="page"]')).toHaveAttribute('href', '/v2/careers');
+  await page.evaluate(() => { (window as unknown as { __same: boolean }).__same = true; });
+  await list.locator('a[href="/v2/careers/medical-officer"]').click();
+  await expect(page).toHaveURL(/\/v2\/careers\/medical-officer\/?$/);
+  await expect(page.locator('.v2-window')).toContainText('SYS / CAREERS / MEDICAL OFFICER');
+  await expect(page.locator('.v2-window h1')).toHaveText('Medical Officer');
+  await expect(list.locator('a[href="/v2/careers/medical-officer"]')).toBeFocused();
+  await expect(page.locator('.v2-window a[href="/apply?role=medical-officer#sign-up"]')).toBeVisible();
+  expect(await page.evaluate(() => (window as unknown as { __same?: boolean }).__same)).toBe(true);
+  // the careers tile is still the open window's tile
+  await expect(page.locator('[data-tile=careers]')).toHaveAttribute('aria-current', 'page');
+  await expect(page.locator('[data-clue="crew-phrase"]')).toBeAttached();
+  await page.goBack();
+  await expect(page).toHaveURL(/\/v2\/careers\/?$/);
+  expect(errors).toEqual([]);
+});
+
+test('the voyage console lays the flight plan out as a log', async ({ page }) => {
+  await page.goto('/v2/voyage');
+  await expect(page.locator('.v2-window .orbit.inner')).toBeVisible();
+  await page.click('label[for="plan-intercept"]');
+  await expect(page.locator('.cn-log-text:visible')).toHaveCount(1);
+  await expect(page.locator('.cn-log-text:visible')).toContainText('mapped to the metre');
+  await expect(page.locator('.v2-window')).toContainText('31.01.2032');
 });
 
 test('a press runs to the end when the first frame is stamped before the press', async ({ page }) => {
@@ -479,74 +514,44 @@ test('orbit labels stay at 11px or more at the smallest desktop', async ({ page 
   await expect(page.locator('[data-tile=orbit]')).toContainText('TERRA');
 });
 
-test('operations window maps its own scroll to the stage rail', async ({ page }) => {
+test('the operations console picks a stage in place and keeps its scene', async ({ page }) => {
   const errors = errorsOf(page);
   await page.goto('/v2/operations');
-  await expect(page.locator('.v2-window')).toContainText('SYS / OPERATIONS');
-  const body = page.locator('.v2-window-body');
-  // scroll the window body until the third stage document's top has passed the body's middle
-  await body.evaluate((el) => {
-    const doc = el.querySelectorAll<HTMLElement>('.stage-doc')[2];
-    const mid = el.getBoundingClientRect().top + el.clientHeight / 2;
-    el.scrollTop += doc.getBoundingClientRect().top - mid + 40;
+  await expect(page.locator('.v2-window')).toContainText('SYS / OPERATIONS / SURVEY');
+  const scene = page.locator('.v2-window #ops-scene');
+  await expect(scene).toHaveAttribute('data-state', 'live', { timeout: 15000 });
+  await page.evaluate(() => {
+    const w = window as unknown as { __canvas: Element | null; __same: boolean };
+    w.__canvas = document.querySelector('#ops-scene canvas');
+    w.__same = true;
   });
-  await expect(page.locator('.stage-rail a[aria-current="step"]')).toHaveAttribute('href', '#extraction');
-  await expect(page.locator('.stage-rail a[aria-current]')).toHaveCount(1);
-  expect(await page.evaluate(() => window.scrollY)).toBe(0);
-  // the rail and the scene stay pinned inside the body
-  const b = (await body.boundingBox())!;
-  const rail = (await page.locator('.stage-rail').boundingBox())!;
-  expect(Math.abs(rail.y - b.y)).toBeLessThanOrEqual(1);
-  const slot = (await page.locator('.scene-slot').boundingBox())!;
-  expect(slot.y).toBeGreaterThanOrEqual(rail.y + rail.height - 1);
-  expect(slot.y + slot.height).toBeLessThanOrEqual(b.y + b.height + 1);
+  const list = page.locator('.v2-window .stage-list');
+  await list.locator('a[href="/v2/operations/extraction"]').click();
+  await expect(page).toHaveURL(/\/v2\/operations\/extraction\/?$/);
+  await expect(page.locator('.v2-window')).toContainText('SYS / OPERATIONS / EXTRACTION');
+  await expect(list.locator('a[aria-current="page"]')).toHaveAttribute('href', '/v2/operations/extraction');
+  await expect(list.locator('a[href="/v2/operations/extraction"]')).toBeFocused();
+  // the same live scene, carried over and turned to the new stage: no reload of the model
+  expect(await page.evaluate(() => {
+    const w = window as unknown as { __canvas: Element | null; __same?: boolean };
+    return { same: w.__same, canvas: !!w.__canvas && w.__canvas === document.querySelector('.v2-window #ops-scene canvas') };
+  })).toEqual({ same: true, canvas: true });
+  await expect.poll(() => page.evaluate(() => (window as unknown as { suroguoOps?: { stage: number } }).suroguoOps?.stage)).toBe(2);
+  await expect(scene).toHaveAttribute('data-state', 'live');
+  // closing stops it
+  await page.click('.v2-close');
+  await expect(page).toHaveURL(/\/v2\/?$/);
   expect(errors).toEqual([]);
 });
 
-test('operations scene goes live inside the window', async ({ page }) => {
-  const errors = errorsOf(page);
-  await page.goto('/v2/operations');
-  await page.locator('.v2-window #survey').scrollIntoViewIfNeeded();
-  await expect(page.locator('#ops-scene')).toHaveAttribute('data-state', 'live', { timeout: 15000 });
-  expect(errors).toEqual([]);
-});
-
-test('operations window keeps the stacked layout in portrait, sized to the body', async ({ page }) => {
-  const errors = errorsOf(page);
-  await page.setViewportSize({ width: 1024, height: 1400 });
-  await page.goto('/v2/operations');
-  const body = page.locator('.v2-window-body');
-  const b = (await body.boundingBox())!;
-  const slot = (await page.locator('.scene-slot').boundingBox())!;
-  expect(slot.height).toBeLessThan(b.height * 0.6);
-  // scroll the body so the second stage document sits in the lower part, under the pinned scene
-  await body.evaluate((el) => {
-    const doc = el.querySelectorAll<HTMLElement>('.stage-doc')[1];
-    el.scrollTop += doc.getBoundingClientRect().top - (el.getBoundingClientRect().top + el.clientHeight * 0.6);
+test.describe('reduced motion', () => {
+  test.use({ reducedMotion: 'reduce' });
+  test('the operations scene cuts to a picked stage under reduced motion', async ({ page }) => {
+    await page.goto('/v2/operations/depot');
+    await expect.poll(() => page.evaluate(() => (window as unknown as { suroguoOps?: { stage: number } }).suroguoOps?.stage), { timeout: 15000 }).toBe(4);
+    await page.locator('.v2-window .stage-list a[href="/v2/operations/landing"]').click();
+    await expect.poll(() => page.evaluate(() => (window as unknown as { suroguoOps?: { stage: number; effects: number[] } }).suroguoOps?.effects[1])).toBe(1);
   });
-  await page.waitForTimeout(200);
-  const s2 = (await page.locator('.scene-slot').boundingBox())!;
-  const d = (await page.locator('.stage-doc').nth(1).boundingBox())!;
-  expect(d.y).toBeGreaterThanOrEqual(s2.y + s2.height - 1); // not covered by the scene
-  expect(d.y).toBeLessThan(b.y + b.height); // inside the body
-  expect(errors).toEqual([]);
-});
-
-test('operations window in portrait: a rail jump lands the stage just under the scene', async ({ page }) => {
-  await page.setViewportSize({ width: 1024, height: 1400 });
-  await page.goto('/v2/operations');
-  await page.locator('.stage-rail a[href="#extraction"]').click();
-  await expect(page).toHaveURL(/#extraction$/);
-  const b = (await page.locator('.v2-window-body').boundingBox())!;
-  const top = async () => (await page.locator('#extraction').boundingBox())!.y;
-  await expect.poll(top).toBeLessThan(b.y + b.height);
-  let last = NaN; // wait for a smooth jump to settle
-  await expect.poll(async () => { const now = await top(); const still = now === last; last = now; await page.waitForTimeout(150); return still; }).toBe(true);
-  const slot = (await page.locator('.scene-slot').boundingBox())!;
-  const t = await top();
-  expect(t).toBeGreaterThanOrEqual(slot.y + slot.height - 1); // clear of the scene
-  expect(t).toBeLessThanOrEqual(slot.y + slot.height + 24); // and right under it, not a viewport-sized gap lower
-  expect(await page.evaluate(() => window.scrollY)).toBe(0);
 });
 
 const WINDOW_ROUTES = V2_ROUTES.filter((r) => r !== '/v2');
@@ -617,12 +622,6 @@ for (const vp of [{ width: 390, height: 844 }, { width: 800, height: 1000 }]) {
     }
   });
 }
-
-test('operations on a phone lets the page scroll the story', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('/v2/operations');
-  expect(await page.locator('.v2-window-body').evaluate((el) => getComputedStyle(el).overflowY)).toBe('visible');
-});
 
 // scrollWidth counts content the body clips, so this holds even with the body's overflow-x safety net
 for (const vp of [{ width: 1024, height: 576 }, { width: 800, height: 1000 }, { width: 390, height: 844 }]) {

@@ -1,0 +1,135 @@
+---
+/**
+ * The v2 careers window as a console: the open roles on the left with the picked role's brief under them, the role's
+ * mission patch in the viewer, the role's posting on the right (where it serves, which stages of Opening Bennu need
+ * it, who we look for) and the recruitment call along the bottom. Every role is its own page (/v2/careers/<role>;
+ * /v2/careers is the first role).
+ * The crew-phrase clue stays word for word: it is part of the staff puzzle (data-clue). The patch must not spell
+ * out what that clue points to.
+ */
+import Seal from '../Seal.astro';
+import ViewHud from './ViewHud.astro';
+import { ROLES, type Role } from '../../lib/roles';
+import { STAGES } from '../../lib/operations';
+import { linkFor } from '../../lib/v2';
+import '../../styles/v2-console.css';
+
+interface Props { selected: string }
+const { selected } = Astro.props;
+
+const pad = (n: number) => String(n).padStart(2, '0');
+const index = Math.max(0, ROLES.findIndex((r) => r.id === selected));
+const role = ROLES[index];
+const n = pad(index + 1);
+const hrefOf = (r: Role) => (r.id === ROLES[0].id ? '/v2/careers' : `/v2/careers/${r.id}`);
+const stages = STAGES.map((s) => ({ ...s, on: s.roles.includes(role.id) }));
+const serving = stages.filter((s) => s.on);
+---
+<div class="cn careers" data-role={role.id}>
+  <section class="cn-pane cn-left" aria-label="Open roles">
+    <p class="cn-label">Open roles <i>{pad(ROLES.length)}</i></p>
+    <ol class="cn-list role-list">
+      {ROLES.map((r, i) => (
+        <li>
+          <a href={hrefOf(r)} aria-current={i === index ? 'page' : undefined}>
+            <span class="cn-n">{pad(i + 1)}</span>
+            <span class="cn-name">{r.title}</span>
+            <span class="cn-mark on" aria-hidden="true"></span>
+            <span class="cn-sub">{r.place}</span>
+          </a>
+        </li>
+      ))}
+    </ol>
+
+    <div class="cn-brief">
+      <p class="cn-brief-label">{role.place}</p>
+      <h1 class="cn-brief-name">{role.title}</h1>
+      <div class="cn-brief-body"><p>{role.text}</p></div>
+      <a class="cn-cta solid" href={`/apply?role=${role.id}#sign-up`}>Sign up<span class="sr-only"> as {role.title}</span> <span aria-hidden="true">/</span></a>
+    </div>
+  </section>
+
+  <section class="cn-pane cn-viewer" aria-label="Viewer">
+    <div class="cn-view">
+      <div class="patch">
+        <Seal text={`${role.title} / Voyage 2030 / Suroguo / `} size={320} />
+        <span class="patch-n" aria-hidden="true">{n}</span>
+      </div>
+    </div>
+    <ViewHud mode="Mission patch" kicker={`Open role ${n}`} name={role.title} serial={`Posting SMC-2030-${n}`} cross={false} />
+  </section>
+
+  <section class="cn-pane cn-right" aria-label="Posting">
+    <p class="cn-label">Posting <i>{n}</i></p>
+    <dl class="cn-facts">
+      <div><dt>Role</dt><dd>{role.title}</dd></div>
+      <div><dt>Serves</dt><dd>{role.place}</dd></div>
+    </dl>
+
+    {serving.length > 0 && (
+      <div class="cn-block">
+        <p class="cn-block-head"><span>Stages</span><b>{serving.length} / {stages.length}</b></p>
+        <ul class="cn-links">
+          {serving.map((s) => <li><a href={s.id === STAGES[0].id ? '/v2/operations' : `/v2/operations/${s.id}`}>{s.n} {s.title}<span aria-hidden="true">/</span></a></li>)}
+        </ul>
+      </div>
+    )}
+
+    <div class="cn-block">
+      <p class="cn-block-head"><span>Who we look for</span><b>3</b></p>
+      <ul class="who">
+        <li>You describe your motivation in terms of purpose, not pay.</li>
+        <li>You are ready to spend years far from home.</li>
+        <li>You trust the mission, and the people who plan it.</li>
+      </ul>
+    </div>
+
+    <div class="cn-block">
+      <p class="small clue" data-clue="crew-phrase">On day one you receive your mission patch and your station access phrase. Both carry your first target the way crews write it: name, dash, catalogue number.</p>
+    </div>
+  </section>
+
+  <section class="cn-pane cn-strip" aria-labelledby="closing-h">
+    <p class="cn-label">Recruitment <i>Open</i></p>
+    <div class="call">
+      <h2 id="closing-h">Mankind was not made to stay home.</h2>
+      <div class="strip-row">
+        <p>We are not looking for the most experienced people. We are looking for the people who believe. Every candidate takes the Recital before signing up.</p>
+        <div class="cn-actions">
+          <a class="cn-cta" href={linkFor('/v2', '/recital')}>Take the Recital <span aria-hidden="true">/</span></a>
+          <a class="cn-cta solid" href="/apply">Join Voyage 2030 <span aria-hidden="true">/</span></a>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<style>
+  /* the patch sits in the space above the plate */
+  .cn-view { container-type: size; }
+  .patch { position: relative; display: grid; place-items: center; width: min(60cqw, 62cqh); aspect-ratio: 1; translate: 0 -6cqh; }
+  .patch :global(.seal) { width: 100%; height: 100%; }
+  .patch-n {
+    position: absolute; font-family: var(--font-head); font-weight: 400; font-size: clamp(3rem, 14cqh, 7rem);
+    letter-spacing: -0.02em; color: var(--fg); font-variant-numeric: tabular-nums;
+  }
+
+  .who { list-style: none; margin: 0; padding: 0; display: grid; }
+  .who li {
+    display: grid; grid-template-columns: 1rem 1fr; padding: 0.45rem 0; border-top: var(--rule);
+    font-family: var(--font-head); font-size: 0.875rem; line-height: 1.4; color: var(--fg);
+  }
+  .who li::before { content: ''; width: 0.45rem; height: 0.45rem; margin-top: 0.35rem; background: var(--fg); border-radius: 50%; }
+  .who li:last-child { border-bottom: var(--rule); }
+  .clue { margin: 0; color: var(--muted); line-height: 1.55; }
+
+  .strip-row { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 0.75rem 2.5rem; }
+  .strip-row p { flex: 1 1 20rem; min-width: 0; }
+  .call h2 { margin: 0 0 0.35rem; font-family: var(--font-head); font-weight: 400; font-size: clamp(1.15rem, 1.6vw, 1.6rem); line-height: 1.15; letter-spacing: 0; text-transform: none; }
+  .call p { margin: 0; max-width: 46rem; color: var(--muted); line-height: 1.55; }
+  .strip-row .cn-actions { flex: none; }
+  @media not ((min-width: 64rem) and (min-height: 36rem)) {
+    .strip-row { flex-direction: column; align-items: flex-start; }
+    .patch { width: min(70cqw, 66cqh); }
+  }
+</style>

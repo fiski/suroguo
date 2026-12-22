@@ -1,0 +1,86 @@
+---
+/**
+ * The HUD over a console's viewer: corner ticks, a centre cross, a top line (SMC tag, what the viewer shows, a UTC
+ * clock that v2-mounts.ts ticks) and, with `name`, the inverted designation plate with a hatch block on its
+ * shoulder (the "SAMPLE SCANNED" frame). Decorative: the panes beside it carry every fact.
+ */
+interface Props {
+  mode: string;
+  kicker?: string;
+  name?: string;
+  serial?: string;
+  cross?: boolean;
+}
+const { mode, kicker, name, serial, cross = true } = Astro.props;
+---
+<div class="view-hud" aria-hidden="true">
+  <span class="c tl"></span><span class="c tr"></span><span class="c bl"></span><span class="c br"></span>
+  {cross && <span class="cross"></span>}
+  <p class="view-top">
+    <span class="smc">SMC</span>
+    <span class="mode">{mode}</span>
+    <span class="clock" data-clock>--:--:-- UTC</span>
+  </p>
+  {name && (
+    <div class="plate">
+      <svg class="plate-mark" viewBox="0 0 40 40"><path d="M20 5 35 33H5Z M20 5v28 M20 22 5 33 M20 22l15 11" /></svg>
+      <div class="plate-text">
+        {kicker && <span class="plate-kicker">{kicker}</span>}
+        <span class="plate-name">{name}</span>
+        {serial && <span class="plate-serial">{serial}</span>}
+      </div>
+    </div>
+  )}
+  {name && <span class="hatch"></span>}
+</div>
+
+<style>
+  .view-hud { position: absolute; inset: 0; pointer-events: none; font-family: var(--font-mono); }
+  .c { position: absolute; width: 1.1rem; height: 1.1rem; border: 0 solid var(--hair-strong); }
+  .c.tl { left: 0.75rem; top: 0.75rem; border-left-width: 1px; border-top-width: 1px; }
+  .c.tr { right: 0.75rem; top: 0.75rem; border-right-width: 1px; border-top-width: 1px; }
+  .c.bl { left: 0.75rem; bottom: 0.75rem; border-left-width: 1px; border-bottom-width: 1px; }
+  .c.br { right: 0.75rem; bottom: 0.75rem; border-right-width: 1px; border-bottom-width: 1px; }
+  .cross { position: absolute; left: 50%; top: 50%; width: 2.5rem; height: 2.5rem; translate: -50% -50%; opacity: 0.6; }
+  .cross::before, .cross::after { content: ''; position: absolute; background: var(--hair-strong); }
+  .cross::before { left: 50%; top: 0; bottom: 0; width: 1px; }
+  .cross::after { top: 50%; left: 0; right: 0; height: 1px; }
+  .view-top {
+    position: absolute; left: 2.5rem; right: 2.5rem; top: 1.1rem; margin: 0; max-width: none;
+    display: flex; align-items: center; gap: 1rem;
+    font-size: 0.6875rem; letter-spacing: var(--track); text-transform: uppercase; color: var(--fg);
+  }
+  .smc { background: var(--fg); color: #000; font-weight: 500; padding: 0.05rem 0.4rem; }
+  .mode { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .clock { flex: none; margin-left: auto; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .smc { flex: none; }
+
+  .plate {
+    position: absolute; left: 2.5rem; bottom: 2.25rem; max-width: calc(100% - 5rem);
+    display: flex; align-items: stretch; gap: 0.75rem; padding: 0.45rem 1rem 0.45rem 0.45rem;
+    background: var(--fg); color: #000;
+  }
+  .plate-mark { flex: none; width: 2.6rem; height: 2.6rem; padding: 0.3rem; border: 1px solid rgba(0, 0, 0, 0.55); fill: none; stroke: #000; stroke-width: 1.4; stroke-linejoin: round; }
+  .plate-text { display: flex; flex-direction: column; justify-content: center; gap: 0.1rem; padding-left: 0.75rem; border-left: 1px solid rgba(0, 0, 0, 0.35); min-width: 0; }
+  .plate-kicker, .plate-serial { font-size: 0.625rem; letter-spacing: var(--track); text-transform: uppercase; }
+  .plate-name { font-family: var(--font-head); font-weight: 500; font-size: clamp(1rem, 1.45vw, 1.35rem); line-height: 1.1; letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .hatch {
+    position: absolute; right: 2.5rem; bottom: 2.25rem; width: clamp(4rem, 12%, 9rem); height: 1.1rem;
+    background: repeating-linear-gradient(-45deg, var(--hair-strong) 0 1px, transparent 1px 6px);
+  }
+
+  @media (min-width: 64rem) and (min-height: 36rem) and (max-height: 50rem) {
+    .plate { left: 1.75rem; bottom: 1.5rem; padding: 0.35rem 0.8rem 0.35rem 0.35rem; }
+    .plate-mark { width: 2rem; height: 2rem; padding: 0.2rem; }
+    .plate-serial { display: none; }
+    .hatch { right: 1.75rem; bottom: 1.5rem; }
+  }
+  @media not ((min-width: 64rem) and (min-height: 36rem)) {
+    .plate { left: 1.25rem; bottom: 1.25rem; max-width: calc(100% - 2.5rem); }
+    .view-top { left: 2rem; right: 2rem; }
+    .hatch { display: none; }
+  }
+  /* a narrow viewer drops what it shows from the top line; a short one, the plate's small print */
+  @container viewer (max-width: 28rem) { .mode { display: none; } }
+  @container viewer (max-height: 17rem) { .plate-kicker, .plate-serial { display: none; } }
+</style>

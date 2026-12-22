@@ -1,0 +1,22 @@
+---
+import V2Base from '../../../layouts/V2Base.astro';
+import Desktop from '../../../components/v2/Desktop.astro';
+import Window from '../../../components/v2/Window.astro';
+import CareersConsole from '../../../components/v2/CareersConsole.astro';
+import { ROLES } from '../../../lib/roles';
+
+// one page per open role in the careers console
+export function getStaticPaths() {
+  return ROLES.map((r) => ({ params: { role: r.id }, props: { title: r.title, text: r.text } }));
+}
+
+const { role } = Astro.params;
+const { title, text } = Astro.props;
+---
+<V2Base title={`${title}, Careers`} description={text}>
+  <Desktop open>
+    <Window crumbs={['CAREERS', title.toUpperCase()]} status={`/v2/careers/${role}`} fill>
+      <CareersConsole selected={role} />
+    </Window>
+  </Desktop>
+</V2Base>

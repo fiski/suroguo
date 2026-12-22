@@ -1,0 +1,102 @@
+---
+/**
+ * The v2 operations window ("Opening Bennu") as a console: the five stages on the left with the picked stage's
+ * brief under them, live Bennu in the viewer showing that stage, the stage's numbers on the right, and Bennu's own
+ * facts along the bottom. Every stage is its own page (/v2/operations/<stage>; /v2/operations is the survey). The
+ * scene is carried across a stage swap (data-persist, v2-router.ts) and eased to the new stage, so picking a stage
+ * moves the camera instead of reloading the model. Content lives in src/lib/operations.ts.
+ * Rule: no stay length and no promise of return.
+ */
+import OperationsScene from '../OperationsScene.astro';
+import ViewHud from './ViewHud.astro';
+import { STAGES, LINES, FACTS, type Stage } from '../../lib/operations';
+import { ROLES } from '../../lib/roles';
+import '../../styles/v2-console.css';
+
+interface Props { selected: Stage['id'] }
+const { selected } = Astro.props;
+
+const index = Math.max(0, STAGES.findIndex((s) => s.id === selected));
+const stage = STAGES[index];
+const total = String(STAGES.length).padStart(2, '0');
+const roles = stage.roles.map((id) => ROLES.find((r) => r.id === id)!).filter(Boolean);
+// the line after the last stage closes the page on v1
+const line = LINES[index] ?? 'Your place is on the station.';
+const hrefOf = (s: Stage) => (s.id === STAGES[0].id ? '/v2/operations' : `/v2/operations/${s.id}`);
+// the dot count, drawn in rows of 20 (16 for a small count), as on v1's stage sheets
+const cols = stage.dots.total <= 48 ? 16 : 20;
+---
+<div class="cn ops" data-stage={index}>
+  <section class="cn-pane cn-left" aria-label="Stages">
+    <p class="cn-label">Stages <i>{total}</i></p>
+    <ol class="cn-list stage-list">
+      {STAGES.map((s, i) => (
+        <li>
+          <a href={hrefOf(s)} aria-current={i === index ? 'page' : undefined}>
+            <span class="cn-n">{s.n}</span>
+            <span class="cn-name">{s.title}</span>
+            <span class:list={['cn-mark', { on: i <= index }]} aria-hidden="true"></span>
+            <span class="cn-sub">{s.dots.label}</span>
+          </a>
+        </li>
+      ))}
+    </ol>
+
+    <div class="cn-brief">
+      <p class="cn-brief-label">Opening Bennu / Stage {stage.n}</p>
+      <h1 class="cn-brief-name">{stage.title}</h1>
+      <div class="cn-brief-body">
+        <p class="lead">{stage.sentence}</p>
+        <p class="line">{line}</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="cn-pane cn-viewer" aria-label="Viewer">
+    <div class="cn-view">
+      <div class="scene" data-persist="ops-scene"><OperationsScene /></div>
+    </div>
+    <ViewHud mode="Opening Bennu / Live model" kicker={`Stage ${stage.n} / ${total}`} name={stage.title} serial={`Serial SMC-101955-${stage.n}`} cross={false} />
+  </section>
+
+  <section class="cn-pane cn-right" aria-label="Readout">
+    <p class="cn-label">Readout <i>{stage.n}</i></p>
+    <dl class="cn-facts">
+      {stage.spec.map((s) => <div><dt>{s.label}</dt><dd>{s.value}</dd></div>)}
+    </dl>
+
+    <div class="cn-block">
+      <p class="cn-block-head"><span>Count</span><b>{stage.dots.label}</b></p>
+      <span class="cn-dots" style={`--dots: ${cols}`} role="img" aria-label={stage.dots.label}>
+        {Array.from({ length: stage.dots.total }, (_, i) => <i class:list={{ on: i < stage.dots.filled }} />)}
+      </span>
+    </div>
+
+    <div class="cn-block">
+      <p class="cn-block-head"><span>Who does this</span><b>{roles.length}</b></p>
+      <ul class="cn-links">
+        {roles.map((r) => <li><a href={`/apply?role=${r.id}#sign-up`}>Sign up as {r.title}<span aria-hidden="true">/</span></a></li>)}
+      </ul>
+    </div>
+  </section>
+
+  <section class="cn-pane cn-strip" aria-label="101955 Bennu">
+    <p class="cn-label">101955 Bennu <i>Target</i></p>
+    <dl class="cn-kw facts" style={`--n: ${FACTS.length}`}>
+      {FACTS.map((f) => <div><dt>{f.label}</dt><dd class="big">{f.value}</dd></div>)}
+    </dl>
+  </section>
+</div>
+
+<style>
+  .scene { position: absolute; inset: 0; }
+  /* the scene's own label floats over the model; give it the HUD's type */
+  .scene :global(.ops-label) { font-family: var(--font-mono); }
+  .line { border-left: 1px solid var(--scan); padding-left: 0.75rem; font-style: italic; }
+
+  .facts { margin-top: 0.1rem; }
+  .facts dd { white-space: nowrap; }
+  @media not ((min-width: 64rem) and (min-height: 36rem)) {
+    .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+</style>

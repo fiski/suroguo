@@ -1,0 +1,130 @@
+---
+/**
+ * The v2 voyage window as a console: the countdown to departure on the left, the orbit chart in the viewer (it plays
+ * the voyage on a loop and carries its own intercept plate), the flight plan's numbers on the right, and the flight
+ * plan as a log along the bottom: departure, the Mars crossing, the belt, the intercept. The crossing days come
+ * from the transfer orbit itself (Kepler's equation on the chart's Hohmann ellipse), so they match the chart.
+ */
+import OrbitDiagram from '../OrbitDiagram.astro';
+import ViewHud from './ViewHud.astro';
+import { countdown } from '../../lib/countdown';
+import { DAYS, R1, R2, MARS, dateAt } from '../../lib/orbit';
+import '../../styles/v2-console.css';
+
+const CREW = 48;
+
+// the day the craft reaches `au` on the transfer: eccentric anomaly from r = a(1 - e cos E), then mean anomaly
+const a = (R1 + R2) / 2, e = (R2 - R1) / (R2 + R1);
+const dayAt = (au: number) => {
+  const E = Math.acos((1 - au / a) / e);
+  return Math.round(((E - e * Math.sin(E)) / Math.PI) * DAYS);
+};
+const au = (n: number) => `${n.toFixed(2)} AU`;
+const plan = [
+  { id: 'depart', day: 0, title: 'Departure', at: `Terra, ${au(R1)}`,
+    text: 'Voyage 2030 leaves Earth orbit on a single burn: forty-eight crew on one transfer orbit, out to the target.' },
+  { id: 'mars', day: dayAt(MARS.au), title: 'Mars orbit', at: au(MARS.au),
+    text: 'The craft crosses the orbit of Mars. The planet is far along its path by then: the crossing is a line on the chart, not a visit.' },
+  { id: 'belt', day: dayAt(2.1), title: 'Main belt', at: au(2.1),
+    text: 'Into the main belt. It is mostly empty space: the nearest catalogued rock passes millions of kilometres off.' },
+  { id: 'intercept', day: DAYS, title: 'Intercept', at: `Survey target 09, ${au(R2)}`,
+    text: 'Arrival at the far end of the transfer. The survey is already done: the crew lands on ground mapped to the metre.' },
+];
+
+const c = countdown(new Date());
+const pad = (n: number) => String(n).padStart(2, '0');
+const tMinus = c.departed ? 'DEPARTED' : `T-${c.days}D ${pad(c.hours)}:${pad(c.minutes)}:${pad(c.seconds)}`;
+---
+<div class="cn voyage">
+  <section class="cn-pane cn-left" aria-label="Departure">
+    <p class="cn-label">Departure <i>T-minus</i></p>
+    <p class="t-minus" id="hud-countdown">{tMinus}</p>
+    <dl class="cn-facts">
+      <div><dt>Departs</dt><dd>{dateAt(0)}, 00:00 UTC</dd></div>
+      <div><dt>From</dt><dd>Earth orbit</dd></div>
+    </dl>
+
+    <div class="cn-brief">
+      <p class="cn-brief-label">Crew selection open</p>
+      <h1 class="cn-brief-name">Voyage 2030</h1>
+      <div class="cn-brief-body">
+        <p>Forty-eight crew leave Earth on {dateAt(0)} and coast {DAYS} days on one transfer orbit, out across the main belt to survey target 09.</p>
+      </div>
+      <a class="cn-cta solid" href="/apply">Join the journey <span aria-hidden="true">/</span></a>
+    </div>
+  </section>
+
+  <section class="cn-pane cn-viewer" aria-label="Viewer">
+    <div class="cn-view chart">
+      <OrbitDiagram inner />
+    </div>
+    <ViewHud mode="Flight plan / Heliocentric" cross={false} />
+  </section>
+
+  <section class="cn-pane cn-right" aria-label="Flight plan">
+    <p class="cn-label">Readout <i>V30</i></p>
+    <dl class="cn-facts">
+      <div><dt>Transfer</dt><dd>Hohmann, {DAYS} days</dd></div>
+      <div><dt>Arrives</dt><dd>{dateAt(DAYS)}</dd></div>
+      <div><dt>Target</dt><dd>Survey target 09</dd></div>
+      <div><dt>Distance</dt><dd>{au(R2)} from Helios</dd></div>
+    </dl>
+
+    <div class="cn-block">
+      <p class="cn-block-head"><span>Crew</span><b>{CREW}</b></p>
+      <span class="cn-dots" role="img" aria-label={`${CREW} crew`}>
+        {Array.from({ length: CREW }, () => <i class="on" />)}
+      </span>
+    </div>
+
+    <div class="cn-block">
+      <p class="cn-block-head"><span>Flight</span><b>{DAYS} d</b></p>
+      <span class="cn-dots flight" style="--dots: 4" aria-hidden="true">
+        {plan.map((p) => <i style={`--at: ${(p.day / DAYS).toFixed(3)}`} />)}
+      </span>
+    </div>
+  </section>
+
+  <section class="cn-pane cn-strip" aria-labelledby="plan-h">
+    <p class="cn-label" id="plan-h">Flight plan <i>{plan.length}</i></p>
+    <ol class="cn-log" style={`--n:${plan.length}`}>
+      {plan.map((p, i) => (
+        <li>
+          <input class="cn-log-pick" type="radio" name="flight-plan" id={`plan-${p.id}`} checked={i === 0} />
+          <label for={`plan-${p.id}`}>
+            <span class="cn-log-dot" aria-hidden="true"></span>
+            <time>Day {String(p.day).padStart(3, '0')} / {dateAt(p.day)}</time>
+            <span class="cn-log-title">{p.title}</span>
+            <span class="cn-log-state">{p.at}</span>
+          </label>
+          <p class="cn-log-text">{p.text}</p>
+        </li>
+      ))}
+    </ol>
+  </section>
+</div>
+
+<style>
+  .t-minus {
+    margin: 0.75rem 0 0; max-width: none; font-family: var(--font-head); font-weight: 400;
+    font-size: clamp(1.5rem, 2.1vw, 2.1rem); line-height: 1.1; font-variant-numeric: tabular-nums; white-space: nowrap;
+  }
+
+  /* the viewer gets the room: the chart's labels keep their type size, so the chart wants width */
+  .voyage { --cols: minmax(15rem, 0.85fr) minmax(0, 2.6fr) minmax(15rem, 0.85fr); }
+  /* the chart (cropped to the inner system) sits clear of the HUD's top line and fits the viewer, whole */
+  .chart { inset: 2.75rem 1rem 1rem; container-type: size; }
+  .chart :global(.orbit) { width: min(100cqw, calc(100cqh * 780 / 590)); margin: 0; }
+  @media not ((min-width: 64rem) and (min-height: 36rem)) {
+    .voyage .cn-viewer { aspect-ratio: 1; }
+  }
+  /* a chart too short for its callouts keeps the bodies and the scale; the readout and the log carry the rest */
+  @container (max-height: 20rem) {
+    .chart :global(.plate), .chart :global(.lead.narrow), .chart :global(.transfer-lbl), .chart :global(.lead) { display: none; }
+  }
+
+  /* the flight as a line: the plan's four points at their day */
+  .flight { position: relative; display: block; height: 0.6rem; max-width: 15rem; }
+  .flight::before { content: ''; position: absolute; left: 0; right: 0; top: 50%; border-top: var(--rule); }
+  .flight i { position: absolute; top: 0; left: calc(var(--at) * (100% - 0.6rem)); width: 0.6rem; height: 0.6rem; background: var(--bg); border: 1px solid var(--hair-strong); }
+</style>

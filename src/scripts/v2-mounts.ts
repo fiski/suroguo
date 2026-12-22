@@ -6,6 +6,10 @@
  * Light mounts go in with the window (inside the view transition, so the window wipes in drawn). Heavy ones (WebGL
  * scenes: model decode and shader compile take a couple of hundred ms of main thread) start once the wipe is done;
  * their stills hold until then.
+ *
+ * Mounts are kept per element. An element the router carries from one window into the next (data-persist) keeps
+ * running: unmount() spares it, and mount() skips an element that already runs. It hears 'v2:window' after the swap
+ * to pick up its new surroundings.
  */
 type Stop = () => void;
 type MountFn = (el: HTMLElement) => Stop;
@@ -23,6 +27,28 @@ function mountClock(el: HTMLElement): Stop {
   return () => clearInterval(id);
 }
 
+/** Live Bennu in the operations console, at the stage the console shows ([data-stage]); carried across stage swaps,
+ *  it eases to each new stage. */
+async function opsScene(): Promise<MountFn> {
+  const { startOperationsScene } = await import('./operations-scene');
+  return (el) => {
+    const labels = el.querySelector<HTMLElement>('.labels');
+    const stageOf = () => Number(el.closest<HTMLElement>('[data-stage]')?.dataset.stage ?? 0);
+    let handle: Awaited<ReturnType<typeof startOperationsScene>> = null;
+    let stopped = false;
+    if (labels) startOperationsScene(el, labels, stageOf, { pick: true }).then((h) => {
+      if (!h) return;
+      if (stopped) { h.stop(); return; }
+      handle = h;
+      (window as unknown as { suroguoOps?: typeof h }).suroguoOps = h;
+      h.setStage(stageOf()); // the visitor may have picked another stage while the model loaded
+    });
+    const onWindow = () => handle?.setStage(stageOf());
+    addEventListener('v2:window', onWindow);
+    return () => { stopped = true; removeEventListener('v2:window', onWindow); handle?.stop(); };
+  };
+}
+
 const MOUNTERS: Mounter[] = [
   { sel: '[data-clock]', heavy: false, load: async () => mountClock },
   { sel: '.orbit', heavy: false, load: () => import('./orbit-chart').then((m) => (el: HTMLElement) => m.mountOrbitChart(el, { intro: false })) },
@@ -30,8 +56,7 @@ const MOUNTERS: Mounter[] = [
   { sel: '.hairline-figure[data-figure]', heavy: false, load: () => import('./hairline-figure').then((m) => m.mountHairline) },
   { sel: '.mission-asteroid[data-model]', heavy: true, load: () => import('./mission-asteroid').then((m) => m.mountMissionAsteroid) },
   { sel: '#survey-grid', heavy: true, load: () => import('./survey-grid').then((m) => m.mountSurveyGrid) },
-  // the story's scene starts on its own when it comes near; the rail, the scroll mapping and the typed lines with it
-  { sel: '.story', heavy: true, load: () => import('./operations-page').then((m) => (el: HTMLElement) => m.mountOperationsPage(el.closest('.v2-window') ?? el)) },
+  { sel: '.ops #ops-scene', heavy: true, load: opsScene },
 ];
 
 const loaded = new Map<Mounter, Promise<MountFn>>();
@@ -47,16 +72,27 @@ export function preload(root: ParentNode): Promise<unknown> {
   return Promise.all(present(root).map(loadOf));
 }
 
-/** Mounts the light or the heavy part of a window; resolves to their stop. */
-export async function mount(root: ParentNode, heavy: boolean): Promise<Stop> {
-  const stops: Stop[] = [];
+const live = new Map<HTMLElement, Stop>();
+
+/** Mounts the light or the heavy part of a window, skipping elements that already run. `current` says whether the
+ *  window is still the one on screen; once it is not, nothing more starts. */
+export async function mount(root: ParentNode, heavy: boolean, current: () => boolean = () => true): Promise<void> {
   for (const m of present(root).filter((x) => x.heavy === heavy)) {
-    try {
-      const fn = await loadOf(m);
-      root.querySelectorAll<HTMLElement>(m.sel).forEach((el) => stops.push(fn(el)));
-    } catch (err) {
-      console.warn(`v2: ${m.sel} did not start.`, err);
-    }
+    let fn: MountFn;
+    try { fn = await loadOf(m); } catch (err) { console.warn(`v2: ${m.sel} did not load.`, err); continue; }
+    if (!current()) return;
+    root.querySelectorAll<HTMLElement>(m.sel).forEach((el) => {
+      if (live.has(el)) return;
+      try { live.set(el, fn(el)); } catch (err) { console.warn(`v2: ${m.sel} did not start.`, err); }
+    });
   }
-  return () => stops.forEach((s) => { try { s(); } catch { /* already gone */ } });
+}
+
+/** Stops every mount except those inside the elements in `keep` (carried into the next window). */
+export function unmount(keep: readonly Element[] = []) {
+  for (const [el, stop] of live) {
+    if (keep.some((k) => k.contains(el))) continue;
+    live.delete(el);
+    try { stop(); } catch { /* already gone */ }
+  }
 }
