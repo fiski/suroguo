@@ -4,16 +4,11 @@ import Base from '../layouts/Base.astro';
 import MissionBlock from '../components/MissionBlock.astro';
 import SurveyGrid from '../components/SurveyGrid.astro';
 import HeroAsteroid from '../components/HeroAsteroid.astro';
-import HudReadout from '../components/HudReadout.astro';
+import CountdownHud from '../components/CountdownHud.astro';
 import OrbitDiagram from '../components/OrbitDiagram.astro';
 import CorporateClosing from '../components/sections/CorporateClosing.astro';
 import OperationsTeaser from '../components/OperationsTeaser.astro';
-import { countdown } from '../lib/countdown';
 import { HERO_LINES } from '../lib/typewriter';
-
-const c = countdown(new Date());
-const pad = (n: number) => String(n).padStart(2, '0');
-const tMinus = c.departed ? 'DEPARTED' : `T-${c.days}D ${pad(c.hours)}:${pad(c.minutes)}:${pad(c.seconds)}`;
 
 const missions = (await getCollection('missions')).sort((a, b) => a.data.order - b.data.order);
 ---
@@ -43,28 +38,18 @@ const missions = (await getCollection('missions')).sort((a, b) => a.data.order -
   <section class="closing" aria-labelledby="closing-h">
     <div class="orbit-band"><div class="wrap"><OrbitDiagram /></div></div>
     <div class="wrap">
-      <HudReadout class="countdown-hud" items={[{ label: 'T-minus', value: tMinus, id: 'hud-countdown' }]} />
+      <CountdownHud class="countdown-hud" />
     </div>
     <CorporateClosing />
   </section>
 </Base>
 
 <script>
-  import { countdown } from '../lib/countdown';
   import { HERO_LINES } from '../lib/typewriter';
   import { startTypewriter } from '../scripts/typewriter';
 
   const line = document.querySelector<HTMLElement>('.hero .type-line');
   if (line && !document.documentElement.classList.contains('reduced')) startTypewriter(line, HERO_LINES);
-
-  const el = document.getElementById('hud-countdown');
-  const pad = (n: number) => String(n).padStart(2, '0');
-  const tick = () => {
-    const c = countdown(new Date());
-    if (el) el.textContent = c.departed ? 'DEPARTED' : `T-${c.days}D ${pad(c.hours)}:${pad(c.minutes)}:${pad(c.seconds)}`;
-  };
-  tick();
-  setInterval(tick, 1000);
 </script>
 
 <style>

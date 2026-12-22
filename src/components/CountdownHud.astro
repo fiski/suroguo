@@ -1,0 +1,24 @@
+---
+import HudReadout from './HudReadout.astro';
+import { countdown } from '../lib/countdown';
+
+interface Props { class?: string }
+const { class: cls } = Astro.props;
+const c = countdown(new Date());
+const pad = (n: number) => String(n).padStart(2, '0');
+const tMinus = c.departed ? 'DEPARTED' : `T-${c.days}D ${pad(c.hours)}:${pad(c.minutes)}:${pad(c.seconds)}`;
+---
+<HudReadout class={cls} items={[{ label: 'T-minus', value: tMinus, id: 'hud-countdown' }]} />
+
+<script>
+  import { countdown } from '../lib/countdown';
+
+  const el = document.getElementById('hud-countdown');
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const tick = () => {
+    const c = countdown(new Date());
+    if (el) el.textContent = c.departed ? 'DEPARTED' : `T-${c.days}D ${pad(c.hours)}:${pad(c.minutes)}:${pad(c.seconds)}`;
+  };
+  tick();
+  setInterval(tick, 1000);
+</script>

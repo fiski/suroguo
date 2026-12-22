@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { V2_ROUTES } from './routes';
+import { INDEX } from '../../src/lib/v2';
 
 test.use({ viewport: { width: 1440, height: 900 } });
 
@@ -100,12 +101,18 @@ test('modifier-click is left to the browser', async ({ page, context }) => {
 });
 
 test('last tile click wins', async ({ page }) => {
+  const urls: string[] = [];
+  page.on('request', (r) => { if (r.isNavigationRequest()) urls.push(r.url()); });
   await page.goto('/v2');
-  await page.click('[data-tile=careers]');
-  await page.click('[data-tile=missions]');
+  await page.evaluate(() => {
+    for (const t of ['careers', 'missions']) {
+      document.querySelector(`[data-tile=${t}]`)!.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+    }
+  });
   await page.waitForURL(/\/v2\/missions\/?$/);
-  await page.waitForTimeout(600);
+  await page.waitForTimeout(800);
   expect(path(page)).toBe('/v2/missions');
+  expect(urls.filter((u) => /\/v2\/careers/.test(u))).toEqual([]);
 });
 
 test('Esc without a window does nothing', async ({ page }) => {
@@ -124,6 +131,7 @@ for (const vp of [{ width: 375, height: 800 }, { width: 1024, height: 700 }]) {
       const sw = await page.evaluate(() => document.documentElement.scrollWidth);
       expect(sw, route).toBeLessThanOrEqual(vp.width);
     }
+    await page.goto('/v2/careers');
     const clue = page.locator('[data-clue="crew-phrase"]');
     await clue.scrollIntoViewIfNeeded();
     await expect(clue).toBeInViewport();
@@ -163,4 +171,63 @@ test.describe('no JS', () => {
     await expect(page.locator('[role=dialog]')).toBeVisible();
     await expect(page.locator('[data-clue="crew-phrase"]')).toBeAttached();
   });
+});
+
+const OPEN_ROWS = INDEX.filter((r) => V2_ROUTES.includes(r.href));
+const CRUMB: Record<string, string> = { about: 'ABOUT', missions: 'MISSIONS', operations: 'OPERATIONS', careers: 'CAREERS', voyage: 'VOYAGE 2030' };
+for (const row of OPEN_ROWS) {
+  test(`every window opens from its index row: ${row.label}`, async ({ page }) => {
+    const errors = errorsOf(page);
+    await page.goto('/v2');
+    await page.click(`.v2-index a[href="${row.href}"]`);
+    await expect(page).toHaveURL(new RegExp(`${row.href}/?$`));
+    await expect(page.locator('[role=dialog]')).toContainText(`SYS / ${CRUMB[row.key]}`);
+    await expect(page.locator(`.v2-index a[href="${row.href}"]`)).toHaveAttribute('aria-current', 'page');
+    expect(errors).toEqual([]);
+  });
+}
+
+test('missions nest with a back step', async ({ page }) => {
+  const errors = errorsOf(page);
+  await page.goto('/v2/missions');
+  await expect(page.locator('a[href="/v2/missions/ryugu"]').first()).toBeAttached();
+  await page.locator('a[href="/v2/missions/ryugu"]').first().click();
+  await expect(page).toHaveURL(/\/v2\/missions\/ryugu\/?$/);
+  await expect(page.locator('[role=dialog]')).toContainText('SYS / MISSIONS / 162173 RYUGU');
+  await expect(page.locator('.v2-window-back')).toHaveAttribute('href', '/v2/missions');
+  await expect(page.locator('.v2-window .mission-asteroid')).toHaveAttribute('data-state', 'live', { timeout: 15000 });
+  await page.goto('/v2/missions/bennu');
+  await expect(page.locator('[data-clue="crew-target"]')).toBeAttached();
+  expect(errors).toEqual([]);
+});
+
+test('one WebGL view at a time', async ({ page }) => {
+  await page.goto('/v2/missions/ryugu');
+  await expect(page.locator('.v2-window .mission-asteroid')).toHaveAttribute('data-state', 'live', { timeout: 15000 });
+  const counts = await page.evaluate(() => {
+    const hasGl = (c: HTMLCanvasElement) => {
+      // a canvas holding a context refuses a different context type, so probing with 2d only works for non-GL ones
+      return !!(c.getContext('webgl2') || c.getContext('webgl'));
+    };
+    const inWin = [...document.querySelectorAll<HTMLCanvasElement>('.v2-window canvas')].filter(hasGl).length;
+    const tile = [...document.querySelectorAll<HTMLCanvasElement>('.v2-asteroid-tile canvas')].length;
+    const all = [...document.querySelectorAll<HTMLCanvasElement>('canvas')].filter(hasGl).length;
+    return { inWin, tile, all };
+  });
+  expect(counts.inWin).toBeLessThanOrEqual(1);
+  expect(counts.tile).toBe(0);
+  expect(counts.all).toBeLessThanOrEqual(1);
+});
+
+test('v2 links stay in v2', async ({ page }) => {
+  await page.goto('/v2/about');
+  await expect(page.getByRole('link', { name: /see the open roles/i })).toHaveAttribute('href', '/v2/careers');
+  await expect(page.getByRole('link', { name: /take the recital/i })).toHaveAttribute('href', '/recital');
+});
+
+test('voyage window ticks', async ({ page }) => {
+  await page.goto('/v2/voyage');
+  const el = page.locator('#hud-countdown');
+  const first = await el.textContent();
+  await expect.poll(() => el.textContent(), { timeout: 2500 }).not.toBe(first);
 });

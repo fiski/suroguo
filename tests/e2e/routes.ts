@@ -12,4 +12,4 @@ export const FRONT_ROUTES = [
   '/credits',
 ];
 
-export const V2_ROUTES = ['/v2', '/v2/careers'];
+export const V2_ROUTES = ['/v2', '/v2/careers', '/v2/about', '/v2/missions', '/v2/missions/ryugu', '/v2/missions/bennu', '/v2/voyage'];

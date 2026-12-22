@@ -1,0 +1,19 @@
+---
+import V2Base from '../../../layouts/V2Base.astro';
+import Desktop from '../../../components/v2/Desktop.astro';
+import Window from '../../../components/v2/Window.astro';
+import MissionsList from '../../../components/sections/MissionsList.astro';
+import SurveyGrid from '../../../components/SurveyGrid.astro';
+---
+<V2Base title="Missions" description="Suroguo's mission targets in the near-Earth asteroid population.">
+  <Desktop open>
+    <Window crumbs={['MISSIONS']} status="/v2/missions">
+      <MissionsList base="/v2" />
+      <section class="wrap survey-section" aria-labelledby="survey-h"><SurveyGrid /></section>
+    </Window>
+  </Desktop>
+</V2Base>
+
+<style>
+  .survey-section { padding-block: 4rem; }
+</style>

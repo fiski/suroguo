@@ -1,0 +1,22 @@
+---
+import { getCollection } from 'astro:content';
+import V2Base from '../../../layouts/V2Base.astro';
+import Desktop from '../../../components/v2/Desktop.astro';
+import Window from '../../../components/v2/Window.astro';
+import MissionDetail from '../../../components/sections/MissionDetail.astro';
+
+export async function getStaticPaths() {
+  const missions = await getCollection('missions');
+  return missions.map((mission) => ({ params: { id: mission.id }, props: { mission } }));
+}
+
+const { mission } = Astro.props;
+const m = mission.data;
+---
+<V2Base title={m.name} description={m.summary}>
+  <Desktop open>
+    <Window crumbs={['MISSIONS', m.name.toUpperCase()]} back={{ href: '/v2/missions', label: 'Missions' }} close="/v2" status={`/v2/missions/${mission.id}`}>
+      <MissionDetail mission={mission} base="/v2" />
+    </Window>
+  </Desktop>
+</V2Base>
