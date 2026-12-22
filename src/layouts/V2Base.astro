@@ -52,9 +52,10 @@ const { title, description = 'Suroguo recruits the crews who will carry mankind 
   ::view-transition-old(root),
   ::view-transition-new(root) { animation: none; }
 
-  /* Opening: the window wipes in from the right in steps. Closing: it wipes back out. */
-  ::view-transition-new(v2-window):only-child { animation: v2-wipe-in 380ms steps(12) both; }
-  ::view-transition-old(v2-window):only-child { animation: v2-wipe-out 380ms steps(12) both; }
+  /* Opening: the window wipes in from the right. Closing: it wipes back out. Smooth, not stepped: twelve steps
+     in 380 ms ran at about 31 a second and read as dropped frames. Same curve as the front page's wipes. */
+  ::view-transition-new(v2-window):only-child { animation: v2-wipe-in 360ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+  ::view-transition-old(v2-window):only-child { animation: v2-wipe-out 280ms cubic-bezier(0.5, 0, 0.8, 0.3) both; }
   /* Window to window: a quick crossfade. */
   ::view-transition-old(v2-window) { animation: v2-fade-out 150ms linear both; }
   ::view-transition-new(v2-window) { animation: v2-fade-in 150ms linear both; }

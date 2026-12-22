@@ -17,7 +17,7 @@ Visual reference: the poster at https://se.pinterest.com/pin/806988827631516831/
   - **Left column, full height:** a `SYSTEM / INDEX` tile holding a numbered list of sections (01 About, 02 Missions, 03 Operations, 04 Careers, 05 Voyage 2030), with a careers tile below it.
   - **Right: the tile field**, a hairline grid of live tiles: the asteroid (the one 3D piece), the verse (HERO_LINES), the countdown, missions, the orbit chart, operations and a telemetry waveform strip.
 - **Live tiles.** Each tile is a small preview of its window. Exactly one tile runs WebGL (the asteroid). Everything else is SVG, CSS or text, and cheap to run.
-- **Click reaction.** The clicked tile plays a short flash and a cyan scan sweep (as in the mockup), gets an active outline, and then the window opens over the tile field with a stepped wipe from the right. The design should let any tile later get its own reaction (the "jellyfish" idea) without rework.
+- **Click reaction.** The clicked tile plays a short flash and a cyan scan sweep (as in the mockup), gets an active outline, and then the window opens over the tile field with a wipe from the right (smooth since 2026-12-22: the stepped one read as lag). The design should let any tile later get its own reaction (the "jellyfish" idea) without rework.
 - **Window chrome:**
   - a title bar with a path (`SYS / MISSIONS / RYUGU`) and an X button
   - a status line with the window's address and `ESC CLOSE`
