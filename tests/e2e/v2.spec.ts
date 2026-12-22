@@ -435,7 +435,7 @@ test('one WebGL view at a time', async ({ page }) => {
 test('v2 links stay in v2', async ({ page }) => {
   await page.goto('/v2/about');
   await expect(page.getByRole('link', { name: /see the open roles/i })).toHaveAttribute('href', '/v2/careers');
-  await expect(page.getByRole('link', { name: /take the recital/i })).toHaveAttribute('href', '/recital');
+  await expect(page.locator('.v2-window').getByRole('link', { name: /take the recital/i })).toHaveAttribute('href', '/recital');
 });
 
 test('voyage window ticks', async ({ page }) => {
