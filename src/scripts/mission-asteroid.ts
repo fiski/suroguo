@@ -27,6 +27,10 @@ const FINENESS = 0.3;
 export interface MissionAsteroidOptions {
   /** Highest frame rate drawn; time still advances with the clock, so the turn keeps its speed. */
   fps?: number;
+  /** Highest device pixel ratio rendered (default 2). */
+  maxPixelRatio?: number;
+  /** Multisampling (default true). The per-pixel rubble already breaks up the outline, so a small stage can skip it. */
+  antialias?: boolean;
 }
 
 export async function startMissionAsteroid(
@@ -45,11 +49,12 @@ export async function startMissionAsteroid(
     const canvas = document.createElement('canvas');
     canvas.className = 'mission-canvas';
     canvas.setAttribute('aria-hidden', 'true');
-    const gl = canvas.getContext('webgl2', { alpha: true, antialias: true, premultipliedAlpha: true });
+    const antialias = opts.antialias ?? true;
+    const gl = canvas.getContext('webgl2', { alpha: true, antialias, premultipliedAlpha: true });
     if (!gl) { setState('static'); return null; }
-    const renderer = new THREE.WebGLRenderer({ canvas, context: gl, alpha: true, antialias: true });
+    const renderer = new THREE.WebGLRenderer({ canvas, context: gl, alpha: true, antialias });
     renderer.setClearColor(0x000000, 0);
-    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, opts.maxPixelRatio ?? 2));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.AgXToneMapping;
     renderer.toneMappingExposure = 1.3;

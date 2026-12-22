@@ -2,7 +2,7 @@
 /**
  * The v2 desktop (layout B): a left index column with the careers tile under it, and a field of tiles that a
  * window covers when one is open (default slot). Every tile is a plain link to its window's page; the click
- * reaction lives in src/scripts/v2-desktop.ts. Tile bodies here are static stand-ins built from real data, one
+ * reaction lives in src/scripts/v2-desktop.ts and v2-press.ts. Tile bodies here are static stand-ins built from real data, one
  * element per tile (data-tile) so each can be swapped for its live version on its own.
  */
 import { getCollection } from 'astro:content';
@@ -129,20 +129,10 @@ const rock = missions.find((m) => m.data.model) ?? missions[0];
   .v2-rows b { font-weight: 400; white-space: nowrap; }
   .v2-rows em { font-style: normal; color: var(--muted); text-align: right; }
 
-  /* click reaction: an inverting blink and a cyan scan line sweeping down (src/scripts/v2-desktop.ts) */
-  .v2-tile.hit { animation: v2-blink 0.45s steps(3); }
-  .v2-tile.hit::after {
-    content: ''; position: absolute; inset: 0; pointer-events: none;
-    background: linear-gradient(180deg, transparent 0 45%, var(--scan) 50%, transparent 55%);
-    background-size: 100% 220%; mix-blend-mode: screen;
-    animation: v2-sweep 0.45s steps(9) forwards;
-  }
-  .v2-tile.active, .v2-tile[aria-current='page'] { outline: 1px solid var(--scan); outline-offset: -1px; z-index: 1; }
-  .v2-tile.active .v2-label, .v2-tile[aria-current='page'] .v2-label { color: var(--scan); }
-  .v2-tile[aria-current='page'] { cursor: default; }
-  @keyframes v2-sweep { from { background-position: 0 100%; } to { background-position: 0 -20%; } }
-  @keyframes v2-blink { 33% { background: var(--fg); color: var(--bg); } 66% { background: var(--bg); } }
-  :global(html.reduced) .v2-tile.hit, :global(html.reduced) .v2-tile.hit::after { animation: none; }
+  /* press reaction: a canvas laid over the pressed tile while it runs (src/scripts/v2-press.ts) */
+  .v2-tile :global(.v2-press) { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; }
+  .v2-tile[aria-current='page'] { outline: 1px solid var(--scan); outline-offset: -1px; z-index: 1; cursor: default; }
+  .v2-tile[aria-current='page'] .v2-label { color: var(--scan); }
 
   /* ---- index column ---- */
   .v2-index ol { list-style: none; margin: 0.75rem 0 0; padding: 0; }

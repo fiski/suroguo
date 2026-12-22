@@ -14,9 +14,10 @@ const { held, model, still, alt = '' } = Astro.props;
 
 <script>
   import { startMissionAsteroid, type MissionAsteroidHandle } from '../../../scripts/mission-asteroid';
-  // a render budget, so the grid costs no more than /corporate's hero: the per-pixel rubble is the expensive
-  // part, and a rock that turns once in 120 s looks the same at 24 fps
-  const BUDGET = { fps: 24 };
+  // a render budget: the per-pixel rubble is the expensive part. A rock that turns once in 120 s moves under a
+  // pixel per frame at 12 fps, and the rubble already breaks up its outline, so multisampling buys nothing here.
+  // Measured headless at 2x: GPU time down to about a third of the 24 fps antialiased version.
+  const BUDGET = { fps: 12, antialias: false, maxPixelRatio: 1.5 };
   for (const stage of document.querySelectorAll<HTMLElement>('.v2-asteroid-tile .mission-asteroid[data-model]')) {
     startMissionAsteroid(stage, stage.dataset.model!, BUDGET).then((h) => {
       (window as unknown as { suroguoGridAsteroid?: MissionAsteroidHandle | null }).suroguoGridAsteroid = h;

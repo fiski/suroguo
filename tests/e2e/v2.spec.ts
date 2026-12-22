@@ -90,7 +90,7 @@ test('modifier-click is left to the browser', async ({ page, context }) => {
     const w = window as unknown as { __hit: boolean };
     w.__hit = false;
     const tile = document.querySelector('[data-tile=careers]')!;
-    new MutationObserver(() => { if (tile.classList.contains('hit')) w.__hit = true; }).observe(tile, { attributes: true });
+    new MutationObserver(() => { if (tile.querySelector('.v2-press')) w.__hit = true; }).observe(tile, { childList: true });
   });
   const popup = context.waitForEvent('page', { timeout: 3000 }).catch(() => null);
   await page.click('[data-tile=careers]', { modifiers: ['Control'] });
@@ -113,6 +113,18 @@ test('last tile click wins', async ({ page }) => {
   await page.waitForTimeout(800);
   expect(path(page)).toBe('/v2/missions');
   expect(urls.filter((u) => /\/v2\/careers/.test(u))).toEqual([]);
+});
+
+test('a press lights the tile at once, before the click', async ({ page }) => {
+  await page.goto('/v2');
+  const tile = page.locator('[data-tile=countdown]');
+  const box = (await tile.boundingBox())!;
+  await page.mouse.move(box.x + 30, box.y + 40);
+  await page.mouse.down();
+  await expect(tile.locator('canvas.v2-press')).toHaveCount(1);
+  expect(path(page)).toBe('/v2');
+  await page.mouse.up();
+  await page.waitForURL(/\/v2\/voyage\/?$/);
 });
 
 test('Esc without a window does nothing', async ({ page }) => {
@@ -146,7 +158,7 @@ test.describe('reduced motion', () => {
     await page.evaluate(() => {
       const tile = document.querySelector('[data-tile=careers]')!;
       sessionStorage.setItem('hit', '0');
-      new MutationObserver(() => { if (tile.classList.contains('hit')) sessionStorage.setItem('hit', '1'); }).observe(tile, { attributes: true });
+      new MutationObserver(() => { if (tile.querySelector('.v2-press')) sessionStorage.setItem('hit', '1'); }).observe(tile, { childList: true });
     });
     await page.click('[data-tile=careers]');
     await expect(page).toHaveURL(/\/v2\/careers\/?$/);

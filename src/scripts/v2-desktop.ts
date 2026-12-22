@@ -1,6 +1,8 @@
 /**
  * v2 desktop behaviour:
- *   - a plain left click on a tile flashes it (blink plus cyan scan sweep), then follows the link after 300 ms;
+ *   - pressing a tile lights it from the pointer (src/scripts/v2-press.ts) on pointerdown, so the reaction comes
+ *     before the click; a keyboard activation lights it from the middle. A plain left click then follows the
+ *     link after 260 ms;
  *     a second tile click inside that delay replaces the first, and any other link clicked in that time cancels
  *     it. Modifier and middle clicks, and reduced motion, are left to the browser. The tile for the window
  *     already open (aria-current) does nothing.
@@ -10,10 +12,21 @@
  *     /v2 after closing, focus returns to the index row of the window just closed.
  */
 import { INDEX, sectionOf } from '../lib/v2';
+import { press, clearPress } from './v2-press';
 
 const root = document.documentElement;
-const DELAY = 300;
+const DELAY = 260;
 let pending: number | undefined;
+let pressed: { tile: Element; at: number } | null = null;
+
+const plain = (e: MouseEvent) => e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey;
+
+document.addEventListener('pointerdown', (e) => {
+  const tile = (e.target as Element | null)?.closest<HTMLElement>('a.v2-tile');
+  if (!tile || !plain(e) || tile.getAttribute('aria-current') === 'page' || root.classList.contains('reduced')) return;
+  press(tile, e.clientX, e.clientY);
+  pressed = { tile, at: e.timeStamp };
+});
 
 const cancel = () => {
   window.clearTimeout(pending);
@@ -24,15 +37,14 @@ document.addEventListener('click', (e) => {
   const link = (e.target as Element | null)?.closest<HTMLAnchorElement>('a[href]');
   const tile = link?.matches('a.v2-tile') ? link : null;
   if (link && !tile) cancel(); // a later ordinary link wins over a tile still waiting
-  if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  if (e.defaultPrevented || !plain(e)) return;
   if (!tile) return;
   if (tile.getAttribute('aria-current') === 'page') { e.preventDefault(); return; }
   if (root.classList.contains('reduced')) return;
   e.preventDefault();
-  document.querySelectorAll('.v2-tile.active').forEach((t) => t.classList.remove('active'));
-  tile.classList.remove('hit');
-  void tile.offsetWidth; // restart the animation
-  tile.classList.add('hit', 'active');
+  // a click with no press just before it (Enter on a focused tile) lights the tile from its middle
+  if (pressed?.tile !== tile || e.timeStamp - pressed.at > 1000) press(tile);
+  pressed = null;
   cancel();
   const href = tile.href;
   pending = window.setTimeout(() => location.assign(href), DELAY);
@@ -77,5 +89,5 @@ addEventListener('pagehide', cancel);
 addEventListener('pageshow', (e) => {
   if (!e.persisted) return;
   cancel();
-  document.querySelectorAll('.v2-tile.hit, .v2-tile.active').forEach((t) => t.classList.remove('hit', 'active'));
+  clearPress();
 });
