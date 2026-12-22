@@ -819,7 +819,15 @@ const marks = ['009', '517'];
     .build time { display: none; }
     .name { font-size: clamp(2.25rem, 10vw, 3rem); }
     .sub, .corp .sub, .staff .sub { position: static; margin: 0.75rem auto 0; }
-    .lead, .band, .ground, .cube { display: none; }
+    .lead, .band, .ground { display: none; }
+    /* no rod field on a phone: the cube stands faint behind the plate, on the line; screen drops its dark core,
+       so the captions it overlaps keep their contrast */
+    .cube {
+      top: 50%;
+      width: min(14rem, 56vw);
+      opacity: 0.32;
+      mix-blend-mode: screen;
+    }
     .line { top: 50%; bottom: auto; left: 0; right: 0; width: auto; height: 1px; }
     @keyframes draw { from { transform: scaleX(0); } }
     @keyframes charge {

@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="public/images/logo.png" alt="Suroguo logo" width="120">
+</p>
+
 # Suroguo
 
 The public website of Suroguo Mining Corporation, plus the staff archive hidden behind it.
