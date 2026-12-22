@@ -15,6 +15,12 @@ import SurveyGrid from '../../../components/SurveyGrid.astro';
 </V2Base>
 
 <style>
+  /* No full-screen opening in the window: the title sits at the top and the targets follow straight under it.
+     Three classes outrank PageHero's scoped `.page-hero[data-astro-cid]`, its narrow-screen rule included. */
+  :global(.v2-window-body .wrap > .page-hero) {
+    min-height: 0; justify-content: flex-start; gap: 2.5rem;
+    padding-block: clamp(2rem, 5vh, 3.5rem) clamp(1.5rem, 4vh, 3rem);
+  }
   .survey-section { padding-block: 4rem; }
   /* SurveyGrid's two-column stage keeps v1's 20rem floor, which with its 16 / 10 ratio pushes it wider than a small
      desktop window's column. Here the ratio alone sizes it. Outranks the scoped `.stage[data-astro-cid]`, since

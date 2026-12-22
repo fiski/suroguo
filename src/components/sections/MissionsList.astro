@@ -12,7 +12,7 @@ const missions = (await getCollection('missions')).sort((a, b) => a.data.order -
 <div class="wrap">
   <PageHero title={['Missions']} tag="Targets" target="targets" targetLabel="See the targets">
     Two worlds, chosen from half a million. Each one brings mankind a step further from scarcity.
-    <HairlineFigure slot="aside" figure="terrain" label="Survey relief model: pillars rising where the pointer passes" />
+    {!base && <HairlineFigure slot="aside" figure="terrain" label="Survey relief model: pillars rising where the pointer passes" />}
   </PageHero>
 </div>
 <section class="wrap" id="targets" aria-label="Targets">
