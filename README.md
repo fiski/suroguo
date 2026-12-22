@@ -134,32 +134,6 @@ words, since anything in the file can be found in the page source.
 
 Missions live in `src/content/missions/`. Each has a `timeline` of public events (`id`, `date`, `title`, `text`): this is what the company *says* happened. Archive documents point at these ids to tell what *really* happened.
 
-## Passwords and clues
-
-There are three levels, each with its own phrase:
-
-| Level | Phrase | Where the clue to it is |
-|---|---|---|
-| CREW | `BENNU-101955` | Footer "Staff" link → `/portal`; Careers line about the mission patch; Bennu mission image |
-| OFFICER | `DEVIATION` | P.S. in `crew-welcome.md` |
-| BOARD | `AT ANY COST` | Records note in `deviation-briefing.md` |
-
-Find every clue with:
-
-```bash
-grep -rn "data-clue" src
-```
-
-To change a phrase, put its hash in `src/config/passwords.ts`. Phrases are compared in UPPERCASE with extra spaces removed, ignoring punctuation and quotes at either end (so `at any cost.` works). A dash inside a phrase still counts. Make a hash with:
-
-```bash
-node -e "console.log(require('crypto').createHash('sha256').update(process.argv[1]).digest('hex'))" "YOUR PHRASE"
-```
-
-Then update the matching clue and the phrases in `tests/e2e/portal-helpers.ts`.
-
-The passwords are a story device, not security: everything is in the static site and can be found by reading the source.
-
 ## Publish
 
 1. Push the repository to GitHub.
