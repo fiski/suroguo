@@ -235,3 +235,49 @@ test('voyage window ticks', async ({ page }) => {
   const first = await el.textContent();
   await expect.poll(() => el.textContent(), { timeout: 2500 }).not.toBe(first);
 });
+
+test('grid asteroid runs only with no window', async ({ page }) => {
+  const errors = errorsOf(page);
+  await page.goto('/v2');
+  const rock = page.locator('.v2-asteroid-tile .mission-asteroid');
+  await expect(rock).toHaveAttribute('data-state', 'live', { timeout: 15000 });
+  await expect(rock.locator('canvas')).toHaveCount(1);
+  await page.goto('/v2/careers');
+  const held = page.locator('.v2-asteroid-tile .mission-asteroid');
+  await page.waitForTimeout(1500);
+  await expect(held.locator('canvas')).toHaveCount(0);
+  await expect(held).toHaveAttribute('data-state', 'static');
+  expect(errors).toEqual([]);
+});
+
+test('countdown tile ticks', async ({ page }) => {
+  await page.goto('/v2');
+  const tile = page.locator('[data-tile=countdown]');
+  await expect(tile).toContainText(/T-\d+D/);
+  const before = await tile.innerText();
+  await expect.poll(async () => tile.innerText(), { timeout: 2500 }).not.toBe(before);
+});
+
+test.describe('reduced motion', () => {
+  test.use({ reducedMotion: 'reduce' });
+  test('tiles are still under reduced motion', async ({ page }) => {
+    const { HERO_LINES } = await import('../../src/lib/typewriter');
+    await page.goto('/v2');
+    const names = await page.locator('[data-tile=telemetry] rect').evaluateAll((els) => els.map((e) => getComputedStyle(e).animationName));
+    expect(names.length).toBeGreaterThan(40);
+    expect(new Set(names)).toEqual(new Set(['none']));
+    const verse = page.locator('[data-tile=verse]');
+    for (const line of HERO_LINES) await expect(verse).toContainText(line);
+    await page.waitForTimeout(500);
+    for (const line of HERO_LINES) await expect(verse.getByText(line, { exact: true })).toBeVisible();
+  });
+});
+
+test('telemetry animates and orbit has SMIL motion', async ({ page }) => {
+  await page.goto('/v2');
+  const name = await page.locator('[data-tile=telemetry] rect').first().evaluate((e) => getComputedStyle(e).animationName);
+  expect(name).not.toBe('none');
+  await expect(page.locator('[data-tile=orbit] animateMotion')).toHaveCount(2);
+  await expect(page.locator('[data-tile=orbit]')).toContainText('HELIOS');
+  await expect(page.locator('[data-tile=orbit]')).toContainText('TERRA');
+});

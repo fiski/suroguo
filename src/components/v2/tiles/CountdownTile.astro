@@ -1,0 +1,36 @@
+---
+/** T-<days>D large and HH:MM:SS small, ticking once a second (no per-frame work). */
+import { countdown } from '../../../lib/countdown';
+const c = countdown(new Date());
+const pad = (n: number) => String(n).padStart(2, '0');
+---
+<span class="v2-count" data-tcount>
+  <span class="big" data-big>{c.departed ? 'DEPARTED' : `T-${c.days}D`}</span>
+  <small data-small>{c.departed ? 'Sept 2030' : `${pad(c.hours)}:${pad(c.minutes)}:${pad(c.seconds)}`}</small>
+</span>
+
+<script>
+  import { countdown } from '../../../lib/countdown';
+  const root = document.querySelector<HTMLElement>('[data-tcount]');
+  const big = root?.querySelector<HTMLElement>('[data-big]');
+  const small = root?.querySelector<HTMLElement>('[data-small]');
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const tick = () => {
+    const c = countdown(new Date());
+    if (!big || !small) return;
+    big.textContent = c.departed ? 'DEPARTED' : `T-${c.days}D`;
+    small.textContent = c.departed ? 'Sept 2030' : `${pad(c.hours)}:${pad(c.minutes)}:${pad(c.seconds)}`;
+  };
+  if (root) {
+    tick();
+    const id = window.setInterval(tick, 1000);
+    document.addEventListener('visibilitychange', tick);
+    window.addEventListener('pagehide', () => clearInterval(id));
+  }
+</script>
+
+<style>
+  .v2-count { font-family: var(--font-head); line-height: 1.05; text-align: center; }
+  .big { display: block; font-size: clamp(1.6rem, 3.4vw, 3rem); letter-spacing: 0.02em; }
+  small { display: block; margin-top: 0.35rem; font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: var(--track); color: var(--muted); font-variant-numeric: tabular-nums; }
+</style>
