@@ -12,9 +12,14 @@ const { held, model, still, alt } = Astro.props;
 </div>
 
 <script>
-  import { startMissionAsteroid } from '../../../scripts/mission-asteroid';
+  import { startMissionAsteroid, type MissionAsteroidHandle } from '../../../scripts/mission-asteroid';
+  // a render budget, so the grid costs no more than /corporate's hero: the per-pixel rubble is the expensive
+  // part, and a rock that turns once in 120 s looks the same at 24 fps
+  const BUDGET = { fps: 24 };
   for (const stage of document.querySelectorAll<HTMLElement>('.v2-asteroid-tile .mission-asteroid[data-model]')) {
-    startMissionAsteroid(stage, stage.dataset.model!);
+    startMissionAsteroid(stage, stage.dataset.model!, BUDGET).then((h) => {
+      (window as unknown as { suroguoGridAsteroid?: MissionAsteroidHandle | null }).suroguoGridAsteroid = h;
+    });
   }
 </script>
 

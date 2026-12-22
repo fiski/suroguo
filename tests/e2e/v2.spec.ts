@@ -255,6 +255,18 @@ test('grid asteroid runs only with no window', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+test('grid asteroid draws within its frame budget', async ({ page }) => {
+  await page.goto('/v2');
+  await expect(page.locator('.v2-asteroid-tile .mission-asteroid')).toHaveAttribute('data-state', 'live', { timeout: 15000 });
+  await page.waitForFunction(() => (window as unknown as { suroguoGridAsteroid?: unknown }).suroguoGridAsteroid);
+  const frames = () => page.evaluate(() => (window as unknown as { suroguoGridAsteroid: { frame: number } }).suroguoGridAsteroid.frame);
+  const a = await frames();
+  await page.waitForTimeout(2000);
+  const drawn = (await frames()) - a;
+  expect(drawn).toBeGreaterThan(0); // still live
+  expect(drawn).toBeLessThanOrEqual(24 * 1.5 * 2); // capped at 24 fps
+});
+
 test('countdown tile ticks', async ({ page }) => {
   await page.goto('/v2');
   const tile = page.locator('[data-tile=countdown]');

@@ -23,7 +23,19 @@ const BUMP = 1.0;
 /** Keeps gravel and grit visible at this size, as in the Hayabusa2 images; the rock turns slowly enough not to shimmer. */
 const FINENESS = 0.3;
 
-export async function startMissionAsteroid(stage: HTMLElement, url: string): Promise<MissionAsteroidHandle | null> {
+/** An opt-in render budget (the v2 grid's tile). Without it the scene draws on every animation frame at up to 2x. */
+export interface MissionAsteroidOptions {
+  /** Highest frame rate drawn; time still advances with the clock, so the turn keeps its speed. */
+  fps?: number;
+  /** Highest device pixel ratio rendered (default 2). */
+  maxPixelRatio?: number;
+}
+
+export async function startMissionAsteroid(
+  stage: HTMLElement,
+  url: string,
+  opts: MissionAsteroidOptions = {},
+): Promise<MissionAsteroidHandle | null> {
   const setState = (s: State) => (stage.dataset.state = s);
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -39,7 +51,7 @@ export async function startMissionAsteroid(stage: HTMLElement, url: string): Pro
     if (!gl) { setState('static'); return null; }
     const renderer = new THREE.WebGLRenderer({ canvas, context: gl, alpha: true, antialias: true });
     renderer.setClearColor(0x000000, 0);
-    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, opts.maxPixelRatio ?? 2));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.AgXToneMapping;
     renderer.toneMappingExposure = 1.3;
@@ -135,6 +147,10 @@ export async function startMissionAsteroid(stage: HTMLElement, url: string): Pro
     // a GPU that can't keep up with the per-pixel rubble gets fewer pixels: a steady run of slow frames
     // (< ~30 fps) steps the pixel ratio down, as far as 0.5 (as the hero does)
     let slow = 0;
+    // with a frame-rate cap, frames in between only advance the clock; 2 ms of slack keeps rAF jitter from
+    // skipping a frame that is due (30 fps on a 60 Hz display draws every other frame, not every third)
+    const interval = opts.fps ? 1000 / opts.fps - 2 : 0;
+    let drawn = 0;
     const loop = (now: number) => {
       raf = requestAnimationFrame(loop);
       const dt = last ? Math.min(now - last, 100) / 1000 : 0;
@@ -146,11 +162,13 @@ export async function startMissionAsteroid(stage: HTMLElement, url: string): Pro
         renderer.setSize(w, h, false);
         slow = 0;
       }
+      if (interval && drawn && now - drawn < interval) return;
+      drawn = now;
       draw();
     };
     const sync = () => {
       const run = visible && onScreen;
-      if (run && !raf) { last = 0; raf = requestAnimationFrame(loop); setState('live'); }
+      if (run && !raf) { last = 0; drawn = 0; raf = requestAnimationFrame(loop); setState('live'); }
       if (!run && raf) { cancelAnimationFrame(raf); raf = 0; setState('paused'); }
     };
     const io = new IntersectionObserver(([e]) => { onScreen = e.isIntersecting; sync(); });
