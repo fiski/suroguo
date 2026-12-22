@@ -95,3 +95,10 @@ Chosen: 1, by the user, on the recommendation that it gives the same result as 2
 - The desktop breakpoint, and what v2 does below it (simple fallback only).
 - Text size floor: functional text at least 11px.
 - Tests: an e2e test that walks the v2 routes (open a window, Esc closes it, refresh on a deep URL, back steps out, the toggle maps v1 to v2 and back) and checks that the document doesn't scroll at a 1440×900 viewport. Remember the Playwright local-libs setup (memory "Playwright local libs").
+
+## Before switching V2_PUBLIC on (from the final review)
+
+- Toggle: drop `aria-label="Switch to v1"` and use sr-only text so screen readers hear which version is current.
+- Pause the covered tiles while a window is open (telemetry bars, verse typewriter), then measure GPU cost of `/v2/operations` against `/operations`.
+- Size section headings to the window (container queries) instead of the viewport; ease the cramped stage-rail labels at 1024 wide.
+- Small test hardening: frame-budget test relative to a rAF count; a pagehide-cancel test; clicking the current tile should cancel another pending tile.
