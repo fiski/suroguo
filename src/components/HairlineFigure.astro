@@ -6,11 +6,10 @@ const { figure, label, class: cls } = Astro.props;
 <div class:list={['hairline-figure', cls]} data-figure={figure} data-label={label}></div>
 
 <script>
-  import { dish, sieve, terrain } from '@lucasmarkes/hairline';
-  const figures = { dish, sieve, terrain } as const;
+  import { mountHairline } from '../scripts/hairline-figure';
+  // inside a v2 window the desktop router mounts it (src/scripts/v2-router.ts)
   document.querySelectorAll<HTMLElement>('.hairline-figure[data-figure]').forEach((el) => {
-    const make = figures[el.dataset.figure as keyof typeof figures];
-    make?.(el, { theme: 'dark', intensity: 0.6, label: el.dataset.label });
+    if (!el.closest('.v2-window')) mountHairline(el);
   });
 </script>
 

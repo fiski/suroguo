@@ -13,6 +13,8 @@ import { animate, createTimeline, onScroll, splitText, stagger, svg } from 'anim
  */
 const root = document.documentElement;
 const reduced = root.classList.contains('reduced');
+// a v2 window arrives drawn: nothing inside one types, draws, counts or reveals (see global.css)
+const all = <T extends Element>(sel: string) => [...document.querySelectorAll<T>(sel)].filter((el) => !el.closest('.v2-window'));
 const done = () => { (window as unknown as { __suroguoMotion?: boolean }).__suroguoMotion = true; };
 
 try {
@@ -30,17 +32,17 @@ try {
     });
     const intro = createTimeline({ defaults: { ease: 'outQuad' }, onComplete: unsplit });
 
-    const lines = document.querySelectorAll<SVGGeometryElement>('[data-draw]');
+    const lines = all<SVGGeometryElement>('[data-draw]');
     if (lines.length) intro.add(svg.createDrawable(lines), { draw: ['0 0', '0 1'], duration: 700, delay: stagger(60) }, 0);
 
-    document.querySelectorAll<HTMLElement>('[data-type]').forEach((el, i) => {
+    all<HTMLElement>('[data-type]').forEach((el, i) => {
       const split = splitText(el, { chars: true });
       splits.push({ el, split });
       const { chars } = split;
       intro.add(chars, { opacity: [0, 1], duration: 30, delay: stagger(14) }, 150 + i * 70);
     });
 
-    document.querySelectorAll<HTMLElement>('[data-count]').forEach((el) => {
+    all<HTMLElement>('[data-count]').forEach((el) => {
       const end = Number(el.dataset.count);
       if (!Number.isFinite(end)) return;
       const value = { n: 0 };
@@ -56,7 +58,7 @@ try {
         animate(e.target as HTMLElement, { opacity: [0, 1], translateY: [14, 0], duration: 700, ease: 'outQuad' });
       }
     }, { rootMargin: '0px 0px -40px 0px' });
-    document.querySelectorAll<HTMLElement>('[data-reveal]').forEach((el) => io.observe(el));
+    all<HTMLElement>('[data-reveal]').forEach((el) => io.observe(el));
 
     // Hairline drawings draw themselves in, once, on scroll.
     const drawIo = new IntersectionObserver((entries) => {
@@ -69,7 +71,7 @@ try {
         if (parts.length) animate(svg.createDrawable(parts), { draw: ['0 0', '0 1'], duration: 1400, delay: stagger(Math.min(600 / parts.length, 60)), ease: 'outExpo' });
       }
     }, { rootMargin: '0px 0px -12% 0px' });
-    document.querySelectorAll<SVGElement>('[data-sketch]').forEach((el) => drawIo.observe(el));
+    all<SVGElement>('[data-sketch]').forEach((el) => drawIo.observe(el));
 
     // Dot counts fill in once, first dot to last, within 900 ms.
     const dotIo = new IntersectionObserver((entries) => {
@@ -80,7 +82,7 @@ try {
         if (on.length) animate(on, { opacity: [0.18, 1], duration: 250, delay: stagger(Math.min(650 / on.length, 20)), ease: 'outQuad' });
       }
     }, { rootMargin: '0px 0px -10% 0px' });
-    document.querySelectorAll<HTMLElement>('[data-dots]').forEach((el) => dotIo.observe(el));
+    all<HTMLElement>('[data-dots]').forEach((el) => dotIo.observe(el));
 
     // Hero asteroid turns and recedes as the hero scrolls away.
     const hero = document.querySelector<HTMLElement>('.hero');

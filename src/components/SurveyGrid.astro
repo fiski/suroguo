@@ -57,27 +57,10 @@ import HudReadout from './HudReadout.astro';
 </div>
 
 <script>
-  import { startSurveyGrid } from '../scripts/survey-grid';
+  import { mountSurveyGrid } from '../scripts/survey-grid';
+  // inside a v2 window the desktop router mounts it (src/scripts/v2-router.ts)
   const stage = document.getElementById('survey-grid');
-  const labels = stage?.querySelector<HTMLElement>('.labels');
-  const clock = stage?.querySelector<HTMLElement>('.hud .clock');
-  if (clock) {
-    const pad = (n: number) => String(n).padStart(2, '0');
-    const tick = () => { const d = new Date(); clock.textContent = `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())} UTC`; };
-    tick();
-    setInterval(tick, 1000);
-  }
-  if (stage && labels) {
-    // start only when the section comes near, so the hero gets the first frames to itself
-    const io = new IntersectionObserver(([e]) => {
-      if (!e.isIntersecting) return;
-      io.disconnect();
-      startSurveyGrid(stage, labels).then((handle) => {
-        if (handle) (window as unknown as { suroguoSurvey?: typeof handle }).suroguoSurvey = handle;
-      });
-    }, { rootMargin: '600px 0px' });
-    io.observe(stage);
-  }
+  if (stage && !stage.closest('.v2-window')) mountSurveyGrid(stage);
 </script>
 
 <style>

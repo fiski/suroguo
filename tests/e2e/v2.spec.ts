@@ -237,21 +237,26 @@ test('a press runs to the end when the first frame is stamped before the press',
   await page.mouse.up();
 });
 
-test('the grid asteroid waits for the closing wipe before it starts', async ({ page }) => {
-  await page.goto('/v2/voyage');
+test('a page loaded with a window starts the grid asteroid after the first closing wipe', async ({ page }) => {
   await page.addInitScript(() => {
     const w = window as unknown as { __vtDone?: number; __glAt?: number };
-    addEventListener('pagereveal', (e) => {
-      const vt = (e as Event & { viewTransition?: ViewTransition }).viewTransition;
-      if (vt) vt.finished.then(() => { w.__vtDone = performance.now(); }, () => { w.__vtDone = performance.now(); });
-      else w.__vtDone = 0;
-    });
+    const start = document.startViewTransition?.bind(document);
+    if (start) {
+      document.startViewTransition = ((cb: () => unknown) => {
+        const t = start(cb as () => Promise<void>);
+        t.finished.then(() => { w.__vtDone = performance.now(); }, () => { w.__vtDone = performance.now(); });
+        return t;
+      }) as typeof document.startViewTransition;
+    }
     const orig = HTMLCanvasElement.prototype.getContext;
     HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type: string, ...rest: unknown[]) {
       if (type === 'webgl2' && w.__glAt === undefined) w.__glAt = performance.now();
       return (orig as (...a: unknown[]) => RenderingContext | null).call(this, type, ...rest);
     } as typeof orig;
   });
+  await page.goto('/v2/voyage');
+  await page.waitForTimeout(500);
+  expect(await page.evaluate(() => (window as unknown as { __glAt?: number }).__glAt)).toBeUndefined(); // held
   await page.keyboard.press('Escape');
   await page.waitForURL(/\/v2\/?$/);
   await expect(page.locator('.v2-asteroid-tile .mission-asteroid')).toHaveAttribute('data-state', 'live', { timeout: 15000 });
@@ -261,6 +266,64 @@ test('the grid asteroid waits for the closing wipe before it starts', async ({ p
   });
   expect(t.done).toBeGreaterThan(0); // the close ran as a view transition
   expect(t.gl).toBeGreaterThanOrEqual(t.done!);
+});
+
+test('opening and closing a window keeps the desktop alive', async ({ page }) => {
+  const errors = errorsOf(page);
+  await page.goto('/v2');
+  await expect(page.locator('.v2-asteroid-tile .mission-asteroid')).toHaveAttribute('data-state', 'live', { timeout: 15000 });
+  await page.evaluate(() => { (window as unknown as { __alive: boolean }).__alive = true; });
+  const rock = () => page.evaluate(() => (window as unknown as { suroguoGridAsteroid: { frame: number } }).suroguoGridAsteroid.frame);
+
+  await page.locator('[data-tile=countdown]').click();
+  await page.waitForURL(/\/v2\/voyage\/?$/);
+  await expect(page.locator('.v2-window')).toBeVisible();
+  await expect(page).toHaveTitle(/Voyage 2030/);
+  // the window's own scripts run: the countdown ticks
+  const hud = page.locator('#hud-countdown');
+  const first = await hud.textContent();
+  await expect.poll(() => hud.textContent(), { timeout: 2500 }).not.toBe(first);
+  // the covered rock holds
+  await page.waitForTimeout(600);
+  const held = await rock();
+  await page.waitForTimeout(600);
+  expect(await rock()).toBe(held);
+
+  await page.keyboard.press('Escape');
+  await page.waitForURL(/\/v2\/?$/);
+  await expect(page.locator('.v2-window')).toHaveCount(0);
+  await expect(page.locator('.v2-field')).not.toHaveAttribute('inert');
+  expect(await page.evaluate(() => (window as unknown as { __alive?: boolean }).__alive)).toBe(true); // no page load
+  await expect.poll(rock, { timeout: 3000 }).toBeGreaterThan(held); // the same rock goes on
+  expect(errors).toEqual([]);
+});
+
+test('a window arrives drawn', async ({ page }) => {
+  await page.goto('/v2');
+  await page.locator('[data-tile=orbit]').click();
+  await page.waitForURL(/\/v2\/voyage\/?$/);
+  const faded = await page.locator('.orbit [data-orbit-fade]').evaluateAll((els) => els.map((e) => getComputedStyle(e).opacity));
+  expect(faded.length).toBeGreaterThan(0);
+  expect(faded.every((o) => o === '1')).toBe(true);
+});
+
+test('back and forward move between windows without a page load', async ({ page }) => {
+  await page.goto('/v2');
+  await page.evaluate(() => { (window as unknown as { __alive: boolean }).__alive = true; });
+  await page.locator('.v2-index a[href="/v2/about"]').click();
+  await page.waitForURL(/\/v2\/about\/?$/);
+  await page.locator('.v2-index a[href="/v2/careers"]').click();
+  await page.waitForURL(/\/v2\/careers\/?$/);
+  await page.goBack();
+  await page.waitForURL(/\/v2\/about\/?$/);
+  await expect(page.locator('.v2-window-title')).toContainText(/about/i);
+  await page.goBack();
+  await page.waitForURL(/\/v2\/?$/);
+  await expect(page.locator('.v2-window')).toHaveCount(0);
+  await page.goForward();
+  await page.waitForURL(/\/v2\/about\/?$/);
+  await expect(page.locator('.v2-window')).toHaveCount(1);
+  expect(await page.evaluate(() => (window as unknown as { __alive?: boolean }).__alive)).toBe(true);
 });
 
 test('one WebGL view at a time', async ({ page }) => {

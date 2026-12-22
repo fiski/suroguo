@@ -11,11 +11,10 @@ const { model, still, alt } = Astro.props;
 </div>
 
 <script>
-  import { startMissionAsteroid } from '../scripts/mission-asteroid';
+  import { mountMissionAsteroid } from '../scripts/mission-asteroid';
+  // inside a v2 window the desktop router mounts it (src/scripts/v2-router.ts); the v2 grid tile starts its own
   for (const stage of document.querySelectorAll<HTMLElement>('.mission-asteroid[data-model]')) {
-    startMissionAsteroid(stage, stage.dataset.model!).then((handle) => {
-      if (handle) (window as unknown as { suroguoMission?: typeof handle }).suroguoMission = handle;
-    });
+    if (!stage.closest('.v2-window, .v2-asteroid-tile')) mountMissionAsteroid(stage);
   }
 </script>
 

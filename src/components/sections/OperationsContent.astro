@@ -51,7 +51,12 @@ const { base = '' } = Astro.props;
     <Seal text="SUROGUO MINING CORPORATION / FOR MANKIND / " />
   </section>
 
-<script>import '../../scripts/operations-page';</script>
+<script>
+  import { mountOperationsPage } from '../../scripts/operations-page';
+  // inside a v2 window the desktop router mounts it (src/scripts/v2-router.ts)
+  const story = document.querySelector('.story');
+  if (story && !story.closest('.v2-window')) mountOperationsPage(document);
+</script>
 
 <style>
   .intro { padding-block: clamp(3rem, 8vw, 6rem) clamp(2rem, 5vw, 4rem); }

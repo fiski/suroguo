@@ -102,3 +102,13 @@ Chosen: 1, by the user, on the recommendation that it gives the same result as 2
 - Pause the covered tiles while a window is open (telemetry bars, verse typewriter), then measure GPU cost of `/v2/operations` against `/operations`.
 - Size section headings to the window (container queries) instead of the viewport; ease the cramped stage-rail labels at 1024 wide.
 - Small test hardening: frame-budget test relative to a rAF count; a pagehide-cancel test; clicking the current tile should cancel another pending tile.
+
+## Update 2026-12-22: the desktop stays alive
+
+Page loads per window restarted the whole desktop on every open and close (asteroid back to its still, verse
+retyped, orbit reset) and redrew the window from nothing, which read as lag. Now, with JS, `src/scripts/v2-router.ts`
+fetches the window's page, swaps in its window, header, index and title inside a same-document view transition and
+pushes the URL; back and forward swap the same way. Window scripts are mount functions with a stop
+(`src/scripts/v2-mounts.ts`): light ones go in with the window, WebGL ones start after the wipe. Windows arrive
+drawn: nothing inside a `.v2-window` draws in, types or reveals. The grid asteroid holds while a window covers it.
+Pages stay real pages, so no-JS, refresh and deep links are unchanged.

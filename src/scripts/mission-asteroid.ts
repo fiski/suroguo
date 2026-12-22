@@ -9,6 +9,8 @@ type State = 'static' | 'live' | 'paused';
 
 export interface MissionAsteroidHandle {
   stop(): void;
+  /** Holds the loop while something covers the stage (a v2 window over the grid tile), and lets it go again. */
+  hold(on: boolean): void;
   /** Frames drawn so far (for tests). */
   readonly frame: number;
 }
@@ -135,7 +137,12 @@ export async function startMissionAsteroid(
     const onContextLost = (stop: () => void) => {
       canvas.addEventListener('webglcontextlost', () => { stop(); canvas.remove(); setState('static'); }, { once: true });
     };
-    const handle = (stop: () => void): MissionAsteroidHandle => ({ stop, get frame() { return frame; } });
+    let held = false, sync = () => {};
+    const handle = (stop: () => void): MissionAsteroidHandle => ({
+      stop,
+      hold(on) { held = on; sync(); },
+      get frame() { return frame; },
+    });
 
     if (reduced) {
       setState('paused');
@@ -169,8 +176,8 @@ export async function startMissionAsteroid(
       drawn = now;
       draw();
     };
-    const sync = () => {
-      const run = visible && onScreen;
+    sync = () => {
+      const run = visible && onScreen && !held;
       if (run && !raf) { last = 0; drawn = 0; raf = requestAnimationFrame(loop); setState('live'); }
       if (!run && raf) { cancelAnimationFrame(raf); raf = 0; setState('paused'); }
     };
@@ -195,4 +202,19 @@ export async function startMissionAsteroid(
     setState('static');
     return null;
   }
+}
+
+/**
+ * Starts the asteroid on a stage and returns a stop function that also covers a start still loading. The handle goes
+ * to window.suroguoMission (for tests).
+ */
+export function mountMissionAsteroid(stage: HTMLElement): () => void {
+  let stopped = false;
+  let handle: MissionAsteroidHandle | null = null;
+  startMissionAsteroid(stage, stage.dataset.model!).then((h) => {
+    if (stopped) { h?.stop(); return; }
+    handle = h;
+    if (h) (window as unknown as { suroguoMission?: MissionAsteroidHandle }).suroguoMission = h;
+  });
+  return () => { stopped = true; handle?.stop(); };
 }

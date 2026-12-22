@@ -1,11 +1,13 @@
 /**
- * v2 desktop behaviour:
+ * v2 desktop behaviour (window swaps themselves: src/scripts/v2-router.ts):
  *   - pressing a tile lights it from the pointer (src/scripts/v2-press.ts) on pointerdown, so the reaction comes
  *     before the click; a keyboard activation lights it from the middle. A plain left click then follows the
  *     link 260 ms after the press (or at once, when the button was held longer);
  *     a second tile click inside that delay replaces the first, and any other link clicked in that time cancels
- *     it. Modifier and middle clicks, and reduced motion, are left to the browser. The tile for the window
- *     already open (aria-current) does nothing.
+ *     it. Modifier and middle clicks are left to the browser. The tile for the window already open
+ *     (aria-current) does nothing. Under reduced motion a tile opens at once, with no light.
+ *   - any other plain click on a link to a desktop page (index rows, header links, X, back, links inside a window)
+ *     goes through the router too, and so does the tile's delayed follow. A press or a hover fetches the page early.
  *   - Escape closes the open window by following its X link, unless the key is meant for a form field. A held
  *     key closes once.
  *   - Focus: a window page starts with focus in the window body, so the keyboard lands in the content; back on
@@ -13,6 +15,7 @@
  */
 import { INDEX, sectionOf } from '../lib/v2';
 import { press, clearPress } from './v2-press';
+import { go, isRoute, prefetch, arrive } from './v2-router';
 
 const root = document.documentElement;
 const DELAY = 260;
@@ -22,11 +25,21 @@ let pressed: { tile: Element; at: number } | null = null;
 const plain = (e: MouseEvent) => e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey;
 
 document.addEventListener('pointerdown', (e) => {
-  const tile = (e.target as Element | null)?.closest<HTMLElement>('a.v2-tile');
-  if (!tile || !plain(e) || tile.getAttribute('aria-current') === 'page' || root.classList.contains('reduced')) return;
+  const tile = (e.target as Element | null)?.closest<HTMLAnchorElement>('a.v2-tile');
+  if (!tile || !plain(e) || tile.getAttribute('aria-current') === 'page') return;
+  prefetch(tile.href);
+  if (root.classList.contains('reduced')) return;
   press(tile, e.clientX, e.clientY);
   pressed = { tile, at: e.timeStamp };
 });
+
+// hovering or focusing a desktop link fetches its page, so the click does not wait on the network
+const early = (e: Event) => {
+  const link = (e.target as Element | null)?.closest?.<HTMLAnchorElement>('a[href]');
+  if (link && !link.target && !link.hasAttribute('download')) prefetch(link.href);
+};
+document.addEventListener('pointerover', early);
+document.addEventListener('focusin', early);
 
 const cancel = () => {
   window.clearTimeout(pending);
@@ -37,11 +50,19 @@ document.addEventListener('click', (e) => {
   const link = (e.target as Element | null)?.closest<HTMLAnchorElement>('a[href]');
   const tile = link?.matches('a.v2-tile') ? link : null;
   if (link && !tile) cancel(); // a later ordinary link wins over a tile still waiting
-  if (e.defaultPrevented || !plain(e)) return;
-  if (!tile) return;
+  if (e.defaultPrevented || !plain(e) || !link) return;
+  if (link.target || link.hasAttribute('download')) return;
+  if (!tile) {
+    const url = new URL(link.href);
+    // same page with a hash: the browser scrolls to it
+    if (!isRoute(url) || (url.pathname === location.pathname && url.search === location.search && url.hash)) return;
+    e.preventDefault();
+    go(url.href);
+    return;
+  }
   if (tile.getAttribute('aria-current') === 'page') { e.preventDefault(); return; }
-  if (root.classList.contains('reduced')) return;
   e.preventDefault();
+  if (root.classList.contains('reduced')) { go(tile.href); return; }
   // a click with no press just before it (Enter on a focused tile) lights the tile from its middle; the delay
   // counts from the press, so the time the button was held is not added on top of it
   let wait = DELAY;
@@ -50,7 +71,7 @@ document.addEventListener('click', (e) => {
   pressed = null;
   cancel();
   const href = tile.href;
-  pending = window.setTimeout(() => location.assign(href), wait);
+  pending = window.setTimeout(() => go(href), wait);
 });
 
 const typing = (t: EventTarget | null) =>
@@ -61,20 +82,12 @@ document.addEventListener('keydown', (e) => {
   document.querySelector<HTMLAnchorElement>('.v2-close')?.click();
 });
 
-// Focus on arrival. preventScroll keeps the body and the page where they are (a hash target included). The
-// arrival focus draws no ring (data-arrived, see Window.astro): every window would open framed in it otherwise.
-// Tabbing back to the body later shows the ring as usual.
+// Focus on a page load (the router does it for swaps). preventScroll keeps the body and the page where they are (a
+// hash target included). The arrival focus draws no ring (data-arrived, see Window.astro): every window would open
+// framed in it otherwise. Tabbing back to the body later shows the ring as usual.
 const windowBody = document.querySelector<HTMLElement>('.v2-window-body');
-if (windowBody) {
-  windowBody.dataset.arrived = '';
-  const settle = () => {
-    if (!document.hasFocus()) return; // the tab or the app lost focus; the body still holds it
-    delete windowBody.dataset.arrived;
-    windowBody.removeEventListener('blur', settle);
-  };
-  windowBody.addEventListener('blur', settle);
-  windowBody.focus({ preventScroll: true });
-} else {
+if (windowBody) arrive(windowBody);
+else {
   const nav = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
   let from: URL | null = null;
   try { from = document.referrer ? new URL(document.referrer) : null; } catch { from = null; }

@@ -305,3 +305,35 @@ export async function startSurveyGrid(stage: HTMLElement, labelLayer: HTMLElemen
     return null;
   }
 }
+
+/**
+ * The survey section's wiring: the UTC clock in its HUD, and the grid, started only when the section comes near (so
+ * the hero gets the first frames to itself). The handle goes to window.suroguoSurvey (for tests). Returns a stop
+ * function that also covers a start still loading.
+ */
+export function mountSurveyGrid(stage: HTMLElement): () => void {
+  const labels = stage.querySelector<HTMLElement>('.labels');
+  const clock = stage.querySelector<HTMLElement>('.hud .clock');
+  let timer = 0, stopped = false;
+  let handle: SurveyHandle | null = null;
+  if (clock) {
+    const pad = (n: number) => String(n).padStart(2, '0');
+    const tick = () => { const d = new Date(); clock.textContent = `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())} UTC`; };
+    tick();
+    timer = window.setInterval(tick, 1000);
+  }
+  let io: IntersectionObserver | null = null;
+  if (labels) {
+    io = new IntersectionObserver(([e]) => {
+      if (!e.isIntersecting) return;
+      io?.disconnect();
+      startSurveyGrid(stage, labels).then((h) => {
+        if (stopped) { h?.stop(); return; }
+        handle = h;
+        if (h) (window as unknown as { suroguoSurvey?: SurveyHandle }).suroguoSurvey = h;
+      });
+    }, { rootMargin: '600px 0px' });
+    io.observe(stage);
+  }
+  return () => { stopped = true; clearInterval(timer); io?.disconnect(); handle?.stop(); };
+}

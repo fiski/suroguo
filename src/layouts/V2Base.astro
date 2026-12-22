@@ -1,8 +1,9 @@
 ---
 /**
  * v2 layout: the corporate site as a fixed desktop. At desktop size the document never scrolls; only the open
- * window's body does. Every window is its own page, and page loads between them run as cross-document view
- * transitions, so the desktop stays put and only the window changes.
+ * window's body does. Every window is its own page. With JS the desktop stays alive and windows swap in place as
+ * same-document view transitions (src/scripts/v2-router.ts); a real page load between v2 pages (no JS, a reload
+ * target, the v1/v2 toggle) runs as a cross-document view transition. Both use the window wipe below.
  */
 import BaseHead from '../components/BaseHead.astro';
 import Header from '../components/Header.astro';

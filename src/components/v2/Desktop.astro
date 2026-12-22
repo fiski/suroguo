@@ -47,7 +47,7 @@ const rock = missions.find((m) => m.data.model) ?? missions[0];
     <a class="v2-tile v2-asteroid-tile t-asteroid" href="/v2/missions" data-tile="asteroid">
       <span class="v2-label">{rock.data.name} <i>Live</i></span>
       <span class="v2-tile-body">
-        <AsteroidTile held={open} model={rock.data.model?.src ?? ''} still={rock.data.model?.still ?? rock.data.image} />
+        <AsteroidTile model={rock.data.model?.src ?? ''} still={rock.data.model?.still ?? rock.data.image} />
       </span>
     </a>
 

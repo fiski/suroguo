@@ -1,14 +1,15 @@
 ---
 /**
  * The grid's Ryugu: the same markup and scene as MissionAsteroid (src/scripts/mission-asteroid.ts), started only
- * when no window is open. While held it keeps the still and carries no data-model, so the window's own
- * MissionAsteroid is the only stage that starts on a window page.
+ * when no window is open, so a page loaded with a window open (and its own MissionAsteroid) starts one WebGL view.
+ * Once running it holds (stops drawing, keeps its context) while a window covers it and goes on when the window
+ * closes ('v2:window', from src/scripts/v2-router.ts); a page loaded with a window starts it on the first close.
  */
-interface Props { held: boolean; model: string; still: string; alt?: string }
+interface Props { model: string; still: string; alt?: string }
 // decorative by default: the tile's own label names the rock; an alt makes the stage an image of its own
-const { held, model, still, alt = '' } = Astro.props;
+const { model, still, alt = '' } = Astro.props;
 ---
-<div class="stage mission-asteroid" data-state="static" data-model={held ? undefined : model} role={alt ? 'img' : undefined} aria-label={alt || undefined}>
+<div class="stage mission-asteroid" data-state="static" data-model={model} role={alt ? 'img' : undefined} aria-label={alt || undefined}>
   <img class="still" src={still} alt="" aria-hidden="true" decoding="async" />
 </div>
 
@@ -21,14 +22,27 @@ const { held, model, still, alt = '' } = Astro.props;
   // Starting it (model decode, shader compile) takes a couple of hundred ms of main thread: on the way back from a
   // window that landed in the middle of the closing wipe and stalled it. The still holds until the wipe is done.
   const w = window as unknown as { suroguoRevealed?: Promise<void>; suroguoGridAsteroid?: MissionAsteroidHandle | null };
-  const stages = document.querySelectorAll<HTMLElement>('.v2-asteroid-tile .mission-asteroid[data-model]');
-  if (stages.length) {
-    (w.suroguoRevealed ?? Promise.resolve()).then(() => {
-      for (const stage of stages) {
-        startMissionAsteroid(stage, stage.dataset.model!, BUDGET).then((h) => { w.suroguoGridAsteroid = h; });
-      }
+  const stage = document.querySelector<HTMLElement>('.v2-asteroid-tile .mission-asteroid[data-model]');
+  let open = !!document.querySelector('.v2-desktop.is-open');
+  let started = false;
+  let handle: MissionAsteroidHandle | null = null;
+  const start = () => {
+    if (!stage || started) return;
+    started = true;
+    startMissionAsteroid(stage, stage.dataset.model!, BUDGET).then((h) => {
+      handle = h;
+      w.suroguoGridAsteroid = h;
+      h?.hold(open);
     });
-  }
+  };
+  if (stage && !open) (w.suroguoRevealed ?? Promise.resolve()).then(() => { if (!open) start(); });
+  addEventListener('v2:window', (e) => {
+    const { detail } = e as CustomEvent<{ open: boolean; settled: Promise<unknown> }>;
+    open = detail.open;
+    handle?.hold(open);
+    // a page loaded with a window open: the rock starts after the first close, once that wipe is done
+    if (!open && !started) detail.settled.then(() => { if (!open) start(); });
+  });
 </script>
 
 <style>
