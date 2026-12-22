@@ -11,7 +11,20 @@ type Stop = () => void;
 type MountFn = (el: HTMLElement) => Stop;
 interface Mounter { sel: string; heavy: boolean; load: () => Promise<MountFn> }
 
+/** A UTC clock in a window's HUD (the missions console's viewer). */
+function mountClock(el: HTMLElement): Stop {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const tick = () => {
+    const d = new Date();
+    el.textContent = `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())} UTC`;
+  };
+  tick();
+  const id = setInterval(tick, 1000);
+  return () => clearInterval(id);
+}
+
 const MOUNTERS: Mounter[] = [
+  { sel: '[data-clock]', heavy: false, load: async () => mountClock },
   { sel: '.orbit', heavy: false, load: () => import('./orbit-chart').then((m) => (el: HTMLElement) => m.mountOrbitChart(el, { intro: false })) },
   { sel: '#hud-countdown', heavy: false, load: () => import('./countdown-hud').then((m) => m.mountCountdownHud) },
   { sel: '.hairline-figure[data-figure]', heavy: false, load: () => import('./hairline-figure').then((m) => m.mountHairline) },

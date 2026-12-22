@@ -1,0 +1,364 @@
+---
+/**
+ * The v2 missions window as one console that fits the window: the targets on the left (with the selected one's
+ * brief under them), the selected target in the viewer, its readout on the right, and its mission log along the
+ * bottom. Every target is its own page (/v2/missions/<id>); picking one swaps the window in place (v2-router.ts),
+ * so the selection is the URL. Survey target 09 is the third target: its viewer is the survey point cloud and its
+ * bottom strip the survey keywords instead of a log. Below the desktop size the panes stack and the page scrolls.
+ */
+import { getCollection, render, type CollectionEntry } from 'astro:content';
+import MissionAsteroid from '../MissionAsteroid.astro';
+import SurveyStage from '../SurveyStage.astro';
+import { SURVEY, SURVEY_ID } from '../../lib/survey';
+
+interface Props { selected: string }
+const { selected } = Astro.props;
+
+const missions = (await getCollection('missions')).sort((a, b) => a.data.order - b.data.order);
+const pad = (n: number) => String(n).padStart(2, '0');
+const rows = [
+  ...missions.map((m, i) => ({ id: m.id, n: pad(i + 1), name: m.data.name, label: m.data.label, live: true })),
+  { id: SURVEY_ID, n: pad(missions.length + 1), name: SURVEY.name, label: SURVEY.label, live: false },
+];
+
+const mission: CollectionEntry<'missions'> | undefined = missions.find((m) => m.id === selected);
+const m = mission?.data;
+const Content = mission ? (await render(mission)).Content : null;
+const row = rows.find((r) => r.id === selected) ?? rows[0];
+
+// the readout: plain rows, then the quantities drawn as dot tracks
+const facts: { label: string; value: string }[] = m
+  ? [
+      { label: 'Designation', value: m.name },
+      { label: 'Status', value: m.status },
+      ...(m.valueUsd ? [{ label: 'Est. value', value: `US$${m.valueUsd}` }] : []),
+    ]
+  : [...SURVEY.readout.filter((f) => f.label !== 'Designation'), { label: 'Mass', value: SURVEY.mass.split(',')[0] }];
+
+/** crew as a dot matrix, 16 to a row, the last row topped up with dim dots */
+const crew = m?.crew ?? 0;
+const crewDots = crew ? Math.ceil(crew / 16) * 16 : 0;
+
+/** the log: what has happened is logged (filled), what is planned is scheduled (hollow); the latest logged entry
+ *  is the one shown first */
+const today = new Date().toISOString().slice(0, 10);
+const events = (m?.timeline ?? []).map((e) => ({ ...e, logged: e.date <= today }));
+const shown = Math.max(0, events.map((e) => e.logged).lastIndexOf(true));
+const fmt = (d: string) =>
+  new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' }).toUpperCase();
+const serial = (m?.name ?? SURVEY.name).replace(/\D/g, '').padStart(6, '0');
+---
+<div class="console" data-target={row.id}>
+  <section class="pane targets" aria-label="Targets">
+    <p class="pane-label">Targets <i>{rows.length}</i></p>
+    <ol class="target-list">
+      {rows.map((r) => (
+        <li>
+          <a href={`/v2/missions/${r.id}`} aria-current={r.id === row.id ? 'page' : undefined}>
+            <span class="n">{r.n}</span>
+            <span class="t-name">{r.name}</span>
+            <span class:list={['t-mark', { live: r.live }]} aria-hidden="true"></span>
+            <span class="t-label">{r.label}</span>
+          </a>
+        </li>
+      ))}
+    </ol>
+
+    <div class="brief">
+      <p class="brief-label">{row.label}</p>
+      <h1 class="brief-name">{row.name}</h1>
+      <div class="brief-body">
+        {Content ? <Content /> : SURVEY.claims.map((c) => <p>{c}</p>)}
+      </div>
+      {m && <a class="brief-cta" href="/apply">Join the journey <span aria-hidden="true">/</span></a>}
+    </div>
+  </section>
+
+  <section class="pane viewer" aria-label="Viewer">
+    <div class="view">
+      {m?.model
+        ? <MissionAsteroid model={m.model.src} still={m.model.still} alt={m.model.alt} />
+        : m
+          ? <img class="photo" src={m.image} alt={m.imageAlt} data-clue={m.order === 1 ? 'crew-target' : undefined} />
+          : <SurveyStage hud={false} class="survey-view" />}
+    </div>
+    <div class="view-hud" aria-hidden="true">
+      <span class="c tl"></span><span class="c tr"></span><span class="c bl"></span><span class="c br"></span>
+      <span class="cross"></span>
+      <p class="view-top">
+        <span class="smc">SMC</span>
+        <span>{m?.model ? 'Live model' : m ? 'Survey photograph' : 'Surface model'}</span>
+        <span class="clock" data-clock>--:--:-- UTC</span>
+      </p>
+      <div class="plate">
+        <svg class="plate-mark" viewBox="0 0 40 40"><path d="M20 5 35 33H5Z M20 5v28 M20 22 5 33 M20 22l15 11" /></svg>
+        <div class="plate-text">
+          <span class="plate-kicker">{m ? 'Mission target' : 'Survey candidate'}</span>
+          <span class="plate-name">{row.name}</span>
+          <span class="plate-serial">Serial SMC-{serial}-{row.n}</span>
+        </div>
+      </div>
+      <span class="hatch"></span>
+    </div>
+  </section>
+
+  <section class="pane readout" aria-label="Readout">
+    <p class="pane-label">Readout <i>{row.n}</i></p>
+    <dl class="facts">
+      {facts.map((f) => <div><dt>{f.label}</dt><dd>{f.value}</dd></div>)}
+    </dl>
+
+    {crew > 0 && (
+      <div class="block">
+        <p class="block-head"><span>Crew</span><b>{crew}</b></p>
+        <span class="dots" role="img" aria-label={`${crew} crew`}>
+          {Array.from({ length: crewDots }, (_, i) => <i class:list={{ on: i < crew }} />)}
+        </span>
+      </div>
+    )}
+
+    {m?.composition && (
+      <div class="block">
+        <p class="block-head"><span>Composition</span><b>{m.composition.length}</b></p>
+        <ul class="comp">{m.composition.map((c) => <li>{c}</li>)}</ul>
+      </div>
+    )}
+
+    {!m && (
+      <div class="block">
+        <p class="block-head"><span>Composition</span><b>est.</b></p>
+        <ul class="bars">
+          {SURVEY.composition.map((c) => (
+            <li>
+              <span class="bar-name">{c.name}</span>
+              <span class="dots row" aria-hidden="true">{Array.from({ length: 20 }, (_, i) => <i class:list={{ on: i < Math.round(c.pct / 5) }} />)}</span>
+              <b>{c.pct}%</b>
+            </li>
+          ))}
+        </ul>
+      </div>
+    )}
+  </section>
+
+  {m ? (
+    <section class="pane log" aria-labelledby="log-h">
+      <p class="pane-label log-label" id="log-h">Mission log <i>{events.length}</i></p>
+      <ol class="log-events" style={`--n:${events.length}`}>
+        {events.map((e, i) => (
+          <li class:list={{ logged: e.logged }}>
+            <input class="log-pick" type="radio" name="mission-log" id={`log-${e.id}`} checked={i === shown} />
+            <label for={`log-${e.id}`}>
+              <span class="log-dot" aria-hidden="true"></span>
+              <time datetime={e.date}>{fmt(e.date)}</time>
+              <span class="log-title">{e.title}</span>
+              <span class="log-state">{e.logged ? 'Logged' : 'Scheduled'}</span>
+            </label>
+            <p class="log-text">{e.text}</p>
+          </li>
+        ))}
+      </ol>
+    </section>
+  ) : (
+    <section class="pane log survey-strip" aria-label="Survey">
+      <p class="pane-label log-label">Survey <i>09</i></p>
+      <dl class="kw">
+        <div><dt>Survey cell</dt><dd>{SURVEY.cells.text}</dd></div>
+        <div><dt>Mass</dt><dd>{SURVEY.mass}</dd></div>
+        <div><dt>Method</dt><dd>{SURVEY.claims[0]}</dd></div>
+      </dl>
+    </section>
+  )}
+</div>
+
+<style>
+  .console {
+    --rule: 1px solid var(--hair);
+    --left: minmax(16rem, 1fr);
+    display: grid; gap: 1px; background: var(--hair);
+    font-family: var(--font-mono); font-size: 0.75rem; line-height: 1.5;
+  }
+  .pane { position: relative; min-width: 0; min-height: 0; background: var(--bg); }
+  .pane-label {
+    display: flex; justify-content: space-between; gap: 1rem; margin: 0; max-width: none;
+    font-size: 0.75rem; letter-spacing: var(--track); text-transform: uppercase; color: var(--muted);
+  }
+  .pane-label i { font-style: normal; color: var(--hair-strong); }
+
+  /* ---- targets ---- */
+  /* panes that run out of room scroll, with a hairline scrollbar so it shows */
+  .targets, .readout { scrollbar-width: thin; scrollbar-color: var(--hair-strong) transparent; }
+  .targets { display: flex; flex-direction: column; padding: 0.75rem 0.9rem 1rem; overflow: auto; }
+  .target-list { list-style: none; margin: 0.75rem 0 0; padding: 0; }
+  .target-list a {
+    display: grid; grid-template-columns: 2.4ch 1fr auto; column-gap: 0.9rem; row-gap: 0.1rem; align-items: center;
+    padding: 0.6rem 0; border-top: var(--rule); text-decoration: none; color: var(--fg);
+    letter-spacing: 0.08em; text-transform: uppercase;
+  }
+  .target-list li:last-child a { border-bottom: var(--rule); }
+  .n { color: var(--muted); }
+  .t-name { font-size: 0.8125rem; }
+  .t-label { grid-column: 2 / -1; color: var(--muted); font-size: 0.6875rem; letter-spacing: var(--track); }
+  .t-mark { width: 0.45rem; height: 0.45rem; border: 1px solid var(--hair-strong); }
+  .t-mark.live { background: var(--fg); border-color: var(--fg); }
+  .target-list a:hover { color: var(--scan); }
+  .target-list a[aria-current='page'] { color: var(--scan); cursor: default; }
+  .target-list a[aria-current='page'] .n { color: var(--scan); }
+  .target-list a[aria-current='page'] .t-mark.live { background: var(--scan); border-color: var(--scan); }
+  .target-list a:focus-visible { outline-offset: -1px; }
+
+  .brief { margin-top: auto; padding-top: 1.75rem; }
+  .brief-label { margin: 0 0 0.35rem; color: var(--scan); letter-spacing: var(--track); text-transform: uppercase; }
+  .brief-name { margin: 0 0 0.85rem; font-family: var(--font-head); font-weight: 400; font-size: clamp(1.6rem, 2.4vw, 2.4rem); line-height: 1.05; letter-spacing: 0; text-transform: none; }
+  .brief-body :global(p) { margin: 0 0 0.7rem; max-width: 34rem; color: var(--muted); font-family: var(--font-head); font-size: 0.9375rem; line-height: 1.45; }
+  .brief-body :global(em) { color: var(--fg); }
+  .brief-cta {
+    display: inline-flex; gap: 0.6rem; margin-top: 0.5rem; padding: 0.55rem 0.8rem; border: 1px solid var(--hair-strong);
+    color: var(--fg); text-decoration: none; letter-spacing: var(--track); text-transform: uppercase; font-size: 0.6875rem;
+  }
+  .brief-cta:hover { background: var(--fg); color: var(--bg); }
+
+  /* ---- viewer ---- */
+  .viewer { overflow: hidden; }
+  .view { position: absolute; inset: 0; display: grid; place-items: center; }
+  .view :global(.mission-asteroid) { width: 100%; height: 100%; aspect-ratio: auto; }
+  .view :global(.survey-view) { position: absolute; inset: 0; }
+  .photo { width: 100%; height: 100%; object-fit: contain; filter: grayscale(1); mix-blend-mode: lighten; }
+
+  .view-hud { position: absolute; inset: 0; pointer-events: none; }
+  .c { position: absolute; width: 1.1rem; height: 1.1rem; border: 0 solid var(--hair-strong); }
+  .c.tl { left: 0.75rem; top: 0.75rem; border-left-width: 1px; border-top-width: 1px; }
+  .c.tr { right: 0.75rem; top: 0.75rem; border-right-width: 1px; border-top-width: 1px; }
+  .c.bl { left: 0.75rem; bottom: 0.75rem; border-left-width: 1px; border-bottom-width: 1px; }
+  .c.br { right: 0.75rem; bottom: 0.75rem; border-right-width: 1px; border-bottom-width: 1px; }
+  .cross { position: absolute; left: 50%; top: 50%; width: 2.5rem; height: 2.5rem; translate: -50% -50%; opacity: 0.6; }
+  .cross::before, .cross::after { content: ''; position: absolute; background: var(--hair-strong); }
+  .cross::before { left: 50%; top: 0; bottom: 0; width: 1px; }
+  .cross::after { top: 50%; left: 0; right: 0; height: 1px; }
+  .view-top {
+    position: absolute; left: 2.5rem; right: 2.5rem; top: 1.1rem; margin: 0; max-width: none;
+    display: flex; align-items: center; gap: 1rem;
+    font-size: 0.6875rem; letter-spacing: var(--track); text-transform: uppercase; color: var(--fg);
+  }
+  .smc { background: var(--fg); color: #000; font-weight: 500; padding: 0.05rem 0.4rem; }
+  .clock { margin-left: auto; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+  /* the inverted designation plate, a hatch block on its shoulder */
+  .plate {
+    position: absolute; left: 2.5rem; bottom: 2.25rem; max-width: calc(100% - 5rem);
+    display: flex; align-items: stretch; gap: 0.75rem; padding: 0.45rem 1rem 0.45rem 0.45rem;
+    background: var(--fg); color: #000;
+  }
+  .plate-mark { flex: none; width: 2.6rem; height: 2.6rem; padding: 0.3rem; border: 1px solid rgba(0, 0, 0, 0.55); fill: none; stroke: #000; stroke-width: 1.4; stroke-linejoin: round; }
+  .plate-text { display: flex; flex-direction: column; justify-content: center; gap: 0.1rem; padding-left: 0.75rem; border-left: 1px solid rgba(0, 0, 0, 0.35); min-width: 0; }
+  .plate-kicker, .plate-serial { font-size: 0.625rem; letter-spacing: var(--track); text-transform: uppercase; }
+  .plate-name { font-family: var(--font-head); font-weight: 500; font-size: clamp(1rem, 1.45vw, 1.35rem); line-height: 1.1; letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .hatch {
+    position: absolute; right: 2.5rem; bottom: 2.25rem; width: clamp(4rem, 12%, 9rem); height: 1.1rem;
+    background: repeating-linear-gradient(-45deg, var(--hair-strong) 0 1px, transparent 1px 6px);
+  }
+
+  /* ---- readout ---- */
+  .readout { padding: 0.75rem 0.9rem 1rem; overflow: auto; }
+  .facts { margin: 0.75rem 0 0; }
+  .facts div { display: grid; grid-template-columns: 6.5rem 1fr; gap: 0.75rem; padding: 0.5rem 0; border-top: var(--rule); }
+  .facts div:last-child { border-bottom: var(--rule); }
+  dt { color: var(--muted); letter-spacing: var(--track); text-transform: uppercase; font-size: 0.6875rem; }
+  dd { margin: 0; color: var(--fg); font-variant-numeric: tabular-nums; }
+
+  .block { margin-top: 1.5rem; }
+  .block-head { display: flex; justify-content: space-between; margin: 0 0 0.6rem; max-width: none; letter-spacing: var(--track); text-transform: uppercase; font-size: 0.6875rem; color: var(--muted); }
+  .block-head b { font-weight: 400; color: var(--fg); font-variant-numeric: tabular-nums; }
+
+  /* Department-of-Time dot tracks: filled dots count, dim dots are room left */
+  .dots { display: grid; grid-template-columns: repeat(16, 1fr); gap: 0.3rem; max-width: 15rem; }
+  .dots i { aspect-ratio: 1; border-radius: 50%; background: var(--hair); }
+  .dots i.on { background: var(--fg); }
+  .dots.row { grid-template-columns: repeat(20, 1fr); gap: 0.3rem; max-width: 15rem; }
+
+  .comp { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.35rem; }
+  .comp li { padding: 0.2rem 0.5rem; border: var(--rule); letter-spacing: 0.08em; text-transform: uppercase; font-size: 0.6875rem; }
+
+  .bars { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.6rem; }
+  .bars { gap: 0.9rem; }
+  .bars li { display: grid; grid-template-columns: 1fr auto; align-items: baseline; row-gap: 0.4rem; }
+  .bars .dots { grid-column: 1 / -1; }
+  .bar-name { letter-spacing: 0.08em; text-transform: uppercase; font-size: 0.6875rem; }
+  .bars b { font-weight: 400; text-align: right; font-variant-numeric: tabular-nums; }
+
+  /* ---- log strip ---- */
+  .log { padding: 0.75rem 0.9rem 0.9rem; }
+  .log-events { list-style: none; margin: 0; padding: 0 0 4.6rem; position: relative; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); }
+  .log-events::before { content: ''; position: absolute; left: 0; right: 0; top: 0.3rem; border-top: var(--rule); }
+  .log-pick { position: absolute; opacity: 0; pointer-events: none; }
+  .log-events label { position: relative; display: grid; gap: 0.2rem; padding: 0 1rem 0 0; cursor: pointer; }
+  .log-dot { width: 0.6rem; height: 0.6rem; border-radius: 50%; border: 1px solid var(--hair-strong); background: var(--bg); margin-bottom: 0.45rem; }
+  .logged .log-dot { background: var(--fg); border-color: var(--fg); }
+  time { color: var(--muted); letter-spacing: 0.08em; font-size: 0.6875rem; }
+  .log-title { letter-spacing: 0.06em; text-transform: uppercase; }
+  .log-state { color: var(--hair-strong); letter-spacing: var(--track); text-transform: uppercase; font-size: 0.625rem; }
+  .log-events label:hover .log-title { color: var(--scan); }
+  .log-pick:checked + label .log-title, .log-pick:checked + label time { color: var(--scan); }
+  .log-pick:checked + label .log-dot { box-shadow: 0 0 0 3px var(--bg), 0 0 0 4px var(--scan); }
+  .log-pick:focus-visible + label { outline: 1px solid var(--accent); outline-offset: 2px; }
+  .log-text {
+    display: none; position: absolute; left: 0; right: 0; bottom: 0; margin: 0; max-width: 60rem;
+    padding-top: 0.6rem; border-top: var(--rule); color: var(--muted); line-height: 1.55;
+    min-height: 3.9rem;
+  }
+  .log-pick:checked ~ .log-text { display: block; }
+
+  .survey-strip .kw { margin: 0.75rem 0 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.5rem; }
+  .survey-strip .kw div { padding-left: 1rem; border-left: var(--rule); }
+  .survey-strip dd { margin-top: 0.35rem; color: var(--muted); line-height: 1.55; }
+
+  /* ---- desktop: the console fills the window ---- */
+  @media (min-width: 64rem) and (min-height: 36rem) {
+    .console {
+      height: 100%;
+      grid-template-columns: var(--left) minmax(0, 2.1fr) minmax(16rem, 1fr);
+      grid-template-rows: minmax(0, 1fr) auto;
+      grid-template-areas: 'targets viewer readout' 'log log log';
+    }
+    .targets { grid-area: targets; }
+    .viewer { grid-area: viewer; }
+    .readout { grid-area: readout; }
+    .log { grid-area: log; display: grid; grid-template-columns: var(--left) minmax(0, 2.1fr) minmax(16rem, 1fr); column-gap: 1.8rem; }
+    .log > :not(.log-label) { grid-column: 2 / -1; }
+    .log-label { align-self: start; }
+  }
+  /* a short window: a tighter log, a smaller plate, less air in the panes (their overflow scrolls) */
+  @media (min-width: 64rem) and (min-height: 36rem) and (max-height: 50rem) {
+    .log { padding-block: 0.6rem 0.7rem; }
+    .log-events { padding-bottom: 3.6rem; }
+    .log-dot { margin-bottom: 0.3rem; }
+    .log-state { display: none; }
+    .log-text { min-height: 3.1rem; padding-top: 0.45rem; }
+    .brief { padding-top: 1.1rem; }
+    .brief-name { font-size: clamp(1.4rem, 2vw, 1.9rem); margin-bottom: 0.6rem; }
+    .brief-body :global(p) { font-size: 0.875rem; }
+    .block { margin-top: 1.1rem; }
+    .facts div { padding: 0.4rem 0; }
+    .plate { left: 1.75rem; bottom: 1.5rem; padding: 0.35rem 0.8rem 0.35rem 0.35rem; }
+    .plate-mark { width: 2rem; height: 2rem; padding: 0.2rem; }
+    .plate-serial { display: none; }
+    .hatch { right: 1.75rem; bottom: 1.5rem; }
+  }
+
+  /* ---- below: panes stack, the page scrolls ---- */
+  @media not ((min-width: 64rem) and (min-height: 36rem)) {
+    .console { grid-template-columns: minmax(0, 1fr); }
+    .viewer { aspect-ratio: 4 / 3; order: -1; }
+    .plate { left: 1.25rem; bottom: 1.25rem; max-width: calc(100% - 2.5rem); }
+    .view-top { left: 2rem; right: 2rem; }
+    .hatch { display: none; }
+    .brief { padding-top: 1.25rem; }
+    .log-events { grid-template-columns: minmax(0, 1fr); padding: 0; gap: 1rem; margin-top: 0.75rem; }
+    .log-events::before { left: 0.3rem; right: auto; top: 0.3rem; bottom: 0; border-top: 0; border-left: var(--rule); }
+    .log-events label { grid-template-columns: 0.6rem auto 1fr; column-gap: 0.75rem; align-items: baseline; padding: 0; }
+    .log-dot { grid-row: 1 / 3; margin: 0; }
+    .log-state { display: none; }
+    .log-text { display: block; position: static; border: 0; min-height: 0; padding: 0.3rem 0 0 1.35rem; }
+    .survey-strip .kw { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+  }
+  @media (max-width: 30rem) { .view-top span:nth-child(2) { display: none; } }
+</style>

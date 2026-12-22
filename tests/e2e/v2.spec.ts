@@ -202,20 +202,40 @@ for (const row of OPEN_ROWS) {
   });
 }
 
-test('missions nest with a back step', async ({ page }) => {
+test('the missions console picks a target in place', async ({ page }) => {
   const errors = errorsOf(page);
   await page.goto('/v2/missions');
-  await expect(page.locator('a[href="/v2/missions/ryugu"]').first()).toBeAttached();
-  await page.locator('a[href="/v2/missions/ryugu"]').first().click();
+  const list = page.locator('.v2-window .target-list');
+  await expect(list.locator('a[aria-current="page"]')).toHaveAttribute('href', '/v2/missions/bennu');
+  await page.evaluate(() => { (window as unknown as { __same: boolean }).__same = true; });
+  await list.locator('a[href="/v2/missions/ryugu"]').click();
   await expect(page).toHaveURL(/\/v2\/missions\/ryugu\/?$/);
   await expect(page.locator('.v2-window')).toContainText('SYS / MISSIONS / 162173 RYUGU');
-  await expect(page.locator('.v2-window-back')).toHaveAttribute('href', '/v2/missions');
+  await expect(list.locator('a[aria-current="page"]')).toHaveAttribute('href', '/v2/missions/ryugu');
+  await expect(list.locator('a[href="/v2/missions/ryugu"]')).toBeFocused(); // the picked target keeps focus
+  expect(await page.evaluate(() => (window as unknown as { __same?: boolean }).__same)).toBe(true); // no page load
   await expect(page.locator('.v2-window .mission-asteroid')).toHaveAttribute('data-state', 'live', { timeout: 15000 });
-  await page.click('.v2-window-back');
-  await expect(page).toHaveURL(/\/v2\/missions\/?$/);
+  // the log shows one entry at a time
+  await page.click('label[for="log-launch"]');
+  await expect(page.locator('.log-text:visible')).toHaveCount(1);
+  await expect(page.locator('.log-text:visible')).toContainText('One hundred and twelve volunteers');
+  await list.locator('a[href="/v2/missions/survey-09"]').click();
+  await expect(page).toHaveURL(/\/v2\/missions\/survey-09\/?$/);
+  await expect(page.locator('.v2-window #survey-grid')).toHaveAttribute('data-state', 'live', { timeout: 15000 });
+  await page.goBack();
+  await expect(page).toHaveURL(/\/v2\/missions\/ryugu\/?$/);
   await page.goto('/v2/missions/bennu');
   await expect(page.locator('[data-clue="crew-target"]')).toBeAttached();
   expect(errors).toEqual([]);
+});
+
+test('the missions console fits the window: no scrolling body at desktop size', async ({ page }) => {
+  for (const vp of [{ width: 1600, height: 900 }, { width: 1280, height: 720 }]) {
+    await page.setViewportSize(vp);
+    await page.goto('/v2/missions/ryugu');
+    const { sh, ch } = await page.locator('.v2-window-body').evaluate((el) => ({ sh: el.scrollHeight, ch: el.clientHeight }));
+    expect(sh, `${vp.width}x${vp.height}`).toBeLessThanOrEqual(ch);
+  }
 });
 
 test('a press runs to the end when the first frame is stamped before the press', async ({ page }) => {

@@ -39,6 +39,7 @@ function toV2(p: string): string | null {
 // The v1 path for a v2 path, or null if there is none.
 function toV1(p: string): string | null {
   for (const [v1, v2] of PAIRS) if (p === v2) return v1;
+  if (p === '/v2/missions/survey-09') return '/corporate'; // v1 shows the survey on the corporate page
   if (p.startsWith('/v2/missions/')) return p.slice(3);
   return null;
 }

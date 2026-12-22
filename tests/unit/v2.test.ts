@@ -11,6 +11,7 @@ describe('v2 routes', () => {
     ['/v2/voyage', '/corporate'],
     ['/apply', '/v2'], ['/recital', '/v2'], ['/credits', '/v2'], ['/', '/v2'],
     ['/missions/ryugu/', '/v2/missions/ryugu'], ['/v2/missions/', '/missions'],
+    ['/v2/missions/survey-09', '/corporate'],
   ])('counterpart(%s) is %s', (from, to) => expect(counterpart(from)).toBe(to));
   it('links into v2 only where a counterpart exists', () => {
     expect(linkFor('/v2', '/careers')).toBe('/v2/careers');

@@ -183,6 +183,10 @@ function swap(doc: Document, url: URL, mode: 'push' | 'pop', keep = false): HTML
     if (open) field.setAttribute('aria-hidden', 'true'); else field.removeAttribute('aria-hidden');
   }
   const next = slotOf(doc), cur = slotOf(document);
+  // a link inside the window that leads to the window replacing it (a target in the missions console) keeps
+  // focus: the new window's copy of it takes it, instead of the body
+  const held = document.activeElement instanceof HTMLAnchorElement && cur?.contains(document.activeElement)
+    && keyOf(new URL(document.activeElement.href)) === keyOf(url);
   let left: HTMLElement | null = null;
   if (next && cur) cur.replaceWith(take(next));
   else if (next) desktop.append(take(next));
@@ -198,7 +202,9 @@ function swap(doc: Document, url: URL, mode: 'push' | 'pop', keep = false): HTML
   dispatchEvent(new CustomEvent('v2:window', { detail: { open, settled } }));
 
   const body = slotOf(document)?.querySelector<HTMLElement>('.v2-window-body');
-  if (body) {
+  const same = held ? [...(body?.querySelectorAll<HTMLAnchorElement>('a[href]') ?? [])].find((a) => keyOf(new URL(a.href)) === keyOf(url)) : null;
+  if (same) same.focus({ preventScroll: true });
+  else if (body) {
     arrive(body);
     if (url.hash) document.getElementById(decodeURIComponent(url.hash.slice(1)))?.scrollIntoView();
   } else focusRow(from);
