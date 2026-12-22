@@ -78,6 +78,9 @@ const { title, description = 'Suroguo recruits the crews who will carry mankind 
     ::view-transition-new(*) { animation: none !important; }
   }
 
+  /* The desktop's own top edge is the header's floor: no second line above it. */
+  html.v2 .site-header { border-bottom: 0; }
+
   /* Desktop size: a fixed screen, header on top, the desktop filling the rest. */
   @media (min-width: 64rem) and (min-height: 36rem) {
     html.v2, .v2-body { height: 100svh; overflow: hidden; }
