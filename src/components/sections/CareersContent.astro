@@ -9,7 +9,7 @@ const { base = '' } = Astro.props;
   <div class="wrap">
     <PageHero title={['Careers']} tag="Recruitment" target="roles" targetLabel="See the open roles">
       We are not looking for the most experienced people. We are looking for the people who believe.
-      <HairlineFigure slot="aside" figure="dish" label="A parabolic dish on a gimbal that turns toward the pointer" />
+      {!base && <HairlineFigure slot="aside" figure="dish" label="A parabolic dish on a gimbal that turns toward the pointer" />}
     </PageHero>
   </div>
 
