@@ -202,21 +202,25 @@ test('missions nest with a back step', async ({ page }) => {
 });
 
 test('one WebGL view at a time', async ({ page }) => {
+  // record every canvas the app itself gets a webgl context for, without creating any
+  await page.addInitScript(() => {
+    const seen = new WeakSet<HTMLCanvasElement>();
+    (window as unknown as { __glSeen: WeakSet<HTMLCanvasElement> }).__glSeen = seen;
+    const orig = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type: string, ...rest: unknown[]) {
+      const ctx = (orig as (...a: unknown[]) => RenderingContext | null).call(this, type, ...rest);
+      if (ctx && (type === 'webgl' || type === 'webgl2' || type === 'experimental-webgl')) seen.add(this);
+      return ctx;
+    } as typeof orig;
+  });
   await page.goto('/v2/missions/ryugu');
   await expect(page.locator('.v2-window .mission-asteroid')).toHaveAttribute('data-state', 'live', { timeout: 15000 });
   const counts = await page.evaluate(() => {
-    const hasGl = (c: HTMLCanvasElement) => {
-      // a canvas holding a context refuses a different context type, so probing with 2d only works for non-GL ones
-      return !!(c.getContext('webgl2') || c.getContext('webgl'));
-    };
-    const inWin = [...document.querySelectorAll<HTMLCanvasElement>('.v2-window canvas')].filter(hasGl).length;
-    const tile = [...document.querySelectorAll<HTMLCanvasElement>('.v2-asteroid-tile canvas')].length;
-    const all = [...document.querySelectorAll<HTMLCanvasElement>('canvas')].filter(hasGl).length;
-    return { inWin, tile, all };
+    const seen = (window as unknown as { __glSeen: WeakSet<HTMLCanvasElement> }).__glSeen;
+    const gl = (sel: string) => [...document.querySelectorAll<HTMLCanvasElement>(sel)].filter((c) => seen.has(c)).length;
+    return { inWin: gl('.v2-window canvas'), tile: gl('.v2-asteroid-tile canvas'), all: gl('canvas') };
   });
-  expect(counts.inWin).toBeLessThanOrEqual(1);
-  expect(counts.tile).toBe(0);
-  expect(counts.all).toBeLessThanOrEqual(1);
+  expect(counts).toEqual({ inWin: 1, tile: 0, all: 1 });
 });
 
 test('v2 links stay in v2', async ({ page }) => {
