@@ -1,0 +1,231 @@
+---
+/**
+ * The v2 sign-up window as a console. Left: the Recital on file (or the way to take it) and the role, picked from a
+ * list. Viewer: the crew file being drawn up, a white record plate that prints what you type as you type it, with a
+ * profile contour and a hex dump seeded by your name; filing stamps it. Right: the form itself. Bottom: the steps
+ * to a filed record, each lit as it is done. The form is the same as /apply's (same fields, same rules: locked until
+ * the Recital is taken where storage works, off baseline placed on file, nothing leaves the browser). Its behaviour
+ * is src/scripts/apply-console.ts, mounted by v2-mounts.ts. ?role=<id> preselects a role.
+ */
+import ViewHud from './ViewHud.astro';
+import Seal from '../Seal.astro';
+import { ROLES } from '../../lib/roles';
+import '../../styles/v2-console.css';
+
+const pad = (n: number) => String(n).padStart(2, '0');
+const STEPS = [
+  { id: 'recital', label: 'Recital' },
+  { id: 'role', label: 'Role' },
+  { id: 'name', label: 'Name' },
+  { id: 'why', label: 'Statement' },
+  { id: 'commit', label: 'Consent' },
+  { id: 'filed', label: 'Filed' },
+];
+---
+<div class="cn apply" data-apply data-recital-state="none">
+  <section class="cn-pane cn-left" aria-label="Recital and role">
+    <div class="cn-brief top">
+      <p class="cn-brief-label">Voyage 2030 / Crew selection</p>
+      <h1 class="cn-brief-name">Join the journey</h1>
+      <div class="cn-brief-body">
+        <p>Voyage 2030 departs in September 2030. Tell us who you are and why you want to go. There are no wrong answers, only honest ones.</p>
+      </div>
+    </div>
+
+    <div class="cn-block recital-on-file">
+      <p class="cn-block-head"><span>Recital</span><b data-a="rs-verdict">Not taken</b></p>
+      <p class="rs-none">Every candidate takes the Recital before signing up.</p>
+      <p class="rs-done" data-a="rs-detail" hidden></p>
+      <a class="cn-cta rs-none" href="/v2/recital">Take the Recital <span aria-hidden="true">/</span></a>
+    </div>
+
+    <fieldset class="cn-block roles" data-a="roles" form="v2-apply-form">
+      <legend class="cn-block-head"><span>Role</span><b>{pad(ROLES.length)} open</b></legend>
+      <ul class="role-list">
+        {ROLES.map((r, i) => (
+          <li>
+            <input type="radio" name="role" value={r.id} id={`v2-role-${r.id}`} form="v2-apply-form" required />
+            <label for={`v2-role-${r.id}`}>
+              <span class="cn-n">{pad(i + 1)}</span>
+              <span class="cn-name">{r.title}</span>
+              <span class="cn-sub">{r.place}</span>
+            </label>
+          </li>
+        ))}
+      </ul>
+    </fieldset>
+  </section>
+
+  <section class="cn-pane cn-viewer" aria-label="Crew file">
+    <ViewHud mode="Crew file / Draft" cross={false} />
+    <div class="cn-view">
+      <div class="file" data-a="file" aria-hidden="true">
+        <div class="file-head">
+          <svg class="file-mark" viewBox="0 0 40 40"><path d="M20 5 35 33H5Z M20 5v28 M20 22 5 33 M20 22l15 11" /></svg>
+          <div>
+            <span class="k">Suroguo Mining Corporation / Crew file</span>
+            <span class="file-no" data-a="file-no">SMC-2030-0000</span>
+          </div>
+        </div>
+        <div class="file-body">
+          <dl class="file-fields">
+            <div><dt>Name</dt><dd data-a="f-name">Unnamed candidate</dd></div>
+            <div><dt>Role</dt><dd data-a="f-role">Not chosen</dd></div>
+            <div><dt>Recital</dt><dd data-a="f-recital">Not taken</dd></div>
+            <div class="wide"><dt>Statement</dt><dd data-a="f-why" class="why">No statement</dd></div>
+          </dl>
+          <svg class="profile" viewBox="0 0 200 200"><g data-a="contour"></g><path class="axis" d="M100 8V192M8 100H192" /></svg>
+        </div>
+        <pre class="hex" data-a="hex"></pre>
+        <div class="stamp" data-a="stamp">
+          <Seal text="Suroguo Mining Corporation / For mankind / " size={124} />
+          <span class="stamp-word" data-a="stamp-word">Record received</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="cn-pane cn-right" aria-label="Sign up">
+    <p class="cn-label">Application <i>Form 30-A</i></p>
+    <form id="v2-apply-form" data-a="form" novalidate>
+      <fieldset data-a="fields" disabled>
+        <label for="v2-name">Full name</label>
+        <input id="v2-name" name="name" type="text" autocomplete="off" required maxlength="80" />
+
+        <label for="v2-why">Why do you want to serve mankind?</label>
+        <textarea id="v2-why" name="why" rows="5" required maxlength="1200"></textarea>
+
+        <label class="check"><input type="checkbox" name="commit" required /> <span>I understand that deployment lasts several years and that communication with Earth is limited.</span></label>
+
+        <button class="cn-cta solid submit" type="submit">Sign up <span aria-hidden="true">/</span></button>
+        <p class="error" data-a="error" role="alert"></p>
+      </fieldset>
+      <noscript><p class="error">Applications require JavaScript.</p></noscript>
+    </form>
+
+    <div class="confirmation" data-a="confirmation" role="status" tabindex="-1" hidden>
+      <p class="cn-block-head"><span data-a="thanks-label">Record received</span><b data-a="thanks-no"></b></p>
+      <p class="thanks" data-a="thanks-line">Suroguo Mining Corporation thanks you for your heroic contribution to mankind and self-actualization.</p>
+      <ul class="cn-links next">
+        <li><a href="/v2/voyage">The flight plan<span aria-hidden="true">/</span></a></li>
+        <li><a href="/v2/operations">Opening Bennu<span aria-hidden="true">/</span></a></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="cn-pane cn-strip" aria-label="Steps">
+    <p class="cn-label">Steps <i data-a="steps-done">0 / {STEPS.length}</i></p>
+    <ol class="steps" style={`--n: ${STEPS.length}`}>
+      {STEPS.map((s, i) => (
+        <li data-step={s.id}><span class="dot" aria-hidden="true"></span><em>{pad(i + 1)}</em>{s.label}</li>
+      ))}
+    </ol>
+  </section>
+</div>
+
+<style>
+  .apply { --cols: minmax(17rem, 1fr) minmax(0, 1.7fr) minmax(18rem, 1.05fr); }
+
+  /* ---- left: the Recital on file and the roles ---- */
+  .recital-on-file p { margin: 0 0 0.6rem; max-width: none; color: var(--muted); font-family: var(--font-head); font-size: 0.875rem; line-height: 1.45; }
+  .recital-on-file [hidden] { display: none; }
+  [data-recital-state='within'] .rs-none, [data-recital-state='off'] .rs-none { display: none; }
+  [data-recital-state='within'] [data-a='rs-verdict'] { color: var(--accent); }
+  .roles { border: 0; padding: 0; min-width: 0; }
+  .roles legend { padding: 0; width: 100%; }
+  .role-list { list-style: none; margin: 0; padding: 0; }
+  .role-list input { position: absolute; opacity: 0; pointer-events: none; }
+  .role-list label {
+    display: grid; grid-template-columns: 2.4ch 1fr; column-gap: 0.9rem; row-gap: 0.1rem; padding: 0.45rem 0;
+    border-top: var(--rule); cursor: pointer; letter-spacing: 0.08em; text-transform: uppercase;
+  }
+  .role-list li:last-child label { border-bottom: var(--rule); }
+  .role-list label:hover { color: var(--scan); }
+  .role-list input:checked + label, .role-list input:checked + label .cn-n { color: var(--scan); }
+  .role-list input:checked + label .cn-name::after { content: ' /'; }
+  .role-list input:focus-visible + label { outline: 1px solid var(--accent); outline-offset: -1px; }
+  .role-list input:disabled + label { opacity: 0.4; cursor: default; color: var(--fg); }
+
+  /* ---- viewer: the crew file, a white plate ---- */
+  .cn-view { container-type: size; inset: 2.75rem 1rem 1rem; }
+  .file {
+    position: relative; width: min(34rem, 92cqw); max-height: 100%; overflow: hidden;
+    display: grid; gap: 0.8rem; padding: 1rem 1.1rem 1.1rem;
+    background: var(--fg); color: #000;
+  }
+  .file-head { display: flex; gap: 0.8rem; align-items: center; padding-bottom: 0.7rem; border-bottom: 1px solid rgba(0, 0, 0, 0.35); }
+  .file-head > div { display: grid; gap: 0.1rem; min-width: 0; }
+  .file-mark { flex: none; width: 2.4rem; height: 2.4rem; padding: 0.25rem; border: 1px solid rgba(0, 0, 0, 0.55); fill: none; stroke: #000; stroke-width: 1.4; stroke-linejoin: round; }
+  .k { font-size: 0.625rem; letter-spacing: var(--track); text-transform: uppercase; }
+  .file-no { font-family: var(--font-head); font-weight: 500; font-size: clamp(1rem, 3.6cqw, 1.4rem); letter-spacing: 0.08em; }
+  .file-body { display: grid; grid-template-columns: minmax(0, 1fr) clamp(6rem, 26cqw, 9.5rem); gap: 1rem; align-items: start; }
+  .file-fields { margin: 0; display: grid; }
+  .file-fields div { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); gap: 0.6rem; padding: 0.35rem 0; border-top: 1px solid rgba(0, 0, 0, 0.18); }
+  .file-fields dt { color: rgba(0, 0, 0, 0.55); }
+  .file-fields dd { color: #000; overflow-wrap: anywhere; }
+  .file-fields dd.empty { color: rgba(0, 0, 0, 0.4); }
+  .why { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; font-family: var(--font-head); font-size: 0.8125rem; line-height: 1.4; }
+  .profile { width: 100%; aspect-ratio: 1; border: 1px solid rgba(0, 0, 0, 0.35); }
+  .profile :global(path) { fill: none; stroke: #000; stroke-width: 0.8; }
+  .profile .axis { stroke: rgba(0, 0, 0, 0.25); stroke-dasharray: 2 3; }
+  .hex { margin: 0; font-family: var(--font-mono); font-size: 0.5625rem; line-height: 1.5; letter-spacing: 0.06em; color: rgba(0, 0, 0, 0.5); white-space: pre; overflow: hidden; }
+  .stamp {
+    position: absolute; right: 1.4rem; bottom: 1rem; display: grid; place-items: center; color: var(--accent);
+    opacity: 0; transform: rotate(-12deg) scale(1.35); pointer-events: none;
+  }
+  .stamp :global(.seal) { color: var(--accent); }
+  .stamp-word {
+    position: absolute; padding: 0.2rem 0.45rem; background: var(--fg); border: 1px solid currentColor;
+    font-size: 0.625rem; letter-spacing: var(--track); text-transform: uppercase; white-space: nowrap;
+  }
+  [data-filed] .stamp { opacity: 1; transform: rotate(-12deg) scale(1); }
+  html:not(.reduced) .stamp { transition: opacity 0.12s, transform 0.28s cubic-bezier(0.3, 1.6, 0.5, 1); }
+  @container (max-height: 22rem) { .hex { display: none; } }
+  @container (max-height: 17rem) { .profile { display: none; } .file-body { grid-template-columns: 1fr; } }
+
+  /* ---- right: the form ---- */
+  form { margin-top: 0.75rem; }
+  form fieldset { display: grid; gap: 0.4rem; border: 0; padding: 0; margin: 0; min-width: 0; }
+  form fieldset:disabled { opacity: 0.4; }
+  form label { color: var(--accent); letter-spacing: var(--track); text-transform: uppercase; font-size: 0.6875rem; margin-top: 0.75rem; }
+  form label:first-child { margin-top: 0; }
+  input[type='text'], textarea {
+    width: 100%; padding: 0.6rem 0.7rem; border: 1px solid var(--hair-strong); background: var(--bg-raised);
+    font: inherit; font-family: var(--font-head); font-size: 0.9375rem; color: var(--fg); resize: none;
+  }
+  input[type='text']:focus, textarea:focus { border-color: var(--accent); outline: none; }
+  form .check { display: grid; grid-template-columns: auto 1fr; gap: 0.6rem; align-items: start; text-transform: none; letter-spacing: 0; color: var(--muted); font-family: var(--font-head); font-size: 0.8125rem; line-height: 1.4; }
+  .check input { margin: 0.2rem 0 0; accent-color: var(--accent); }
+  .submit { justify-self: start; margin-top: 1rem; border: 0; cursor: pointer; font: inherit; font-size: 0.6875rem; }
+  .submit:disabled { cursor: default; }
+  .error { margin: 0.4rem 0 0; min-height: 1.2em; max-width: none; color: var(--accent); font-size: 0.6875rem; letter-spacing: 0.06em; }
+  .confirmation { margin-top: 0.75rem; outline: none; }
+  .confirmation[hidden] { display: none; }
+  .confirmation .cn-block-head span { color: var(--accent); }
+  .next { margin-top: 1.5rem; }
+  .thanks { margin: 0; font-family: var(--font-head); font-size: clamp(1.1rem, 1.5vw, 1.4rem); line-height: 1.25; max-width: 26ch; }
+
+  /* ---- strip: the steps ---- */
+  .steps { list-style: none; margin: 0.5rem 0 0; padding: 0; position: relative; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); }
+  .steps::before { content: ''; position: absolute; left: 0; right: 0; top: 0.3rem; border-top: var(--rule); }
+  .steps li { position: relative; display: grid; gap: 0.2rem; padding-right: 0.75rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+  .steps em { font-style: normal; font-size: 0.625rem; color: var(--hair-strong); }
+  .steps .dot { width: 0.6rem; height: 0.6rem; border-radius: 50%; border: 1px solid var(--hair-strong); background: var(--bg); margin-bottom: 0.3rem; }
+  .steps li.done { color: var(--fg); }
+  .steps li.done .dot { background: var(--fg); border-color: var(--fg); }
+  .steps li[data-step='filed'].done .dot { background: var(--accent); border-color: var(--accent); }
+
+  @media (min-width: 64rem) and (min-height: 36rem) and (max-height: 50rem) {
+    textarea { height: 6.5rem; }
+    .role-list label { padding: 0.4rem 0; }
+    .role-list .cn-sub { display: none; }
+    .apply .cn-brief-body { display: none; }
+    .apply .cn-brief-name { margin-bottom: 0; }
+  }
+  @media not ((min-width: 64rem) and (min-height: 36rem)) {
+    .apply .cn-viewer { aspect-ratio: auto; min-height: 24rem; }
+    .cn-view { position: relative; inset: auto; padding: 3rem 1rem 1.5rem; min-height: 24rem; }
+    .steps { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 0.9rem; }
+    .steps::before { display: none; }
+  }
+</style>

@@ -21,7 +21,7 @@
  * returns focus to its index row. The grid asteroid tile hears 'v2:window' ({ open, settled }: settled resolves when
  * the swap's transition is done) and holds while a window covers it.
  */
-import { INDEX, sectionOf, type SectionKey } from '../lib/v2';
+import { sectionOf, returnTo, type SectionKey } from '../lib/v2';
 import { preload, mount, unmount } from './v2-mounts';
 import { grow, shrink, finishFrame } from './v2-frame';
 
@@ -86,14 +86,16 @@ const DESK = matchMedia('(min-width: 64rem) and (min-height: 36rem)');
 /** The tile a section's window grows from when no tile was pressed. */
 const HOME: Record<SectionKey, string> = {
   about: 'verse', missions: 'asteroid', operations: 'operations', careers: 'careers', voyage: 'countdown',
+  recital: 'recital', apply: 'careers',
 };
 let openedFrom: string | null = null; // data-tile of the tile the open window grew from
 
-/** The box a window grows from for `tile`: the tile itself, except the careers tile, which sits outside the
- *  window's place: its window grows from a box of its size centred in the tile field above the telemetry strip. */
+/** The box a window grows from for `tile`: the tile itself, except a tile outside the window's place (the careers
+ *  tile, the Recital panel in the index column): its window grows from a box of its size centred in the tile field
+ *  above the telemetry strip. */
 function seedBox(tile: HTMLElement): { left: number; top: number; width: number; height: number } {
   const own = tile.getBoundingClientRect();
-  if (tile.dataset.tile !== 'careers') return own;
+  if (tile.closest('.v2-field')) return own;
   const rects = [...document.querySelectorAll<HTMLElement>('.v2-field [data-tile]:not([data-tile="telemetry"])')]
     .map((t) => t.getBoundingClientRect()).filter((r) => r.width && r.height);
   if (!rects.length) return own;
@@ -131,8 +133,8 @@ export function arrive(body: HTMLElement) {
 }
 
 function focusRow(path: string) {
-  const row = INDEX.find((r) => r.key === sectionOf(path));
-  if (row) document.querySelector<HTMLElement>(`.v2-index a[href="${row.href}"]`)?.focus({ preventScroll: true });
+  const sel = returnTo(sectionOf(path));
+  if (sel) document.querySelector<HTMLElement>(sel)?.focus({ preventScroll: true });
 }
 
 function startHeavy(slot: HTMLElement | null, my: number) {
@@ -169,6 +171,7 @@ function swap(doc: Document, url: URL, mode: 'push' | 'pop', keep = false): HTML
   // tiles marked as the open window (the careers tile), the field's cover state, the window itself
   const nextDesktop = doc.querySelector('.v2-desktop')!;
   for (const tile of desktop.querySelectorAll<HTMLElement>('[data-tile]')) {
+    if (tile.closest('.v2-index')) continue; // came in with the new index (the Recital panel), already marked
     const cur = nextDesktop.querySelector(`[data-tile="${tile.dataset.tile}"]`)?.getAttribute('aria-current');
     if (cur) tile.setAttribute('aria-current', cur); else tile.removeAttribute('aria-current');
   }

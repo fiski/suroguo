@@ -25,7 +25,8 @@ test('desktop does not scroll', async ({ page }) => {
 test('index column lists the five sections and the staff clue', async ({ page }) => {
   const errors = errorsOf(page);
   await page.goto('/v2');
-  await expect(page.locator('.v2-index a[href^="/v2/"]')).toHaveCount(5);
+  await expect(page.locator('.v2-index ol a[href^="/v2/"]')).toHaveCount(5);
+  await expect(page.locator('.v2-index a.v2-recital')).toHaveAttribute('href', '/v2/recital');
   await expect(page.locator('a[data-clue="portal-entry"]')).toBeVisible();
   await expect(page.locator('a[href="/credits"]')).toBeVisible();
   await expect(page.locator('.v2-window')).toHaveCount(0);
@@ -254,7 +255,7 @@ test('the careers console picks a role in place', async ({ page }) => {
   await expect(page.locator('.v2-window')).toContainText('SYS / CAREERS / MEDICAL OFFICER');
   await expect(page.locator('.v2-window h1')).toHaveText('Medical Officer');
   await expect(list.locator('a[href="/v2/careers/medical-officer"]')).toBeFocused();
-  await expect(page.locator('.v2-window a[href="/apply?role=medical-officer#sign-up"]')).toBeVisible();
+  await expect(page.locator('.v2-window a[href="/v2/apply?role=medical-officer"]')).toBeVisible();
   expect(await page.evaluate(() => (window as unknown as { __same?: boolean }).__same)).toBe(true);
   // the careers tile is still the open window's tile
   await expect(page.locator('[data-tile=careers]')).toHaveAttribute('aria-current', 'page');
@@ -435,7 +436,8 @@ test('one WebGL view at a time', async ({ page }) => {
 test('v2 links stay in v2', async ({ page }) => {
   await page.goto('/v2/about');
   await expect(page.getByRole('link', { name: /see the open roles/i })).toHaveAttribute('href', '/v2/careers');
-  await expect(page.locator('.v2-window').getByRole('link', { name: /take the recital/i })).toHaveAttribute('href', '/recital');
+  await expect(page.locator('.v2-window').getByRole('link', { name: /take the recital/i })).toHaveAttribute('href', '/v2/recital');
+  await expect(page.locator('.site-header .cta')).toHaveAttribute('href', '/v2/apply');
 });
 
 test('voyage window ticks', async ({ page }) => {

@@ -1,0 +1,218 @@
+---
+/**
+ * The v2 Recital window as a console. The stanza and the instructions on the left; the examiner in the viewer (the
+ * line it speaks, your answer under it, and once the last line is answered the verdict in its place); the readout
+ * on the right (line, baseline, deviations, recall, the track of dots, the transcript); and along the bottom the
+ * trace: one bar per line, its height the time to your first keystroke, against the line where an answer turns
+ * slow. The run itself is src/scripts/recital-console.ts, mounted by v2-mounts.ts. Scoring is lib/recital.ts,
+ * shared with /recital.
+ */
+import ViewHud from './ViewHud.astro';
+import Seal from '../Seal.astro';
+import { STANZA, PROMPTS, CALIBRATION } from '../../lib/recital';
+import '../../styles/v2-console.css';
+
+const pad = (n: number) => String(n).padStart(2, '0');
+const total = pad(PROMPTS.length);
+---
+<div class="cn recital" data-recital data-state="ready">
+  <section class="cn-pane cn-left" aria-label="Stanza">
+    <p class="cn-label">Recital <i>Ulysses, 1842</i></p>
+    <blockquote class="stanza">
+      {STANZA.map((l) => <p>{l}</p>)}
+    </blockquote>
+
+    <div class="cn-brief">
+      <p class="cn-brief-label">Suitability / {total} lines</p>
+      <h1 class="cn-brief-name">The Recital</h1>
+      <div class="cn-brief-body">
+        <p class="lead">Read the lines aloud. The examiner will speak: repeat the last word and press Enter.</p>
+        <p>Answer at once. There are no wrong answers. Every Suroguo crew member has spoken these lines; we read them to every crew before departure.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="cn-pane cn-viewer" aria-label="Examiner">
+    <ViewHud mode="Suitability / Examiner" cross={false} />
+    <div class="cn-view booth">
+      <div class="ready" data-r="ready">
+        <p class="cue">The examiner is ready.</p>
+        <button class="begin" type="button" data-r="start" disabled>
+          <span>Begin the Recital</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h19M13 4l8 8-8 8" /></svg>
+        </button>
+        <noscript><p class="cue small">The Recital requires JavaScript.</p></noscript>
+      </div>
+
+      <div class="run" data-r="run" hidden>
+        <p class="examiner" aria-hidden="true"><span data-r="line"></span><span class="caret"></span></p>
+        <p class="sr-only" data-r="live" aria-live="assertive"></p>
+        <form data-r="form" autocomplete="off">
+          <label class="sr-only" for="v2-recital-answer">Your answer</label>
+          <span class="prompt" aria-hidden="true">›</span>
+          <input id="v2-recital-answer" name="answer" type="text" required disabled
+                 autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send" />
+        </form>
+      </div>
+
+      <div class="result" data-r="result" role="status" tabindex="-1" hidden>
+        <p class="result-label" data-r="verdict-label"></p>
+        <p class="verdict" data-r="verdict"></p>
+        <p class="result-text" data-r="verdict-text"></p>
+        <div class="pass-only">
+          <a class="cn-cta solid" href="/v2/apply">Sign up for Voyage 2030 <span aria-hidden="true">/</span></a>
+          <Seal text="Suroguo Mining Corporation / Within baseline / " size={96} />
+        </div>
+        <p class="off-only"><a class="cn-cta" href="/v2/apply">File your application anyway <span aria-hidden="true">/</span></a></p>
+        <p class="fine">The Recital measures how quickly you answer, not what you think.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="cn-pane cn-right" aria-label="Readout">
+    <p class="cn-label">Readout <i>Subject</i></p>
+    <dl class="cn-facts">
+      <div><dt>Line</dt><dd data-r="count">00 / {total}</dd></div>
+      <div><dt>Baseline</dt><dd data-r="baseline">Calibrating</dd></div>
+      <div><dt>Deviations</dt><dd data-r="deviations">0</dd></div>
+      <div><dt>Recall</dt><dd data-r="recall">0 of {PROMPTS.length}</dd></div>
+    </dl>
+
+    <div class="cn-block">
+      <p class="cn-block-head"><span>Track</span><b>{CALIBRATION} calibration</b></p>
+      <span class="track" aria-hidden="true">
+        {PROMPTS.map((_, i) => <i class:list={{ cal: i < CALIBRATION }} />)}
+      </span>
+    </div>
+
+    <div class="cn-block">
+      <p class="cn-block-head"><span>Transcript</span><b data-r="answered">0</b></p>
+      <ol class="log" data-r="log" aria-label="Your answers"></ol>
+    </div>
+  </section>
+
+  <section class="cn-pane cn-strip" aria-label="Trace">
+    <p class="cn-label">Trace <i>First keystroke</i></p>
+    <div class="trace" style={`--n: ${PROMPTS.length}`} aria-hidden="true">
+      <span class="trace-limit" data-r="limit"><b>Slow</b></span>
+      {PROMPTS.map((_, i) => (
+        <span class:list={['bar', { cal: i < CALIBRATION }]}>
+          <i></i>
+          <em>{pad(i + 1)}</em>
+        </span>
+      ))}
+    </div>
+  </section>
+</div>
+
+<style>
+  .recital { --cols: minmax(17rem, 1fr) minmax(0, 2fr) minmax(16rem, 0.95fr); }
+
+  /* ---- left: Tennyson's lines, the close in accent ---- */
+  .stanza { margin: 0.9rem 0 0; }
+  .stanza p {
+    margin: 0; max-width: none; padding-left: 1em; text-indent: -1em;
+    font-family: var(--font-head); font-size: clamp(0.95rem, 1.1vw, 1.1rem); line-height: 1.3; color: var(--muted);
+  }
+  .stanza p:last-child { color: var(--accent); }
+
+  /* ---- viewer: the booth ---- */
+  .booth { inset: 3rem clamp(1.5rem, 5cqw, 4rem) 2.5rem; place-items: center start; }
+  .booth > [hidden] { display: none; }
+  .ready, .run, .result { width: 100%; max-width: 40rem; }
+  .cue { margin: 0 0 1.25rem; font-family: var(--font-head); font-size: clamp(1.4rem, 2.6cqw, 2.2rem); line-height: 1.15; color: var(--muted); max-width: none; }
+  .cue.small { font-size: 0.875rem; }
+  .begin {
+    display: flex; align-items: center; justify-content: space-between; gap: 2rem; width: 100%; max-width: 28rem;
+    padding: 1.1rem 1.4rem; border: 0; background: var(--fg); color: var(--bg); cursor: pointer;
+    font-family: var(--font-head); font-size: clamp(1.15rem, 1.8cqw, 1.5rem); line-height: 1;
+  }
+  .begin svg { width: 1.1em; height: 1.1em; flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; }
+  html:not(.reduced) .begin svg { transition: transform 0.2s ease; }
+  .begin:hover:not(:disabled) { background: var(--accent); }
+  .begin:hover:not(:disabled) svg { transform: translateX(0.3em); }
+  .begin:disabled { opacity: 0.4; cursor: default; }
+  .begin:focus-visible { outline: 1px solid var(--accent); outline-offset: 3px; }
+
+  .examiner {
+    margin: 0 0 2rem; max-width: 24ch; min-height: 2.3em;
+    font-family: var(--font-head); font-size: clamp(1.6rem, 3.6cqw, 3rem); line-height: 1.1;
+  }
+  .caret { display: inline-block; width: 0.08em; height: 0.9em; margin-left: 0.08em; background: var(--accent); vertical-align: -0.08em; }
+  html:not(.reduced) .caret { animation: blink 1s steps(1) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+  form { display: flex; align-items: center; gap: 0.75rem; max-width: 30rem; border-bottom: 1px solid var(--hair-strong); }
+  form:focus-within { border-color: var(--accent); }
+  .prompt { color: var(--accent); font-size: 1.25rem; }
+  input {
+    flex: 1; min-width: 0; padding: 0.6rem 0; border: 0; outline: none; background: transparent;
+    font: inherit; font-size: 1.25rem; color: var(--fg);
+  }
+  input:disabled { opacity: 0.35; }
+
+  .result { display: grid; gap: 1rem; justify-items: start; outline: none; }
+  .result p { margin: 0; }
+  .result-label { color: var(--accent); letter-spacing: var(--track); text-transform: uppercase; }
+  .verdict { font-family: var(--font-head); font-size: clamp(1.6rem, 3.4cqw, 2.8rem); line-height: 1.08; max-width: 20ch; }
+  .result-text { font-family: var(--font-head); font-size: 0.9375rem; line-height: 1.45; color: var(--muted); max-width: 34rem; }
+  .pass-only { display: none; align-items: center; gap: 1.5rem; }
+  .off-only { display: none; }
+  [data-state='within'] .pass-only { display: flex; }
+  [data-state='off'] .off-only { display: block; }
+  .pass-only .cn-cta, .off-only .cn-cta { margin: 0; }
+  .fine { color: var(--muted); font-size: 0.6875rem; letter-spacing: 0.06em; }
+
+  /* ---- right: the track of dots and the transcript ---- */
+  .track { display: flex; gap: 0.45rem; }
+  .track i { width: 0.6rem; height: 0.6rem; border-radius: 50%; border: 1px solid var(--hair-strong); }
+  .track i.now { border-color: var(--fg); }
+  .track i.calibration { background: var(--muted); border-color: var(--muted); }
+  .track i.within { background: var(--fg); border-color: var(--fg); }
+  .track i.off { border-color: var(--accent); box-shadow: inset 0 0 0 2px var(--bg), inset 0 0 0 3px var(--accent); }
+
+  .log { list-style: none; margin: 0; padding: 0; }
+  /* rows are added by the script, so they carry no scope attribute */
+  .log :global(li) {
+    display: grid; grid-template-columns: minmax(0, 1fr) 4.2rem 5.6rem; gap: 0.6rem; padding: 0.35rem 0;
+    border-top: var(--rule); color: var(--muted); font-variant-numeric: tabular-nums;
+  }
+  .log :global(li:first-child) { color: var(--fg); }
+  .log :global(li:last-child) { border-bottom: var(--rule); }
+  .log :global(.w) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .log :global(.t) { text-align: right; }
+  .log :global(.m) { text-align: right; text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.625rem; align-self: center; }
+  .log :global(li[data-mark='off'] .m) { color: var(--accent); }
+
+  /* ---- strip: the trace ---- */
+  .trace {
+    position: relative; height: 5.25rem; margin-top: 0.35rem; padding-bottom: 1.1rem;
+    display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 0.6rem; align-items: end;
+    border-bottom: var(--rule);
+  }
+  .bar { position: relative; height: 100%; display: flex; align-items: flex-end; justify-content: center; }
+  .bar i { display: block; width: 100%; max-width: 3rem; height: calc(var(--h, 0) * 100%); background: var(--fg); min-height: 1px; }
+  .bar:not(.done) i { height: 1px; background: var(--hair-strong); }
+  .bar.cal.done i { background: var(--muted); }
+  .bar.off i { background: transparent; outline: 1px solid var(--accent); outline-offset: -1px; }
+  .bar.now i { background: var(--scan); height: 1px; }
+  .bar em { position: absolute; bottom: -1.1rem; font-style: normal; font-size: 0.625rem; letter-spacing: 0.08em; color: var(--muted); }
+  html:not(.reduced) .bar i { transition: height 0.35s cubic-bezier(0.2, 0.7, 0.2, 1); }
+  /* where an answer turns slow (1.75 × baseline, at least baseline + 700 ms); shown once the baseline is set */
+  .trace-limit {
+    position: absolute; left: 0; right: 0; bottom: calc(1.1rem + var(--limit, 0) * (100% - 1.1rem));
+    border-top: 1px dashed var(--accent); opacity: 0; pointer-events: none; z-index: 1;
+  }
+  .trace-limit.on { opacity: 0.8; }
+  .trace-limit b { position: absolute; right: 0; bottom: 0.15rem; font-weight: 400; font-size: 0.625rem; letter-spacing: var(--track); text-transform: uppercase; color: var(--accent); }
+  html:not(.reduced) .trace-limit { transition: bottom 0.35s cubic-bezier(0.2, 0.7, 0.2, 1), opacity 0.3s; }
+
+  @media (min-width: 64rem) and (min-height: 36rem) and (max-height: 50rem) {
+    .trace { height: 4rem; }
+    .stanza p { font-size: 0.9375rem; }
+    .recital .cn-brief-body p:not(.lead) { display: none; }
+  }
+  @media not ((min-width: 64rem) and (min-height: 36rem)) {
+    .recital .cn-viewer { aspect-ratio: auto; min-height: 26rem; }
+    .booth { position: relative; inset: auto; padding: 3.5rem 1.25rem 2.5rem; min-height: 26rem; }
+  }
+</style>

@@ -33,7 +33,7 @@ const rock = missions.find((m) => m.data.model) ?? missions[0];
         </li>
       ))}
     </ol>
-    <a class="v2-recital" href="/recital">
+    <a class="v2-recital" href="/v2/recital" data-tile="recital" aria-current={current === 'recital' ? 'page' : undefined}>
       <span class="v2-label">Recital <i>/ Suitability</i></span>
       <span class="v2-recital-verse">{STANZA.at(-1)}</span>
       <span class="v2-recital-go">Take the Recital<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h19M13 4l8 8-8 8" /></svg></span>
@@ -153,8 +153,8 @@ const rock = missions.find((m) => m.data.model) ?? missions[0];
   .v2-index .n { color: var(--muted); min-width: 2ch; }
   .v2-index li a:hover, .v2-index li a[aria-current='page'] { color: var(--scan); }
   .v2-index li a[aria-current='page'] .n { color: var(--scan); }
-  /* the Recital: the way in to the suitability test, in the index column's free space above the foot. It leaves
-     the desktop for the v1 page (no window of its own), so the router lets it load as a page. */
+  /* the Recital: the way in to the suitability test, in the index column's free space above the foot. Its window
+     grows from a box of its size in the tile field (seedBox, v2-router.ts); while it is open the bar reads as current. */
   .v2-recital {
     margin-top: auto; display: flex; flex-direction: column; gap: 0.75rem; min-height: 0;
     padding-top: 0.75rem; color: var(--fg); text-decoration: none;
@@ -170,6 +170,9 @@ const rock = missions.find((m) => m.data.model) ?? missions[0];
   .v2-recital:hover .v2-recital-go { background: var(--accent); }
   .v2-recital:hover .v2-recital-go svg { transform: translateX(0.3em); }
   .v2-recital:focus-visible { outline: 1px solid var(--accent); outline-offset: 2px; }
+  .v2-recital[aria-current='page'] { cursor: default; }
+  .v2-recital[aria-current='page'] .v2-recital-go { background: transparent; color: var(--scan); outline: 1px solid var(--scan); outline-offset: -1px; }
+  .v2-recital[aria-current='page'] .v2-recital-go svg { transform: none; }
   /* a short desktop has room for the bar only */
   @media (max-height: 44rem) { .v2-recital-verse { display: none; } }
   .v2-index-foot { margin: 0; padding-top: 0.75rem; max-width: none; display: flex; gap: 1.5rem; }

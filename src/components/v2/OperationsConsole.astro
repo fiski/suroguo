@@ -75,7 +75,7 @@ const cols = stage.dots.total <= 48 ? 16 : 20;
     <div class="cn-block">
       <p class="cn-block-head"><span>Who does this</span><b>{roles.length}</b></p>
       <ul class="cn-links">
-        {roles.map((r) => <li><a href={`/apply?role=${r.id}#sign-up`}>Sign up as {r.title}<span aria-hidden="true">/</span></a></li>)}
+        {roles.map((r) => <li><a href={`/v2/apply?role=${r.id}`}>Sign up as {r.title}<span aria-hidden="true">/</span></a></li>)}
       </ul>
     </div>
   </section>

@@ -5,7 +5,7 @@ export const V2_PUBLIC = true;
 
 export type Base = '' | '/v2';
 
-export type SectionKey = 'about' | 'missions' | 'operations' | 'careers' | 'voyage';
+export type SectionKey = 'about' | 'missions' | 'operations' | 'careers' | 'voyage' | 'recital' | 'apply';
 
 export const INDEX: readonly { key: SectionKey; n: string; label: string; href: string }[] = [
   { key: 'about', n: '01', label: 'About', href: '/v2/about' },
@@ -15,6 +15,12 @@ export const INDEX: readonly { key: SectionKey; n: string; label: string; href: 
   { key: 'voyage', n: '05', label: 'Voyage 2030', href: '/v2/voyage' },
 ];
 
+// windows that are not index rows: the Recital (its own panel in the index column) and the sign-up form
+export const EXTRA: readonly { key: SectionKey; href: string }[] = [
+  { key: 'recital', href: '/v2/recital' },
+  { key: 'apply', href: '/v2/apply' },
+];
+
 // [v1, v2]
 const PAIRS: readonly (readonly [string, string])[] = [
   ['/corporate', '/v2'],
@@ -22,6 +28,8 @@ const PAIRS: readonly (readonly [string, string])[] = [
   ['/missions', '/v2/missions'],
   ['/operations', '/v2/operations'],
   ['/careers', '/v2/careers'],
+  ['/recital', '/v2/recital'],
+  ['/apply', '/v2/apply'],
 ];
 
 function trim(path: string): string {
@@ -61,8 +69,16 @@ export function linkFor(base: Base, v1Path: string): string {
 
 export function sectionOf(path: string): SectionKey | null {
   const p = trim(path);
-  for (const row of INDEX) {
+  for (const row of [...INDEX, ...EXTRA]) {
     if (p === row.href || p.startsWith(row.href + '/')) return row.key;
   }
   return null;
+}
+
+/** Where focus returns when a section's window closes: its index row, the Recital panel, or the header's sign-up. */
+export function returnTo(key: SectionKey | null): string | null {
+  if (key === 'recital') return '.v2-recital';
+  if (key === 'apply') return '.site-header .cta';
+  const row = INDEX.find((r) => r.key === key);
+  return row ? `.v2-index a[href="${row.href}"]` : null;
 }

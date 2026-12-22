@@ -13,7 +13,7 @@
  *   - Focus: a window page starts with focus in the window body, so the keyboard lands in the content; back on
  *     /v2 after closing, focus returns to the index row of the window just closed.
  */
-import { INDEX, sectionOf } from '../lib/v2';
+import { sectionOf, returnTo } from '../lib/v2';
 import { press, clearPress } from './v2-press';
 import { go, isRoute, prefetch, arrive } from './v2-router';
 
@@ -57,6 +57,9 @@ document.addEventListener('click', (e) => {
     // same page with a hash: the browser scrolls to it
     if (!isRoute(url) || (url.pathname === location.pathname && url.search === location.search && url.hash)) return;
     e.preventDefault();
+    // the window already open (the Recital bar while the Recital runs): reloading it would lose its state
+    const bare = (p: string) => p.replace(/\/+$/, '');
+    if (link.getAttribute('aria-current') === 'page' && bare(url.pathname) === bare(location.pathname) && url.search === location.search) return;
     go(url.href);
     return;
   }
@@ -92,9 +95,8 @@ else {
   let from: URL | null = null;
   try { from = document.referrer ? new URL(document.referrer) : null; } catch { from = null; }
   if (nav?.type === 'navigate' && from?.origin === location.origin) {
-    const key = sectionOf(from.pathname);
-    const row = INDEX.find((r) => r.key === key);
-    if (row) document.querySelector<HTMLElement>(`.v2-index a[href="${row.href}"]`)?.focus({ preventScroll: true });
+    const sel = returnTo(sectionOf(from.pathname));
+    if (sel) document.querySelector<HTMLElement>(sel)?.focus({ preventScroll: true });
   }
 }
 

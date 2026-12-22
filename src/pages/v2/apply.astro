@@ -1,0 +1,13 @@
+---
+import V2Base from '../../layouts/V2Base.astro';
+import Desktop from '../../components/v2/Desktop.astro';
+import Window from '../../components/v2/Window.astro';
+import ApplyConsole from '../../components/v2/ApplyConsole.astro';
+---
+<V2Base title="Join the journey" description="Sign up for Voyage 2030.">
+  <Desktop open>
+    <Window crumbs={['SIGN UP']} status="/v2/apply" fill>
+      <ApplyConsole />
+    </Window>
+  </Desktop>
+</V2Base>

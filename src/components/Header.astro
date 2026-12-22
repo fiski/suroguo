@@ -38,7 +38,7 @@ const path = Astro.url.pathname;
         <span aria-current={v2 ? undefined : 'true'}>v1</span> / <span aria-current={v2 ? 'true' : undefined}>v2</span>
       </a>
     )}
-    <a class="cta" href="/apply" aria-current={path.startsWith('/apply') ? 'page' : undefined}>Sign up<span aria-hidden="true"> /</span></a>
+    <a class="cta" href={v2 ? '/v2/apply' : '/apply'} aria-current={path.startsWith(v2 ? '/v2/apply' : '/apply') ? 'page' : undefined}>Sign up<span aria-hidden="true"> /</span></a>
     </div>
   </nav>
   <p class="badge" aria-hidden="true">Crew ID: SMC-2030-48</p>

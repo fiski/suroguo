@@ -72,7 +72,7 @@ const serial = (m?.name ?? SURVEY.name).replace(/\D/g, '').padStart(6, '0');
       <div class="cn-brief-body">
         {Content ? <Content /> : SURVEY.claims.map((c) => <p>{c}</p>)}
       </div>
-      {m && <a class="cn-cta" href="/apply">Join the journey <span aria-hidden="true">/</span></a>}
+      {m && <a class="cn-cta" href="/v2/apply">Join the journey <span aria-hidden="true">/</span></a>}
     </div>
   </section>
 
