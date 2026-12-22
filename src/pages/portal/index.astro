@@ -15,7 +15,7 @@ const BOOT = [
 <PortalShell title="Staff login" target="Records terminal" type="Authentication">
   <pre class="boot small" aria-hidden="true">{BOOT.map((line, i) => <span style={`--i:${i}`}>{line}</span>)}</pre>
   <h1>Staff login</h1>
-  <p class="muted">Enter your clearance phrase. Phrases are issued by your station commander.</p>
+  <p class="muted">Enter your clearance phrase. Phrases are issued with your posting.</p>
   <form id="login" class="login">
     <label for="password" class="small">Clearance phrase</label>
     <div class="prompt"><span aria-hidden="true">&gt;</span><input id="password" name="password" type="password" autocomplete="off" required /></div>
