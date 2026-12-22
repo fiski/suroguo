@@ -8,7 +8,8 @@ test('the front page is two doors: corporate and staff login', async ({ page }) 
   await page.goto('/');
   await expect(corp(page)).toHaveAttribute('href', '/corporate');
   await expect(staff(page)).toHaveAttribute('href', '/portal');
-  await expect(page.locator('main a')).toHaveCount(2);
+  // the doors are the only ways on; the build box's status links (reload, commits not deployed) are not doors
+  await expect(page.locator('main a:not(.build a)')).toHaveCount(2);
   await expect(page.locator('.site-header, .site-footer')).toHaveCount(0);
   await expect(page.locator('h1')).toHaveText('Suroguo Mining Corporation');
 });
