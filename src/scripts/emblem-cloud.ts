@@ -3,7 +3,8 @@
  * seen from below as in the flat logo. Each face keeps the flat logo's grey as dot density (left 0.8, right 0.35,
  * underside 0.25), dots crowd along the edges, and the slab's underside, seen through the slot in the block's
  * shadow, is the band. An unseen dark core hides what lies behind the faces (and the rods behind the cube).
- * It sways a little about its upright and its grain shimmers; `pulse()` flares it from the top down, for the
+ * It turns a full circle about its upright every TURN_S seconds under a fixed light, so each face brightens and
+ * dims as it comes round, and its grain shimmers; `pulse()` flares it from the top down, for the
  * front page's signal. Under reduced motion it draws one still frame.
  */
 type Three = typeof import('three');
@@ -17,10 +18,12 @@ const BOXES: { min: number[]; max: number[] }[] = [
 ];
 /** Camera: on the diagonal (45°), 42° below the boxes. */
 const ELEVATION = (-42 * Math.PI) / 180;
+/** Seconds per full turn. */
+const TURN_S = 30;
 /** Half the view, object units: the emblem's silhouette is about 1.41 wide and 1.9 tall. */
 const HALF_W = 0.74, HALF_H = 0.96;
-/** Dots per CSS px² at full tone. */
-const COVER = 0.5;
+/** Dots per CSS px² at full tone, on the faces; the edges get their own share (cloud()). */
+const COVER = 0.34;
 const DOT_PX = 1.4;
 
 export interface Emblem {
@@ -53,7 +56,7 @@ function cloud(THREE: Three, dens: number) {
       }
       // dots crowd along each edge and thin out onto both its faces
       for (const su of [0, 1]) for (const sv of [0, 1]) {
-        const count = Math.round(dens * 0.09 * s[a]);
+        const count = Math.round(dens * 0.13 * s[a]);
         const cu = su ? b.max[u] : b.min[u], cv = sv ? b.max[v] : b.min[v];
         for (let i = 0; i < count; i++) {
           const p = [0, 0, 0], n = [0, 0, 0];
@@ -106,8 +109,8 @@ export async function mountEmblem(host: HTMLElement, opts: { color: string }): P
       uniform float uTime, uSize, uSlab, uPulse;
       varying float vA;
       void main() {
-        // the flat logo's greys, fixed to the faces (world light): left 0.8, right 0.35, underside 0.25
-        float lit = 0.5 + 0.5 * dot(normal, vec3(-0.3, 0.5, 0.6));
+        // a fixed light, set to give the flat logo's greys at rest: left 0.8, right 0.35, underside 0.25
+        float lit = 0.5 + 0.5 * dot(mat3(modelMatrix) * normal, vec3(-0.3, 0.5, 0.6));
         // the slab's underside, seen through the slot, sits in the block's shadow: that shadow is the band
         if (normal.y < -0.5 && position.y > uSlab - 0.01) lit *= 0.1;
         // the signal: a front of light runs down from the top corner, and leaves the grain lit a moment
@@ -117,7 +120,7 @@ export async function mountEmblem(host: HTMLElement, opts: { color: string }): P
           flare = smoothstep(0.18, 0.0, abs(position.y - front)) * 0.9 + exp(-uPulse * 2.5) * 0.25 * step(front, position.y);
         }
         float keep = kind == 0.0 ? step(seed, min(1.0, lit + flare * 0.5)) : 1.0;
-        float a = kind == 0.0 ? 0.35 + 0.6 * lit : 0.85;
+        float a = kind == 0.0 ? 0.35 + 0.6 * lit : 0.62;
         a = min(1.0, a + flare);
         // grain shimmer: each dot breathes on its own slow clock
         a *= 0.7 + 0.3 * sin(uTime * (0.6 + seed * 1.4) + seed * 40.0);
@@ -137,7 +140,9 @@ export async function mountEmblem(host: HTMLElement, opts: { color: string }): P
   });
   const points = new THREE.Points(new THREE.BufferGeometry(), material);
   points.renderOrder = 1;
-  scene.add(points);
+  const body = new THREE.Group(); // turns; camera and light stay put
+  scene.add(body);
+  body.add(points);
 
   // the dark core, a hair inside the dots: it hides the far faces, and the rods behind the cube
   const core = new THREE.MeshBasicMaterial({ color: 0x000000 });
@@ -146,7 +151,7 @@ export async function mountEmblem(host: HTMLElement, opts: { color: string }): P
     const s = b.max.map((m, i) => m - b.min[i] - 2 * e);
     const m = new THREE.Mesh(new THREE.BoxGeometry(s[0], s[1], s[2]), core);
     m.position.set(...(b.max.map((v, i) => (v + b.min[i]) / 2) as [number, number, number]));
-    scene.add(m);
+    body.add(m);
   }
 
   let w = 0, h = 0, dens = 0;
@@ -169,17 +174,17 @@ export async function mountEmblem(host: HTMLElement, opts: { color: string }): P
     }
   };
 
-  const place = (az: number) => {
-    camera.position.set(Math.sin(az) * Math.cos(ELEVATION), Math.sin(ELEVATION), Math.cos(az) * Math.cos(ELEVATION)).multiplyScalar(5);
-    camera.lookAt(0, 0, 0);
-  };
+  // on the diagonal, below: at rest (turn 0) the cube is the flat logo; a quarter turn brings it back to that
+  const az = Math.PI / 4;
+  camera.position.set(Math.sin(az) * Math.cos(ELEVATION), Math.sin(ELEVATION), Math.cos(az) * Math.cos(ELEVATION)).multiplyScalar(5);
+  camera.lookAt(0, 0, 0);
 
   let t = 0, pulseAt = -1, raf = 0, last = 0, visible = true;
   const draw = () => {
     material.uniforms.uTime.value = t;
     material.uniforms.uPulse.value = pulseAt < 0 ? -1 : t - pulseAt;
     if (pulseAt >= 0 && t - pulseAt > 2) pulseAt = -1;
-    place(Math.PI / 4 + 0.1 * Math.sin(t * 0.25));
+    body.rotation.y = (t / TURN_S) * Math.PI * 2;
     renderer.render(scene, camera);
   };
 
