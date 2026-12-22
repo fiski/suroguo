@@ -43,7 +43,7 @@ Visual reference: the poster at https://se.pinterest.com/pin/806988827631516831/
 - The document scrolls on desktop, or a window's content pushes the layout around.
 - More than one WebGL context running at once, or a grid that costs noticeably more GPU than v1's home page (measure it the way the CRT was measured: memory "Headless render cost").
 - Broken links: a v2 URL that 404s on refresh, or a back button that doesn't close or step back a window.
-- Lost lore. Every `data-clue` marker reachable in v1 must stay reachable in v2: the careers `crew-phrase` paragraph, the Ryugu image's `crew-target` (on the 3D fallback still) and the footer's `Staff` link `portal-entry`. v2 has no footer, so the Staff link needs a home, such as the status line or the bottom of the index column.
+- Lost lore. Every `data-clue` marker reachable in v1 must stay reachable in v2: the careers `crew-phrase` paragraph, the Bennu image's `crew-target` (the first mission, which has no 3D model, as on v1) and the footer's `Staff` link `portal-entry`. v2 has no footer, so the Staff link needs a home, such as the status line or the bottom of the index column.
 - Slop tells: "01 / LABEL ———" section rules (the numbered index style is fine here because it is a menu, memory "No section eyebrow rules"), the middle dot "·" anywhere, and hedging in any vision copy.
 
 ## Constraints found in the code
