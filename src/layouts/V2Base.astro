@@ -18,6 +18,8 @@ const { title, description = 'Suroguo recruits the crews who will carry mankind 
     <!-- the transition opt-in, inline so it is parsed before the first render whatever the bundled CSS is doing -->
     <style is:inline>@view-transition { navigation: auto; }</style>
     <!-- a page left mid-transition aborts it; its promises then reject, which is expected, not an error.
+         window.suroguoRevealed settles once the page's arrival transition has run (at once with none), so heavy
+         start-up work (the grid asteroid) waits for it instead of stalling the wipe.
          Inline in the head so the listener exists before the first render, when pagereveal fires. -->
     <script is:inline>
       (function () {
@@ -27,6 +29,13 @@ const { title, description = 'Suroguo recruits the crews who will carry mankind 
         };
         addEventListener('pagereveal', quiet);
         addEventListener('pageswap', quiet);
+        var settle;
+        window.suroguoRevealed = new Promise(function (r) { settle = r; });
+        if (!('onpagereveal' in window)) settle();
+        addEventListener('pagereveal', function (e) {
+          var vt = e.viewTransition;
+          if (vt) vt.finished.then(settle, settle); else settle();
+        }, { once: true });
       })();
     </script>
   </head>

@@ -218,6 +218,51 @@ test('missions nest with a back step', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+test('a press runs to the end when the first frame is stamped before the press', async ({ page }) => {
+  // a real pointerdown is handled inside a frame whose rAF timestamp is earlier than performance.now() at the
+  // press; push the clock the press reads ahead to make that happen every time
+  const errors = errorsOf(page);
+  await page.goto('/v2');
+  await page.evaluate(() => {
+    const now = performance.now.bind(performance);
+    performance.now = () => now() + 40;
+  });
+  const tile = page.locator('[data-tile=countdown]');
+  const box = (await tile.boundingBox())!;
+  await page.mouse.move(box.x + 30, box.y + 40);
+  await page.mouse.down(); // held: no click, so no navigation
+  await expect(tile.locator('canvas.v2-press')).toHaveCount(1);
+  await expect(tile.locator('canvas.v2-press')).toHaveCount(0, { timeout: 2000 }); // ran out and removed itself
+  expect(errors).toEqual([]);
+  await page.mouse.up();
+});
+
+test('the grid asteroid waits for the closing wipe before it starts', async ({ page }) => {
+  await page.goto('/v2/voyage');
+  await page.addInitScript(() => {
+    const w = window as unknown as { __vtDone?: number; __glAt?: number };
+    addEventListener('pagereveal', (e) => {
+      const vt = (e as Event & { viewTransition?: ViewTransition }).viewTransition;
+      if (vt) vt.finished.then(() => { w.__vtDone = performance.now(); }, () => { w.__vtDone = performance.now(); });
+      else w.__vtDone = 0;
+    });
+    const orig = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type: string, ...rest: unknown[]) {
+      if (type === 'webgl2' && w.__glAt === undefined) w.__glAt = performance.now();
+      return (orig as (...a: unknown[]) => RenderingContext | null).call(this, type, ...rest);
+    } as typeof orig;
+  });
+  await page.keyboard.press('Escape');
+  await page.waitForURL(/\/v2\/?$/);
+  await expect(page.locator('.v2-asteroid-tile .mission-asteroid')).toHaveAttribute('data-state', 'live', { timeout: 15000 });
+  const t = await page.evaluate(() => {
+    const w = window as unknown as { __vtDone?: number; __glAt?: number };
+    return { done: w.__vtDone, gl: w.__glAt };
+  });
+  expect(t.done).toBeGreaterThan(0); // the close ran as a view transition
+  expect(t.gl).toBeGreaterThanOrEqual(t.done!);
+});
+
 test('one WebGL view at a time', async ({ page }) => {
   // record every canvas the app itself gets a webgl context for, without creating any
   await page.addInitScript(() => {

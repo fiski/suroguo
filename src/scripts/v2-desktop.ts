@@ -2,7 +2,7 @@
  * v2 desktop behaviour:
  *   - pressing a tile lights it from the pointer (src/scripts/v2-press.ts) on pointerdown, so the reaction comes
  *     before the click; a keyboard activation lights it from the middle. A plain left click then follows the
- *     link after 260 ms;
+ *     link 260 ms after the press (or at once, when the button was held longer);
  *     a second tile click inside that delay replaces the first, and any other link clicked in that time cancels
  *     it. Modifier and middle clicks, and reduced motion, are left to the browser. The tile for the window
  *     already open (aria-current) does nothing.
@@ -42,12 +42,15 @@ document.addEventListener('click', (e) => {
   if (tile.getAttribute('aria-current') === 'page') { e.preventDefault(); return; }
   if (root.classList.contains('reduced')) return;
   e.preventDefault();
-  // a click with no press just before it (Enter on a focused tile) lights the tile from its middle
+  // a click with no press just before it (Enter on a focused tile) lights the tile from its middle; the delay
+  // counts from the press, so the time the button was held is not added on top of it
+  let wait = DELAY;
   if (pressed?.tile !== tile || e.timeStamp - pressed.at > 1000) press(tile);
+  else wait = Math.max(0, DELAY - (e.timeStamp - pressed.at));
   pressed = null;
   cancel();
   const href = tile.href;
-  pending = window.setTimeout(() => location.assign(href), DELAY);
+  pending = window.setTimeout(() => location.assign(href), wait);
 });
 
 const typing = (t: EventTarget | null) =>

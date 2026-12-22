@@ -18,9 +18,15 @@ const { held, model, still, alt = '' } = Astro.props;
   // pixel per frame at 12 fps, and the rubble already breaks up its outline, so multisampling buys nothing here.
   // Measured headless at 2x: GPU time down to about a third of the 24 fps antialiased version.
   const BUDGET = { fps: 12, antialias: false, maxPixelRatio: 1.5 };
-  for (const stage of document.querySelectorAll<HTMLElement>('.v2-asteroid-tile .mission-asteroid[data-model]')) {
-    startMissionAsteroid(stage, stage.dataset.model!, BUDGET).then((h) => {
-      (window as unknown as { suroguoGridAsteroid?: MissionAsteroidHandle | null }).suroguoGridAsteroid = h;
+  // Starting it (model decode, shader compile) takes a couple of hundred ms of main thread: on the way back from a
+  // window that landed in the middle of the closing wipe and stalled it. The still holds until the wipe is done.
+  const w = window as unknown as { suroguoRevealed?: Promise<void>; suroguoGridAsteroid?: MissionAsteroidHandle | null };
+  const stages = document.querySelectorAll<HTMLElement>('.v2-asteroid-tile .mission-asteroid[data-model]');
+  if (stages.length) {
+    (w.suroguoRevealed ?? Promise.resolve()).then(() => {
+      for (const stage of stages) {
+        startMissionAsteroid(stage, stage.dataset.model!, BUDGET).then((h) => { w.suroguoGridAsteroid = h; });
+      }
     });
   }
 </script>

@@ -59,7 +59,9 @@ export function press(tile: HTMLElement, clientX?: number, clientY?: number) {
 
   const start = performance.now();
   const frame = (now: number) => {
-    const t = now - start;
+    // a press handled inside a frame gets that frame's rAF timestamp next, which is earlier than `start`: clamp,
+    // or the light's radius goes negative and createRadialGradient throws, freezing the effect on its first frame
+    const t = Math.max(0, now - start);
     ctx.clearRect(0, 0, w, h);
     if (t >= DURATION) { canvas?.remove(); raf = 0; return; }
     ctx.fillStyle = '#fff';
