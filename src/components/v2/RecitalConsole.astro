@@ -190,21 +190,24 @@ const total = pad(PROMPTS.length);
     border-bottom: var(--rule);
   }
   .bar { position: relative; height: 100%; display: flex; align-items: flex-end; justify-content: center; }
-  .bar i { display: block; width: 100%; max-width: 3rem; height: calc(var(--h, 0) * 100%); background: var(--fg); min-height: 1px; }
-  .bar:not(.done) i { height: 1px; background: var(--hair-strong); }
+  /* the bar scales (compositor only) from its foot; an unanswered line is the trace's own floor rule */
+  .bar i { display: block; width: 100%; max-width: 3rem; height: 100%; background: var(--fg); transform: scaleY(var(--h, 0)); transform-origin: bottom; }
+  .bar:not(.done) i { transform: scaleY(0); }
   .bar.cal.done i { background: var(--muted); }
-  .bar.off i { background: transparent; outline: 1px solid var(--accent); outline-offset: -1px; }
-  .bar.now i { background: var(--scan); height: 1px; }
+  .bar.off i { background: var(--accent); }
+  .bar.now::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; max-width: 3rem; margin-inline: auto; background: var(--scan); }
   .bar em { position: absolute; bottom: -1.1rem; font-style: normal; font-size: 0.625rem; letter-spacing: 0.08em; color: var(--muted); }
-  html:not(.reduced) .bar i { transition: height 0.35s cubic-bezier(0.2, 0.7, 0.2, 1); }
+  html:not(.reduced) .bar i { transition: transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1); }
   /* where an answer turns slow (1.75 × baseline, at least baseline + 700 ms); shown once the baseline is set */
   .trace-limit {
-    position: absolute; left: 0; right: 0; bottom: calc(1.1rem + var(--limit, 0) * (100% - 1.1rem));
+    /* a box the height of the plot, its dashed top edge the line; moved with a transform, not by layout */
+    position: absolute; left: 0; right: 0; top: 0; bottom: 1.1rem;
     border-top: 1px dashed var(--accent); opacity: 0; pointer-events: none; z-index: 1;
+    transform: translateY(calc((1 - var(--limit, 0)) * 100%));
   }
   .trace-limit.on { opacity: 0.8; }
-  .trace-limit b { position: absolute; right: 0; bottom: 0.15rem; font-weight: 400; font-size: 0.625rem; letter-spacing: var(--track); text-transform: uppercase; color: var(--accent); }
-  html:not(.reduced) .trace-limit { transition: bottom 0.35s cubic-bezier(0.2, 0.7, 0.2, 1), opacity 0.3s; }
+  .trace-limit b { position: absolute; right: 0; top: -1rem; font-weight: 400; font-size: 0.625rem; letter-spacing: var(--track); text-transform: uppercase; color: var(--accent); }
+  html:not(.reduced) .trace-limit { transition: transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1), opacity 0.3s; }
 
   @media (min-width: 64rem) and (min-height: 36rem) and (max-height: 50rem) {
     .trace { height: 4rem; }
