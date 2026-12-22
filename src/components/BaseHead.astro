@@ -1,0 +1,26 @@
+---
+import '@fontsource/ibm-plex-mono/400.css';
+import '@fontsource/ibm-plex-mono/500.css';
+import '@fontsource/ibm-plex-sans-condensed/400.css';
+import '@fontsource/ibm-plex-sans-condensed/500.css';
+import '../styles/global.css';
+/** The shared <head> contents for v1 and v2 layouts. noindex keeps a page out of search (used by every /v2 page). */
+interface Props { title: string; description: string; noindex?: boolean }
+const { title, description, noindex = false } = Astro.props;
+const fullTitle = title === 'Suroguo' ? title : `${title} — Suroguo`;
+---
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={description} />
+    <link rel="icon" type="image/png" href="/images/logo-solid.png" />
+    {noindex && <meta name="robots" content="noindex, nofollow" />}
+    <title>{fullTitle}</title>
+    <script is:inline>
+      (function () {
+        var r = document.documentElement;
+        r.classList.add('js');
+        if (matchMedia('(prefers-reduced-motion: reduce)').matches) r.classList.add('reduced');
+        // if the motion script never runs, show everything rather than leave it hidden
+        setTimeout(function () { if (!window.__suroguoMotion) r.classList.add('motion-off'); }, 2500);
+      })();
+    </script>

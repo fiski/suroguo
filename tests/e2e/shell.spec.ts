@@ -81,3 +81,8 @@ test('footer: poster masthead with the voyage rows and numbered columns', async 
   for (const row of ['Voyage 2030', 'Crew selection open', 'Departs 01.09.2030']) await expect(mast).toContainText(row);
   await expect(page.locator('footer .cols .label')).toHaveText([/^01\s*Company/, /^02\s*Missions/, /^03\s*System/]);
 });
+
+test('v1 header hides the v2 toggle while v2 is private', async ({ page }) => {
+  await page.goto('/corporate');
+  await expect(page.locator('[data-v2-toggle]')).toHaveCount(0);
+});

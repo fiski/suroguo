@@ -1,9 +1,5 @@
 ---
-import '@fontsource/ibm-plex-mono/400.css';
-import '@fontsource/ibm-plex-mono/500.css';
-import '@fontsource/ibm-plex-sans-condensed/400.css';
-import '@fontsource/ibm-plex-sans-condensed/500.css';
-import '../styles/global.css';
+import BaseHead from '../components/BaseHead.astro';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import Starfield from '../components/Starfield.astro';
@@ -12,25 +8,11 @@ import { DOOR_KEY } from '../lib/door';
 /** overlayHeader: the header floats over the page's first section (used by the home hero). */
 interface Props { title: string; description?: string; bare?: boolean; overlayHeader?: boolean }
 const { title, description = 'Suroguo recruits the crews who will carry mankind into the asteroid belt.', bare = false, overlayHeader = false } = Astro.props;
-const fullTitle = title === 'Suroguo' ? title : `${title} — Suroguo`;
 ---
 <!doctype html>
 <html lang="en">
   <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="description" content={description} />
-    <link rel="icon" type="image/png" href="/images/logo-solid.png" />
-    <title>{fullTitle}</title>
-    <script is:inline>
-      (function () {
-        var r = document.documentElement;
-        r.classList.add('js');
-        if (matchMedia('(prefers-reduced-motion: reduce)').matches) r.classList.add('reduced');
-        // if the motion script never runs, show everything rather than leave it hidden
-        setTimeout(function () { if (!window.__suroguoMotion) r.classList.add('motion-off'); }, 2500);
-      })();
-    </script>
+    <BaseHead title={title} description={description} />
     <!-- came in through a door on the front page (src/pages/index.astro): the page can arrive over what the door left -->
     <script is:inline define:vars={{ doorKey: DOOR_KEY }}>
       try {

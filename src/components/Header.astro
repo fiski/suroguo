@@ -4,9 +4,16 @@
  * "Sign up /" button and a small crew-ID line under it (desktop only).
  * overlay: float over the page's first section (the home hero) instead of pushing it down.
  */
-interface Props { overlay?: boolean }
-const { overlay = false } = Astro.props;
-const links = [
+import { V2_PUBLIC, counterpart } from '../lib/v2';
+interface Props { overlay?: boolean; version?: 'v1' | 'v2' }
+const { overlay = false, version = 'v1' } = Astro.props;
+const v2 = version === 'v2';
+const links = v2 ? [
+  { href: '/v2/about', label: 'About' },
+  { href: '/v2/missions', label: 'Missions' },
+  { href: '/v2/operations', label: 'Operations' },
+  { href: '/v2/careers', label: 'Careers' },
+] : [
   { href: '/vision', label: 'About' },
   { href: '/missions', label: 'Missions' },
   { href: '/operations', label: 'Operations' },
@@ -15,7 +22,7 @@ const links = [
 const path = Astro.url.pathname;
 ---
 <header class:list={['site-header', 'wrap', { overlay }]}>
-  <a href="/corporate" class="brand" aria-label="Suroguo Mining Corporation, home">
+  <a href={v2 ? '/v2' : '/corporate'} class="brand" aria-label="Suroguo Mining Corporation, home">
     <img src="/images/logo.png" alt="" width="36" height="45" />
     <span class="name">Suroguo<br />Mining Corporation<sup aria-hidden="true">®</sup></span>
   </a>
@@ -25,6 +32,11 @@ const path = Astro.url.pathname;
         <li><a href={l.href} aria-current={path.startsWith(l.href) ? 'page' : undefined}>{l.label}</a></li>
       ))}
     </ul>
+    {(v2 || V2_PUBLIC) && (
+      <a class="ver" href={counterpart(path)} data-v2-toggle aria-label={`Switch to ${v2 ? 'v1' : 'v2'}`}>
+        <span aria-current={v2 ? undefined : 'true'}>v1</span> / <span aria-current={v2 ? 'true' : undefined}>v2</span>
+      </a>
+    )}
     <a class="cta" href="/apply" aria-current={path.startsWith('/apply') ? 'page' : undefined}>Sign up<span aria-hidden="true"> /</span></a>
   </nav>
   <p class="badge" aria-hidden="true">Crew ID: SMC-2030-48</p>
@@ -53,6 +65,9 @@ const path = Astro.url.pathname;
   ul a:hover, ul a[aria-current='page'] { color: var(--accent); }
   .cta { background: var(--fg); color: #000; font-weight: 500; padding: 0.6rem 1rem; letter-spacing: 0.12em; }
   .cta:hover, .cta[aria-current='page'] { background: var(--accent); }
+  .ver { border: 1px solid var(--hair); padding: 0.45rem 0.6rem; font-size: 0.6875rem; color: var(--muted); letter-spacing: 0.12em; }
+  .ver:hover { border-color: var(--accent); }
+  .ver [aria-current='true'] { color: var(--fg); }
   .badge {
     grid-column: 2; justify-self: end; margin: 0.45rem 0 0; max-width: none;
     font-family: var(--font-mono); font-size: 0.6875rem; letter-spacing: var(--track); text-transform: uppercase; color: var(--muted);
