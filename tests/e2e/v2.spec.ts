@@ -281,3 +281,13 @@ test('telemetry animates and orbit has SMIL motion', async ({ page }) => {
   await expect(page.locator('[data-tile=orbit]')).toContainText('HELIOS');
   await expect(page.locator('[data-tile=orbit]')).toContainText('TERRA');
 });
+
+test('orbit labels stay at 11px or more at the smallest desktop', async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 576 });
+  await page.goto('/v2');
+  const sizes = await page.locator('[data-tile=orbit] .v2-orbit-key span').evaluateAll((els) => els.map((e) => parseFloat(getComputedStyle(e).fontSize)));
+  expect(sizes.length).toBe(2);
+  for (const s of sizes) expect(s).toBeGreaterThanOrEqual(11);
+  await expect(page.locator('[data-tile=orbit]')).toContainText('HELIOS');
+  await expect(page.locator('[data-tile=orbit]')).toContainText('TERRA');
+});

@@ -4,6 +4,7 @@
  * motion the script pauses the animations, so the bodies sit where they start.
  */
 ---
+<span class="v2-orbit-key" aria-hidden="true"><span><i class="sun"></i>HELIOS</span><span><i class="terra"></i>TERRA</span></span>
 <svg class="v2-orbit" viewBox="0 0 400 140" aria-hidden="true" data-orbit>
   <g fill="none" stroke="var(--hair-strong)" stroke-width="0.6">
     <ellipse cx="200" cy="70" rx="70" ry="28" />
@@ -12,15 +13,11 @@
   <circle cx="200" cy="70" r="4" fill="var(--fg)" />
   <g>
     <circle r="2.5" fill="var(--scan)" />
-    <text x="7" y="-6" font-family="var(--font-mono)" font-size="13" letter-spacing="0.6" fill="var(--muted)">TERRA</text>
     <animateMotion dur="12s" repeatCount="indefinite" path="M270 70 A70 28 0 1 1 130 70 A70 28 0 1 1 270 70 Z" />
   </g>
   <circle r="2.5" fill="var(--fg)">
     <animateMotion dur="30s" repeatCount="indefinite" path="M370 70 A170 56 0 1 1 30 70 A170 56 0 1 1 370 70 Z" />
   </circle>
-  <g font-family="var(--font-mono)" font-size="13" letter-spacing="0.6" fill="var(--muted)">
-    <text x="200" y="58" text-anchor="middle">HELIOS</text>
-  </g>
 </svg>
 
 <script>
@@ -33,4 +30,7 @@
 
 <style>
   .v2-orbit { width: 90%; height: 90%; }
+  .v2-orbit-key { position: absolute; left: 0; bottom: 0; display: flex; flex-direction: column; gap: 0.2rem; font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: var(--track); text-transform: uppercase; color: var(--muted); }
+  .v2-orbit-key i { display: inline-block; width: 0.5rem; height: 0.5rem; margin-right: 0.5rem; border-radius: 50%; background: var(--fg); }
+  .v2-orbit-key i.terra { background: var(--scan); }
 </style>
