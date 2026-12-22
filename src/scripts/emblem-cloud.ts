@@ -19,7 +19,7 @@ const BOXES: { min: number[]; max: number[] }[] = [
 /** Camera: on the diagonal (45°), 42° below the boxes. */
 const ELEVATION = (-42 * Math.PI) / 180;
 /** Seconds per full turn. */
-const TURN_S = 30;
+const TURN_S = 60;
 /** Half the view, object units: the emblem's silhouette is about 1.41 wide and 1.9 tall. */
 const HALF_W = 0.74, HALF_H = 0.96;
 /** Dots per CSS px² at full tone, on the faces; the edges get their own share (cloud()). */
