@@ -349,3 +349,20 @@ test('operations window keeps the stacked layout in portrait, sized to the body'
   expect(d.y).toBeLessThan(b.y + b.height); // inside the body
   expect(errors).toEqual([]);
 });
+
+test('operations window in portrait: a rail jump lands the stage just under the scene', async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 1400 });
+  await page.goto('/v2/operations');
+  await page.locator('.stage-rail a[href="#extraction"]').click();
+  await expect(page).toHaveURL(/#extraction$/);
+  const b = (await page.locator('.v2-window-body').boundingBox())!;
+  const top = async () => (await page.locator('#extraction').boundingBox())!.y;
+  await expect.poll(top).toBeLessThan(b.y + b.height);
+  let last = NaN; // wait for a smooth jump to settle
+  await expect.poll(async () => { const now = await top(); const still = now === last; last = now; await page.waitForTimeout(150); return still; }).toBe(true);
+  const slot = (await page.locator('.scene-slot').boundingBox())!;
+  const t = await top();
+  expect(t).toBeGreaterThanOrEqual(slot.y + slot.height - 1); // clear of the scene
+  expect(t).toBeLessThanOrEqual(slot.y + slot.height + 24); // and right under it, not a viewport-sized gap lower
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+});
