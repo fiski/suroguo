@@ -57,6 +57,7 @@ const MOUNTERS: Mounter[] = [
   { sel: '.mission-asteroid[data-model]', heavy: true, load: () => import('./mission-asteroid').then((m) => m.mountMissionAsteroid) },
   { sel: '#survey-grid', heavy: true, load: () => import('./survey-grid').then((m) => m.mountSurveyGrid) },
   { sel: '.ops #ops-scene', heavy: true, load: opsScene },
+  { sel: '[data-ops-run]', heavy: false, load: () => import('./ops-sequence').then((m) => m.mountOpsSequence) },
   { sel: '[data-recital]', heavy: false, load: () => import('./recital-console').then((m) => m.mountRecital) },
   { sel: '[data-apply]', heavy: false, load: () => import('./apply-console').then((m) => m.mountApply) },
 ];

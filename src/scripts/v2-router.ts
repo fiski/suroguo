@@ -112,6 +112,9 @@ function tileFor(path: string, key: string | null): HTMLElement | null {
 }
 
 // ---- the window on screen and what it runs ----
+/** How a swap meets the history: a new entry, a step back or forward, or in place of the current entry (a played
+ *  sequence, which should not leave one entry per step). */
+type Mode = 'push' | 'pop' | 'replace';
 let token = 0;
 let shown = keyOf(new URL(location.href)); // the page the desktop shows, so a hash-only popstate is left alone
 let active: ViewTransition | null = null;
@@ -143,7 +146,7 @@ function startHeavy(slot: HTMLElement | null, my: number) {
 
 /** Moves the new page's window and chrome into this document. With `keep`, a window closed by the swap stays in
  *  place, inert, and is returned, for the frame to fade it out (it removes it). */
-function swap(doc: Document, url: URL, mode: 'push' | 'pop', keep = false): HTMLElement | null {
+function swap(doc: Document, url: URL, mode: Mode, keep = false): HTMLElement | null {
   const desktop = document.querySelector<HTMLElement>('.v2-desktop')!;
   const from = location.pathname;
 
@@ -195,6 +198,9 @@ function swap(doc: Document, url: URL, mode: 'push' | 'pop', keep = false): HTML
       if (own) carry.push([copy, own]);
     }
   }
+  // focus inside a carried element (the operations console's sequence control) stays where it is
+  const focused = document.activeElement instanceof HTMLElement && carry.some(([, own]) => own.contains(document.activeElement))
+    ? document.activeElement : null;
   unmount(carry.map(([, own]) => own));
   let left: HTMLElement | null = null;
   if (next && cur) {
@@ -210,12 +216,14 @@ function swap(doc: Document, url: URL, mode: 'push' | 'pop', keep = false): HTML
   } else cur?.remove();
 
   if (mode === 'push') history.pushState(null, '', url.href);
+  else if (mode === 'replace') history.replaceState(null, '', url.href);
   shown = keyOf(url);
   dispatchEvent(new CustomEvent('v2:window', { detail: { open, settled } }));
 
   const body = slotOf(document)?.querySelector<HTMLElement>('.v2-window-body');
   const same = held ? [...(body?.querySelectorAll<HTMLAnchorElement>('a[href]') ?? [])].find((a) => keyOf(new URL(a.href)) === keyOf(url)) : null;
-  if (same) same.focus({ preventScroll: true });
+  if (focused?.isConnected) focused.focus({ preventScroll: true });
+  else if (same) same.focus({ preventScroll: true });
   else if (body) {
     arrive(body);
     if (url.hash) document.getElementById(decodeURIComponent(url.hash.slice(1)))?.scrollIntoView();
@@ -227,7 +235,7 @@ function swap(doc: Document, url: URL, mode: 'push' | 'pop', keep = false): HTML
 
 /** Shows the window for a URL: fetch, styles and code first, then the swap inside a view transition. `from` is
  *  the tile pressed for it, if any. */
-export async function go(href: string, mode: 'push' | 'pop' = 'push', from?: HTMLElement) {
+export async function go(href: string, mode: Mode = 'push', from?: HTMLElement) {
   const url = new URL(href, location.href);
   const my = ++token;
   let doc: Document;

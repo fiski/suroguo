@@ -5,6 +5,7 @@
  * facts along the bottom. Every stage is its own page (/v2/operations/<stage>; /v2/operations is the survey). The
  * scene is carried across a stage swap (data-persist, v2-router.ts) and eased to the new stage, so picking a stage
  * moves the camera instead of reloading the model. Content lives in src/lib/operations.ts.
+ * "Run the sequence" in the viewer plays the stages in order (src/scripts/ops-sequence.ts).
  * Rule: no stay length and no promise of return.
  */
 import OperationsScene from '../OperationsScene.astro';
@@ -57,6 +58,17 @@ const cols = stage.dots.total <= 48 ? 16 : 20;
       <div class="scene" data-persist="ops-scene"><OperationsScene /></div>
     </div>
     <ViewHud mode="Opening Bennu / Live model" kicker={`Stage ${stage.n} / ${total}`} name={stage.title} serial={`Serial SMC-101955-${stage.n}`} cross={false} />
+    <!-- plays the stages in order; carried from stage to stage, so it keeps time across the swaps (ops-sequence.ts) -->
+    <div class="run" data-persist="ops-run" data-ops-run>
+      <button type="button" aria-pressed="false">
+        <svg class="run-play" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 1.5v9l8-4.5z" /></svg>
+        <svg class="run-stop" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 2.5h7v7h-7z" /></svg>
+        <span data-run-label>Run the sequence</span>
+        <span class="run-count" data-run-count>{stage.n} / {total}</span>
+      </button>
+      <span class="run-track" aria-hidden="true"><i data-run-bar></i></span>
+      <span class="sr-only" data-run-live aria-live="polite"></span>
+    </div>
   </section>
 
   <section class="cn-pane cn-right" aria-label="Readout">
@@ -93,6 +105,33 @@ const cols = stage.dots.total <= 48 ? 16 : 20;
   /* the scene's own label floats over the model; give it the HUD's type */
   .scene :global(.ops-label) { font-family: var(--font-mono); }
   .line { border-left: 1px solid var(--scan); padding-left: 0.75rem; font-style: italic; }
+
+  /* the sequence control takes the hatch's corner */
+  .ops :global(.view-hud .hatch) { display: none; }
+  .run { position: absolute; right: 2.5rem; bottom: 2.25rem; z-index: 2; display: grid; gap: 0.35rem; width: max-content; }
+  .run button {
+    display: flex; align-items: center; gap: 0.6rem; padding: 0.55rem 0.75rem; border: 1px solid var(--hair-strong);
+    background: rgba(0, 0, 0, 0.55); color: var(--fg); cursor: pointer;
+    font: inherit; font-size: 0.6875rem; letter-spacing: var(--track); text-transform: uppercase; white-space: nowrap;
+  }
+  .run button:hover { background: var(--fg); color: var(--bg); }
+  .run button:focus-visible { outline: 1px solid var(--accent); outline-offset: 2px; }
+  .run svg { width: 0.7rem; height: 0.7rem; flex: none; fill: currentColor; }
+  .run-stop, [data-playing='true'] .run-play { display: none; }
+  [data-playing='true'] .run-stop { display: block; }
+  [data-playing='true'] button { border-color: var(--scan); color: var(--scan); }
+  [data-playing='true'] button:hover { background: var(--scan); color: var(--bg); }
+  .run-count { margin-left: 0.9rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+  button:hover .run-count { color: inherit; }
+  .run-track { display: block; height: 1px; background: var(--hair); overflow: hidden; }
+  .run-track i { display: block; height: 100%; background: var(--scan); transform: scaleX(0); transform-origin: left; }
+  [data-playing='false'] .run-track i { visibility: hidden; }
+  @media (min-width: 64rem) and (min-height: 36rem) and (max-height: 50rem) {
+    .run { right: 1.75rem; bottom: 1.5rem; }
+  }
+  /* a viewer too narrow to hold it beside the stage plate: up under the top line, on the right */
+  @container viewer (max-width: 46rem) { .run { top: 2.6rem; bottom: auto; right: 1.75rem; } }
+  @container viewer (max-width: 30rem) { .run [data-run-label] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); } }
 
   .facts { margin-top: 0.1rem; }
   .facts dd { white-space: nowrap; }
