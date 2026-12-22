@@ -82,7 +82,7 @@ test('footer: poster masthead with the voyage rows and numbered columns', async 
   await expect(page.locator('footer .cols .label')).toHaveText([/^01\s*Company/, /^02\s*Missions/, /^03\s*System/]);
 });
 
-test('v1 header hides the v2 toggle while v2 is private', async ({ page }) => {
+test('v1 header offers the v2 toggle now that v2 is public', async ({ page }) => {
   await page.goto('/corporate');
-  await expect(page.locator('[data-v2-toggle]')).toHaveCount(0);
+  await expect(page.locator('[data-v2-toggle]')).toHaveAttribute('href', '/v2');
 });

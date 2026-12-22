@@ -17,7 +17,7 @@ test('desktop does not scroll', async ({ page }) => {
     await page.goto(route);
     const { sh, ih } = await page.evaluate(() => ({ sh: document.documentElement.scrollHeight, ih: innerHeight }));
     expect(sh, route).toBeLessThanOrEqual(ih);
-    await expect(page.locator('meta[name=robots]')).toHaveAttribute('content', 'noindex, nofollow');
+    await expect(page.locator('meta[name=robots]')).toHaveCount(0);
   }
   expect(errors).toEqual([]);
 });

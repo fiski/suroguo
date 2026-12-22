@@ -1,6 +1,7 @@
 // Route table for the v2 desktop: maps v1 pages to their v2 counterparts and back.
 
-export const V2_PUBLIC = false;
+// v2 is offered next to v1 (the front page's second corporate way in, the header toggle) and indexed.
+export const V2_PUBLIC = true;
 
 export type Base = '' | '/v2';
 

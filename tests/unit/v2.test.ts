@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { counterpart, linkFor, sectionOf, INDEX, V2_PUBLIC } from '../../src/lib/v2';
 
 describe('v2 routes', () => {
-  it('is hidden by default', () => expect(V2_PUBLIC).toBe(false));
+  it('is public', () => expect(V2_PUBLIC).toBe(true));
   it.each([
     ['/corporate', '/v2'], ['/v2', '/corporate'],
     ['/vision', '/v2/about'], ['/v2/about', '/vision'],
