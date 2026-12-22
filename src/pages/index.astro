@@ -15,6 +15,9 @@
 import Base from '../layouts/Base.astro';
 import Starfield from '../components/Starfield.astro';
 import { RAMP } from '../lib/ascii';
+import { BUILD } from '../lib/build';
+
+const builtAt = BUILD.built.slice(0, 16).replace('T', ' ');
 
 function rng(seed: number) {
   return () => {
@@ -192,6 +195,16 @@ const marks = ['009', '517'];
             <span class="state to-site"><span class="k">Public</span><span class="t">Admitted</span><span class="f">Visitor pass issued</span></span>
           </span>
         </div>
+        <div class="build" data-build={BUILD.id} data-state="checking">
+          <span class="b-id">Build {BUILD.commit}{BUILD.modified && <em> modified</em>}</span>
+          <time datetime={BUILD.built}>{builtAt} UTC</time>
+          <span class="b-status" role="status">
+            <span class="s-checking">Checking deploy</span>
+            <span class="s-current">Latest deploy</span>
+            <span class="s-stale">Newer deploy out, <a href="" data-reload>reload</a></span>
+            <span class="s-unknown">Deploy not reachable</span>
+          </span>
+        </div>
       </div>
     </div>
 
@@ -222,6 +235,17 @@ const marks = ['009', '517'];
   };
   tick();
   setInterval(tick, 1000);
+
+  // ---- the build box under the plate: is this page the live deploy? (see lib/build.ts, pages/version.json.ts) ----
+
+  const build = document.querySelector<HTMLElement>('.build');
+  if (build) {
+    fetch('/version.json', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : Promise.reject()))
+      .then((live: { id: string }) => { build.dataset.state = live.id === build.dataset.build ? 'current' : 'stale'; })
+      .catch(() => { build.dataset.state = 'unknown'; });
+    build.querySelector('[data-reload]')?.addEventListener('click', (e) => { e.preventDefault(); location.reload(); });
+  }
 
   // ---- the ways in (the html.to-staff and html.to-corp animations in the styles below) ----
 
@@ -529,6 +553,40 @@ const marks = ['009', '517'];
   html:not(.reduced) .state { animation: blink-in 0.2s steps(2, jump-none) both; }
   @keyframes blink-in { from { opacity: 0; } }
 
+  /* ---- the build box: which build this page is, and whether it is the live deploy (the script above) ---- */
+  .build {
+    position: absolute;
+    top: calc(100% + 0.75rem);
+    left: 0;
+    right: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem 1rem;
+    padding: 0.45rem 0.6rem;
+    border: 1px solid var(--hair-strong);
+    background: #000;
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    letter-spacing: var(--track);
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .build em { font-style: normal; color: var(--fg); }
+  .b-status { display: flex; align-items: center; gap: 0.5rem; margin-left: auto; }
+  .b-status::before { content: ''; width: 0.4rem; height: 0.4rem; border-radius: 50%; border: 1px solid currentColor; }
+  .b-status > span { display: none; }
+  .build[data-state='checking'] .s-checking,
+  .build[data-state='current'] .s-current,
+  .build[data-state='stale'] .s-stale,
+  .build[data-state='unknown'] .s-unknown { display: inline; }
+  .build[data-state='current'] .b-status { color: var(--fg); }
+  .build[data-state='current'] .b-status::before { background: currentColor; }
+  .build[data-state='stale'] .b-status { color: var(--fg); }
+  .build[data-state='stale'] .b-status::before { animation: rec 1.2s steps(1, end) infinite; background: currentColor; }
+  .build a { color: inherit; text-decoration: underline; text-underline-offset: 0.2em; pointer-events: auto; }
+  html:not(.js) .b-status { display: none; }
+
   /* ---- corner readouts ---- */
   .hud, .legal {
     font-family: var(--font-mono);
@@ -571,7 +629,7 @@ const marks = ['009', '517'];
   /* ends past the box on every side so the hatch above the plate is not cut off */
   @keyframes print { from { clip-path: inset(-2rem 100% -2rem -2rem); } to { clip-path: inset(-2rem -2rem -2rem -2rem); } }
   html.js:not(.reduced) :is(.door-text, .lead) { animation: fade-in 0.9s ease 1.05s backwards; }
-  html.js:not(.reduced) :is(.hud, .legal) { animation: fade-in 0.8s ease 1.4s backwards; }
+  html.js:not(.reduced) :is(.hud, .legal, .build) { animation: fade-in 0.8s ease 1.4s backwards; }
   @keyframes fade-in { from { opacity: 0; } }
 
   /* ---- the way in to the staff side ----
@@ -699,7 +757,10 @@ const marks = ['009', '517'];
       padding: 3.5rem 1.5rem;
     }
     .door.corp { justify-content: flex-end; padding-bottom: 5.5rem; }
-    .door.staff { justify-content: flex-start; padding-top: 5.5rem; }
+    .door.staff { justify-content: flex-start; padding-top: 9rem; }
+    /* the build box drops its time below the plate, and the staff side moves down for it */
+    .build { gap: 0.3rem 0.75rem; padding: 0.4rem 0.55rem; letter-spacing: 0.06em; white-space: nowrap; }
+    .build time { display: none; }
     .name { font-size: clamp(2.25rem, 10vw, 3rem); }
     .sub, .corp .sub, .staff .sub { position: static; margin: 0.75rem auto 0; }
     .lead, .band, .ground { display: none; }
