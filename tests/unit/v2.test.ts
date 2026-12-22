@@ -1,0 +1,28 @@
+import { describe, it, expect } from 'vitest';
+import { counterpart, linkFor, sectionOf, INDEX, V2_PUBLIC } from '../../src/lib/v2';
+
+describe('v2 routes', () => {
+  it('is hidden by default', () => expect(V2_PUBLIC).toBe(false));
+  it.each([
+    ['/corporate', '/v2'], ['/v2', '/corporate'],
+    ['/vision', '/v2/about'], ['/v2/about', '/vision'],
+    ['/missions', '/v2/missions'], ['/missions/ryugu', '/v2/missions/ryugu'], ['/v2/missions/bennu', '/missions/bennu'],
+    ['/operations', '/v2/operations'], ['/careers', '/v2/careers'],
+    ['/v2/voyage', '/corporate'],
+    ['/apply', '/v2'], ['/recital', '/v2'], ['/credits', '/v2'], ['/', '/v2'],
+    ['/missions/ryugu/', '/v2/missions/ryugu'], ['/v2/missions/', '/missions'],
+  ])('counterpart(%s) is %s', (from, to) => expect(counterpart(from)).toBe(to));
+  it('links into v2 only where a counterpart exists', () => {
+    expect(linkFor('/v2', '/careers')).toBe('/v2/careers');
+    expect(linkFor('/v2', '/missions/ryugu')).toBe('/v2/missions/ryugu');
+    expect(linkFor('/v2', '/apply')).toBe('/apply');
+    expect(linkFor('/v2', '/recital')).toBe('/recital');
+    expect(linkFor('', '/careers')).toBe('/careers');
+  });
+  it('maps paths to index rows', () => {
+    expect(sectionOf('/v2')).toBeNull();
+    expect(sectionOf('/v2/missions/ryugu')).toBe('missions');
+    expect(sectionOf('/v2/about/')).toBe('about');
+    expect(INDEX.map((r) => r.n)).toEqual(['01', '02', '03', '04', '05']);
+  });
+});
