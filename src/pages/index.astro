@@ -4,7 +4,8 @@
  * on the left over the star sky; Staff login (the records terminal, /portal) on the right over faint
  * scanlines. A white label plate sits on the line and reads out the door you point at. Behind it a field of hairline
  * rods stands on a ground grid at the logo's angle (see field()); they drift, and every five seconds a wave of
- * light runs out through them from the line (the signal).
+ * light runs out through them from the line (the signal). The logo stands in the field under the plate, in 3D as
+ * a cloud of dots (scripts/emblem-cloud.ts), its front edge on the line; each signal runs down into it.
  * Doors are plain links and the plate reacts through CSS :has(), so all of it works without JavaScript.
  * The script runs the Earth-date clock and the two ways in. Staff: the line wipes the corporate half away,
  * the bezel of a monitor closes in round the picture and the picture switches off into a dot of light, the
@@ -183,10 +184,10 @@ const marks = ['009', '517'];
         {rods.bars.map((b) => <line {...b} vector-effect="non-scaling-stroke" />)}
       </svg>
       <span class="line"></span>
+      <span class="cube"></span>
       <div class="plate-wrap">
         <span class="hatch"></span>
         <div class="plate">
-          <span class="emblem"><img src="/images/logo.png" alt="" width="43" height="54" /></span>
           <span class="readout">
             <span class="state idle"><span class="k">Suroguo Mining Corporation</span><span class="t">Select access</span><span class="f">Serial N09-517-2030</span></span>
             <span class="state to-corp"><span class="k">Public</span><span class="t">Access open</span><span class="f">No clearance required</span></span>
@@ -245,6 +246,26 @@ const marks = ['009', '517'];
       .then((live: { id: string }) => { build.dataset.state = live.id === build.dataset.build ? 'current' : 'stale'; })
       .catch(() => { build.dataset.state = 'unknown'; });
     build.querySelector('[data-reload]')?.addEventListener('click', (e) => { e.preventDefault(); location.reload(); });
+  }
+
+  // ---- the emblem in the rod field (scripts/emblem-cloud.ts): the signal runs down the line into it ----
+
+  const cubeHost = document.querySelector<HTMLElement>('.cube');
+  if (cubeHost && getComputedStyle(cubeHost).display !== 'none') {
+    import('../scripts/emblem-cloud').then(async ({ mountEmblem }) => {
+      const emblem = await mountEmblem(cubeHost, { color: '#ecebe8' });
+      if (!emblem) return;
+      // in step with the line's charge (styles below): it reaches the cube 0.35s after it leaves the plate
+      const charge = document.getAnimations().find((a) => (a as CSSAnimation).animationName === 'charge');
+      const t = Number(charge?.currentTime ?? NaN);
+      if (Number.isNaN(t)) return;
+      const cycle = 5000, sig = 500, reach = 350;
+      const wait = (((sig + reach - t) % cycle) + cycle) % cycle;
+      window.setTimeout(() => {
+        emblem.pulse();
+        window.setInterval(() => emblem.pulse(), cycle);
+      }, wait);
+    }).catch(() => { /* no WebGL: the field goes without it */ });
   }
 
   // ---- the ways in (the html.to-staff and html.to-corp animations in the styles below) ----
@@ -506,6 +527,17 @@ const marks = ['009', '517'];
   }
   html:is(.to-staff, .to-corp) .line::after { animation: none; }
 
+  /* the emblem stands in the rod field, below the plate, its front edge on the line (scripts/emblem-cloud.ts) */
+  .cube {
+    position: absolute;
+    left: 50%;
+    top: calc(50% - var(--band-h) / 2 + var(--band-h) * 0.775);
+    width: calc(var(--band-w) * 0.6);
+    aspect-ratio: 0.74 / 0.96;
+    transform: translate(-50%, -50%);
+  }
+  .cube :global(canvas) { display: block; width: 100%; height: 100%; }
+
   .plate-wrap { position: absolute; top: 50%; left: 50%; width: var(--plate-w); transform: translate(-50%, -50%); }
   .hatch {
     position: absolute;
@@ -518,16 +550,11 @@ const marks = ['009', '517'];
   .plate {
     position: relative;
     display: grid;
-    grid-template-columns: auto 1fr;
-    align-items: stretch;
-    gap: 0.85rem;
-    padding: 0.5rem;
+    padding: 0.5rem 0.5rem 0.5rem 0.85rem;
     background: var(--ink);
     color: #000;
   }
-  .emblem { display: grid; place-items: center; width: 4.5rem; aspect-ratio: 1; border: 1px solid rgb(0 0 0 / 0.55); }
-  .emblem img { width: 2.6rem; height: auto; }
-  .readout { display: grid; align-items: center; padding: 0.15rem 0 0.1rem 0.85rem; border-left: 1px solid rgb(0 0 0 / 0.55); }
+  .readout { display: grid; align-items: center; padding: 0.15rem 0 0.1rem; }
   .state { grid-area: 1 / 1; display: grid; gap: 0.2rem; }
   .k { font-family: var(--font-head); font-size: 0.9rem; line-height: 1.1; }
   .t {
@@ -624,7 +651,7 @@ const marks = ['009', '517'];
      keeps its element on the compositor for good, which made the HUD a full-screen layer redrawn each frame. */
   html.js:not(.reduced) .line { animation: draw 0.9s var(--ease) backwards; }
   @keyframes draw { from { transform: scaleY(0); } }
-  html.js:not(.reduced) :is(.band, .ground) { animation: fade-in 1.4s ease 0.35s backwards; }
+  html.js:not(.reduced) :is(.band, .ground, .cube) { animation: fade-in 1.4s ease 0.35s backwards; }
   html.js:not(.reduced) .plate-wrap { animation: print 0.45s steps(6, end) 0.6s backwards; }
   /* ends past the box on every side so the hatch above the plate is not cut off */
   @keyframes print { from { clip-path: inset(-2rem 100% -2rem -2rem); } to { clip-path: inset(-2rem -2rem -2rem -2rem); } }
@@ -678,7 +705,7 @@ const marks = ['009', '517'];
   html.js.to-staff .staff .world { animation: staff-spread 0.5s var(--ease) both; }
   @keyframes staff-spread { to { left: -100%; opacity: 1; } }
   /* the corporate side's readouts and both hairline bands go with it */
-  html.js.to-staff :is(.band, .ground),
+  html.js.to-staff :is(.band, .ground, .cube),
   html.js.to-staff .hud > :is(.tl, .mark.l),
   html.js.to-staff .legal { animation: fade-out 0.35s ease both; }
   @keyframes fade-out { to { opacity: 0; } }
@@ -727,7 +754,7 @@ const marks = ['009', '517'];
   html.js.to-corp .corp .world { animation: corp-spread 0.5s var(--ease) both; }
   @keyframes corp-spread { to { clip-path: inset(0 -100% 0 0); opacity: 1; } }
   /* the staff side's readouts and both hairline bands go with it */
-  html.js.to-corp :is(.band, .ground),
+  html.js.to-corp :is(.band, .ground, .cube),
   html.js.to-corp .hud > :is(.tr, .mark.r, .rec) { animation: fade-out 0.35s ease both; }
 
   /* the corporate side stays lit, pointer or not, and the plate reads Admitted; then all of it goes */
@@ -763,7 +790,7 @@ const marks = ['009', '517'];
     .build time { display: none; }
     .name { font-size: clamp(2.25rem, 10vw, 3rem); }
     .sub, .corp .sub, .staff .sub { position: static; margin: 0.75rem auto 0; }
-    .lead, .band, .ground { display: none; }
+    .lead, .band, .ground, .cube { display: none; }
     .line { top: 50%; bottom: auto; left: 0; right: 0; width: auto; height: 1px; }
     @keyframes draw { from { transform: scaleX(0); } }
     @keyframes charge {
@@ -771,8 +798,6 @@ const marks = ['009', '517'];
       8% { transform: scaleX(1); opacity: 0.8; }
       16%, 100% { transform: scaleX(1); opacity: 0; }
     }
-    .emblem { width: 3.6rem; }
-    .emblem img { width: 2.1rem; }
     .t { font-size: 1.35rem; }
     .hatch { right: -0.6rem; }
     .tl, .tr { top: 1rem; }
