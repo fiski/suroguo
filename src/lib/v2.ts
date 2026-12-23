@@ -5,6 +5,13 @@ export const V2_PUBLIC = true;
 
 export type Base = '' | '/v2';
 
+/**
+ * sessionStorage key set the first time /v2 loads in a browser session. V2Base.astro reads it before the first
+ * paint: unset, the desktop powers on (html.v2-boot); set, it just appears. The front page's v2 link always powers
+ * it on (it leaves '/v2' under DOOR_KEY, src/lib/door.ts).
+ */
+export const BOOT_KEY = 'suroguo-v2-boot';
+
 export type SectionKey = 'about' | 'missions' | 'operations' | 'careers' | 'voyage' | 'recital' | 'apply';
 
 export const INDEX: readonly { key: SectionKey; n: string; label: string; href: string }[] = [

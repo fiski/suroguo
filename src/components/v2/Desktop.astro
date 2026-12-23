@@ -24,7 +24,8 @@ const missions = (await getCollection('missions')).sort((a, b) => a.data.order -
 const rock = missions.find((m) => m.data.model) ?? missions[0];
 ---
 <div class:list={['v2-desktop', { 'is-open': open }]}>
-  <nav class="v2-index" aria-label="Sections">
+  <span class="v2-beam" aria-hidden="true"><i></i></span>
+  <nav class="v2-index" aria-label="Sections" style="--boot: 0">
     <p class="v2-label">System <i>/ Index</i></p>
     <ol>
       {INDEX.map((row) => (
@@ -44,37 +45,37 @@ const rock = missions.find((m) => m.data.model) ?? missions[0];
     </p>
   </nav>
 
-  <a class="v2-tile t-careers" href="/v2/careers" data-tile="careers" data-link="section:careers" aria-current={current === 'careers' ? 'page' : undefined}>
+  <a class="v2-tile t-careers" href="/v2/careers" data-tile="careers" data-link="section:careers" style="--boot: 8" aria-current={current === 'careers' ? 'page' : undefined}>
     <span class="v2-label">Careers <i>{ROLES.length}</i></span>
     <span class="v2-tile-body"><span class="v2-tile-line">{ROLES.length} open roles /</span></span>
   </a>
 
   <div class="v2-field" inert={open || undefined} aria-hidden={open ? 'true' : undefined}>
-    <a class="v2-tile v2-asteroid-tile t-asteroid" href="/v2/missions" data-tile="asteroid" data-link={`section:missions mission:${rock.id}`}>
+    <a class="v2-tile v2-asteroid-tile t-asteroid" href="/v2/missions" data-tile="asteroid" data-link={`section:missions mission:${rock.id}`} style="--boot: 1">
       <span class="v2-label">{rock.data.name} <i>Live</i></span>
       <span class="v2-tile-body">
         <AsteroidTile model={rock.data.model?.src ?? ''} still={rock.data.model?.still ?? rock.data.image} />
       </span>
     </a>
 
-    <a class="v2-tile t-verse" href="/v2/about" data-tile="verse" data-link="section:about">
+    <a class="v2-tile t-verse" href="/v2/about" data-tile="verse" data-link="section:about" style="--boot: 2">
       <span class="v2-label">Voyage 2030 <i>/ Verse</i></span>
       <span class="v2-tile-body is-end"><VerseTile /></span>
     </a>
 
-    <a class="v2-tile t-countdown" href="/v2/voyage" data-tile="countdown" data-link="section:voyage">
+    <a class="v2-tile t-countdown" href="/v2/voyage" data-tile="countdown" data-link="section:voyage" style="--boot: 3">
       <span class="v2-label">T-minus <i>/ Depart</i></span>
       <span class="v2-tile-body"><CountdownTile /></span>
     </a>
 
-    <a class="v2-tile t-missions" href="/v2/missions" data-tile="missions" data-link="section:missions">
+    <a class="v2-tile t-missions" href="/v2/missions" data-tile="missions" data-link="section:missions" style="--boot: 4">
       <span class="v2-label">Missions <i>{missions.length}</i></span>
       <span class="v2-tile-body"><span class="v2-rows">
         {missions.map((m) => <span data-link={`mission:${m.id}`}><b>{m.data.name}</b><em>{m.data.label}</em></span>)}
       </span></span>
     </a>
 
-    <a class="v2-tile t-orbit" href="/v2/voyage" data-tile="orbit" data-link="section:voyage">
+    <a class="v2-tile t-orbit" href="/v2/voyage" data-tile="orbit" data-link="section:voyage" style="--boot: 5">
       <span class="v2-label">Orbit <i>Helios / Terra</i></span>
       <span class="v2-tile-body">
         <OrbitTile />
@@ -82,14 +83,14 @@ const rock = missions.find((m) => m.data.model) ?? missions[0];
     </a>
 
     {/* The operations tile runs the Bennu sequence (its label says so), so a Bennu row lights it. */}
-    <a class="v2-tile t-operations" href="/v2/operations" data-tile="operations" data-link="section:operations mission:bennu">
+    <a class="v2-tile t-operations" href="/v2/operations" data-tile="operations" data-link="section:operations mission:bennu" style="--boot: 6">
       <span class="v2-label">Operations <i>/ Bennu</i></span>
       <span class="v2-tile-body"><span class="v2-rows">
         {STAGES.map((s) => <span data-link={`stage:${s.n}`}><b>{s.title}</b><em>{s.n}</em></span>)}
       </span></span>
     </a>
 
-    <a class="v2-tile t-telemetry" href="/v2/operations" data-tile="telemetry" data-link="section:operations">
+    <a class="v2-tile t-telemetry" href="/v2/operations" data-tile="telemetry" data-link="section:operations" style="--boot: 7">
       <span class="v2-label">Telemetry <i>Link</i></span>
       <span class="v2-tile-body">
         <TelemetryTile />
@@ -103,6 +104,7 @@ const rock = missions.find((m) => m.data.model) ?? missions[0];
 <style>
   .v2-desktop {
     --pad: 0.75rem;
+    position: relative;
     display: grid; gap: 1px;
     margin: var(--pad);
     background: var(--hair); border: 1px solid var(--hair);
@@ -184,6 +186,45 @@ const rock = missions.find((m) => m.data.model) ?? missions[0];
   .v2-index-foot { margin: 0; padding-top: 0.75rem; max-width: none; display: flex; gap: 1.5rem; }
   .v2-index-foot a { font-size: 0.75rem; letter-spacing: var(--track); text-transform: uppercase; color: var(--muted); text-decoration: none; }
   .v2-index-foot a:hover { color: var(--fg); }
+
+  /* ---- the power-on (html.v2-boot, set before the first paint by layouts/V2Base.astro) ----
+     The hairline grid and the panel backgrounds are there from the first frame. One bright scan line sweeps down
+     the desktop, then each panel's contents flicker on in --boot order, index first, careers last, all inside
+     1.2 s. Opacity and transform only. The beam sits under the window slot, so a window opened mid-boot covers it,
+     and it takes no pointer, so every tile stays clickable. src/scripts/v2-desktop.ts drops the class after. */
+  .v2-beam { display: none; }
+  :global(html.v2-boot:not(.reduced)) .v2-beam {
+    display: block; position: absolute; inset: 0; z-index: 1; overflow: hidden; pointer-events: none;
+    container-type: size;
+  }
+  .v2-beam i {
+    position: absolute; left: 0; right: 0; top: 0; height: 1px;
+    background: var(--fg); box-shadow: 0 0 0.75rem 0.1rem color-mix(in srgb, var(--fg) 45%, transparent);
+    animation: v2-beam 700ms cubic-bezier(0.45, 0, 0.25, 1) 60ms both;
+  }
+  /* the faint wash the line drags behind it */
+  .v2-beam i::before {
+    content: ''; position: absolute; left: 0; right: 0; bottom: 1px; height: 5rem;
+    background: linear-gradient(transparent, color-mix(in srgb, var(--fg) 7%, transparent));
+  }
+  @keyframes v2-beam {
+    from { transform: translateY(0); opacity: 1; }
+    80% { opacity: 1; }
+    to { transform: translateY(100cqh); opacity: 0; }
+  }
+  :global(html.v2-boot:not(.reduced)) :is(.v2-index, .v2-tile) > * {
+    animation: v2-flicker 420ms calc(200ms + var(--boot, 0) * 70ms) backwards;
+  }
+  /* hard steps, a tube catching: each keyframe holds until the next */
+  @keyframes v2-flicker {
+    0% { opacity: 0; animation-timing-function: steps(1, end); }
+    25% { opacity: 0.6; animation-timing-function: steps(1, end); }
+    45% { opacity: 0.1; animation-timing-function: steps(1, end); }
+    60% { opacity: 1; }
+    100% { opacity: 1; }
+  }
+  :global(html.v2-boot:not(.reduced) .site-header) { animation: v2-boot-fade 300ms ease backwards; }
+  @keyframes v2-boot-fade { from { opacity: 0; } }
 
   /* ---- desktop: fixed grid, the window over the tile field ---- */
   @media (min-width: 64rem) and (min-height: 36rem) {

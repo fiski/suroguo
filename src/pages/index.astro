@@ -317,7 +317,8 @@ const marks = ['009', '517'];
 
   /**
    * Each door: its class on <html>, when its last frame is reached (ms), whether it may run, and whether the page
-   * it opens arrives over it (html.from-door, layouts/Base.astro; the v2 pages have their own entrance).
+   * it opens arrives over it (html.from-door, layouts/Base.astro; for /v2 the key makes the desktop power on, see
+   * layouts/V2Base.astro).
    */
   const ways = [
     // the picture is down to a dot of light: the end of staff-off
@@ -325,7 +326,7 @@ const marks = ['009', '517'];
     // nothing left but the sky: the end of the corporate fade-outs
     { door: '.door.corp', cls: 'to-corp', ms: 950, wanted: () => true, arrives: true },
     // version 2 leaves by the corporate way
-    { door: '.alt', cls: 'to-corp', ms: 950, wanted: () => true, arrives: false },
+    { door: '.alt', cls: 'to-corp', ms: 950, wanted: () => true, arrives: true },
   ];
   const entering = () => ways.some((w) => root.classList.contains(w.cls));
 

@@ -77,3 +77,46 @@ test('nothing lights under an open window', async ({ page }) => {
   await expect(lit(page)).toHaveCount(0);
   expect(errors).toEqual([]);
 });
+
+// ---- the power-on ----
+
+const booting = (page: Page) => page.evaluate(() => document.documentElement.classList.contains('v2-boot'));
+
+test('the first /v2 load of a session powers on, then the class goes; a reload does not', async ({ page }) => {
+  const errors = errorsOf(page);
+  await page.goto('/v2');
+  expect(await booting(page)).toBe(true);
+  await expect.poll(() => booting(page), { timeout: 3000 }).toBe(false);
+  await page.reload();
+  expect(await booting(page)).toBe(false);
+  expect(errors).toEqual([]);
+});
+
+test('window pages, small screens and reduced motion do not power on', async ({ page, browser }) => {
+  await page.goto('/v2/missions');
+  expect(await booting(page)).toBe(false);
+  const small = await browser.newPage({ viewport: { width: 800, height: 900 } });
+  await small.goto('/v2');
+  expect(await small.evaluate(() => document.documentElement.classList.contains('v2-boot'))).toBe(false);
+  const calm = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
+  await calm.goto('/v2');
+  expect(await calm.evaluate(() => document.documentElement.classList.contains('v2-boot'))).toBe(false);
+});
+
+test('the front page v2 link always powers on', async ({ page }) => {
+  await page.goto('/v2'); // uses up the session's first power-on
+  await page.goto('/');
+  await page.click('a.alt');
+  await page.waitForURL(/\/v2\/?$/);
+  expect(await booting(page)).toBe(true);
+});
+
+test('a tile opens normally during the power-on', async ({ page }) => {
+  const errors = errorsOf(page);
+  await page.goto('/v2');
+  await page.click('[data-tile=careers]');
+  await expect(page).toHaveURL(/\/v2\/careers\/?$/);
+  await expect(page.locator('.v2-window')).toBeVisible();
+  await expect.poll(() => booting(page), { timeout: 3000 }).toBe(false);
+  expect(errors).toEqual([]);
+});

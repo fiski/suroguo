@@ -8,7 +8,8 @@
  */
 import BaseHead from '../components/BaseHead.astro';
 import Header from '../components/Header.astro';
-import { V2_PUBLIC } from '../lib/v2';
+import { V2_PUBLIC, BOOT_KEY } from '../lib/v2';
+import { DOOR_KEY } from '../lib/door';
 
 interface Props { title: string; description?: string }
 const { title, description = 'Suroguo recruits the crews who will carry mankind into the asteroid belt.' } = Astro.props;
@@ -39,6 +40,23 @@ const { title, description = 'Suroguo recruits the crews who will carry mankind 
           if (vt) vt.finished.then(settle, settle); else settle();
         }, { once: true });
       })();
+    </script>
+    <!-- The power-on (Desktop.astro, html.v2-boot): the bare desktop, at desktop size, without reduced motion (set by
+         BaseHead's script just above), the first time this session or through the front page's v2 link. Set before
+         the first paint, so nothing shows before it starts. src/scripts/v2-desktop.ts takes the class off after. -->
+    <script is:inline define:vars={{ doorKey: DOOR_KEY, bootKey: BOOT_KEY }}>
+      try {
+        var r = document.documentElement;
+        if (location.pathname.replace(/\/+$/, '') === '/v2') {
+          var door = sessionStorage.getItem(doorKey);
+          var fromDoor = door !== null && door.replace(/\/+$/, '') === '/v2';
+          var first = sessionStorage.getItem(bootKey) === null;
+          if ((fromDoor || first) && !r.classList.contains('reduced')
+            && matchMedia('(min-width: 64rem) and (min-height: 36rem)').matches) r.classList.add('v2-boot');
+          sessionStorage.setItem(bootKey, '1');
+          if (fromDoor) sessionStorage.removeItem(doorKey);
+        }
+      } catch (e) {}
     </script>
   </head>
   <body class="v2-body">
