@@ -120,3 +120,19 @@ test('a tile opens normally during the power-on', async ({ page }) => {
   await expect.poll(() => booting(page), { timeout: 3000 }).toBe(false);
   expect(errors).toEqual([]);
 });
+
+test('a window swap during the power-on ends it, so the new header and index do not replay it', async ({ page }) => {
+  // hold the power-on open, so the swap is sure to land inside it
+  await page.addInitScript(() => {
+    const st = window.setTimeout;
+    window.setTimeout = ((f: TimerHandler, ms?: number, ...a: unknown[]) => (ms === 1600 ? 0 : st(f, ms, ...a))) as typeof window.setTimeout;
+  });
+  await page.goto('/v2');
+  expect(await booting(page)).toBe(true);
+  await page.click('[data-tile=careers]');
+  await expect(page.locator('.v2-window')).toBeVisible();
+  expect(await booting(page)).toBe(false);
+  const replays = await page.evaluate(() =>
+    [...document.querySelectorAll('.site-header, .v2-index > *')].flatMap((el) => el.getAnimations()).length);
+  expect(replays).toBe(0);
+});

@@ -8,8 +8,8 @@
  *     (aria-current) does nothing. Under reduced motion a tile opens at once, with no light.
  *   - any other plain click on a link to a desktop page (index rows, header links, X, back, links inside a window)
  *     goes through the router too, and so does the tile's delayed follow. A press or a hover fetches the page early.
- *   - the power-on (html.v2-boot): its class comes off after BOOT_MS, or at once when the page comes back from the
- *     history cache.
+ *   - the power-on (html.v2-boot): its class comes off after BOOT_MS, or at once on a window swap or when the page
+ *     comes back from the history cache.
  *   - pointing at or focusing a part of the desktop lights the parts that belong to it (src/scripts/v2-links.ts).
  *   - Escape closes the open window by following its X link, unless the key is meant for a form field. A held
  *     key closes once.
@@ -26,6 +26,9 @@ const DELAY = 260;
 /** How long the power-on (html.v2-boot, Desktop.astro) is given before its class comes off; it plays in 1.2 s. */
 export const BOOT_MS = 1600;
 if (root.classList.contains('v2-boot')) window.setTimeout(() => root.classList.remove('v2-boot'), BOOT_MS);
+// A window swap ends it at once: the router puts in a fresh header and index, which would play it again from the
+// start. 'v2:window' fires in the same task as that swap, so the new nodes never see the class.
+addEventListener('v2:window', () => root.classList.remove('v2-boot'));
 let pending: number | undefined;
 let pressed: { tile: Element; at: number } | null = null;
 
