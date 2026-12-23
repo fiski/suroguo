@@ -29,7 +29,7 @@ const rock = missions.find((m) => m.data.model) ?? missions[0];
     <ol>
       {INDEX.map((row) => (
         <li>
-          <a href={row.href} aria-current={current === row.key ? 'page' : undefined}><span class="n">{row.n}</span>{row.label}</a>
+          <a href={row.href} data-link={`section:${row.key}`} aria-current={current === row.key ? 'page' : undefined}><span class="n">{row.n}</span>{row.label}</a>
         </li>
       ))}
     </ol>
@@ -44,51 +44,52 @@ const rock = missions.find((m) => m.data.model) ?? missions[0];
     </p>
   </nav>
 
-  <a class="v2-tile t-careers" href="/v2/careers" data-tile="careers" aria-current={current === 'careers' ? 'page' : undefined}>
+  <a class="v2-tile t-careers" href="/v2/careers" data-tile="careers" data-link="section:careers" aria-current={current === 'careers' ? 'page' : undefined}>
     <span class="v2-label">Careers <i>{ROLES.length}</i></span>
     <span class="v2-tile-body"><span class="v2-tile-line">{ROLES.length} open roles /</span></span>
   </a>
 
   <div class="v2-field" inert={open || undefined} aria-hidden={open ? 'true' : undefined}>
-    <a class="v2-tile v2-asteroid-tile t-asteroid" href="/v2/missions" data-tile="asteroid">
+    <a class="v2-tile v2-asteroid-tile t-asteroid" href="/v2/missions" data-tile="asteroid" data-link={`section:missions mission:${rock.id}`}>
       <span class="v2-label">{rock.data.name} <i>Live</i></span>
       <span class="v2-tile-body">
         <AsteroidTile model={rock.data.model?.src ?? ''} still={rock.data.model?.still ?? rock.data.image} />
       </span>
     </a>
 
-    <a class="v2-tile t-verse" href="/v2/about" data-tile="verse">
+    <a class="v2-tile t-verse" href="/v2/about" data-tile="verse" data-link="section:about">
       <span class="v2-label">Voyage 2030 <i>/ Verse</i></span>
       <span class="v2-tile-body is-end"><VerseTile /></span>
     </a>
 
-    <a class="v2-tile t-countdown" href="/v2/voyage" data-tile="countdown">
+    <a class="v2-tile t-countdown" href="/v2/voyage" data-tile="countdown" data-link="section:voyage">
       <span class="v2-label">T-minus <i>/ Depart</i></span>
       <span class="v2-tile-body"><CountdownTile /></span>
     </a>
 
-    <a class="v2-tile t-missions" href="/v2/missions" data-tile="missions">
+    <a class="v2-tile t-missions" href="/v2/missions" data-tile="missions" data-link="section:missions">
       <span class="v2-label">Missions <i>{missions.length}</i></span>
       <span class="v2-tile-body"><span class="v2-rows">
-        {missions.map((m) => <span><b>{m.data.name}</b><em>{m.data.label}</em></span>)}
+        {missions.map((m) => <span data-link={`mission:${m.id}`}><b>{m.data.name}</b><em>{m.data.label}</em></span>)}
       </span></span>
     </a>
 
-    <a class="v2-tile t-orbit" href="/v2/voyage" data-tile="orbit">
+    <a class="v2-tile t-orbit" href="/v2/voyage" data-tile="orbit" data-link="section:voyage">
       <span class="v2-label">Orbit <i>Helios / Terra</i></span>
       <span class="v2-tile-body">
         <OrbitTile />
       </span>
     </a>
 
-    <a class="v2-tile t-operations" href="/v2/operations" data-tile="operations">
+    {/* The operations tile runs the Bennu sequence (its label says so), so a Bennu row lights it. */}
+    <a class="v2-tile t-operations" href="/v2/operations" data-tile="operations" data-link="section:operations mission:bennu">
       <span class="v2-label">Operations <i>/ Bennu</i></span>
       <span class="v2-tile-body"><span class="v2-rows">
-        {STAGES.map((s) => <span><b>{s.title}</b><em>{s.n}</em></span>)}
+        {STAGES.map((s) => <span data-link={`stage:${s.n}`}><b>{s.title}</b><em>{s.n}</em></span>)}
       </span></span>
     </a>
 
-    <a class="v2-tile t-telemetry" href="/v2/operations" data-tile="telemetry">
+    <a class="v2-tile t-telemetry" href="/v2/operations" data-tile="telemetry" data-link="section:operations">
       <span class="v2-label">Telemetry <i>Link</i></span>
       <span class="v2-tile-body">
         <TelemetryTile />
@@ -124,6 +125,10 @@ const rock = missions.find((m) => m.data.model) ?? missions[0];
 
   .v2-tile { cursor: pointer; transition: background-color 0.15s; }
   .v2-tile:hover { background: var(--bg-raised); color: var(--fg); }
+  /* lit (src/scripts/v2-links.ts): a part that belongs to the one pointed at takes the hover look, rows the scan blue */
+  .v2-tile.is-linked { background: var(--bg-raised); }
+  .v2-tile.is-linked .v2-label { color: var(--fg); }
+  :global(html.reduced) .v2-tile { transition: none; }
   .v2-tile:focus-visible { outline: 1px solid var(--accent); outline-offset: -1px; z-index: 1; }
   .v2-tile-body { position: relative; flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
   .v2-tile-body.is-end { justify-content: flex-start; align-items: flex-end; }
@@ -137,6 +142,7 @@ const rock = missions.find((m) => m.data.model) ?? missions[0];
   .v2-rows > span:last-child { border-bottom: 1px solid var(--hair); }
   .v2-rows b { font-weight: 400; white-space: nowrap; }
   .v2-rows em { font-style: normal; color: var(--muted); text-align: right; }
+  .v2-rows > span.is-linked b { color: var(--scan); }
 
   /* press reaction: a canvas laid over the pressed tile while it runs (src/scripts/v2-press.ts) */
   .v2-tile :global(.v2-press) { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; }
@@ -151,7 +157,7 @@ const rock = missions.find((m) => m.data.model) ?? missions[0];
   }
   .v2-index li:last-child a { border-bottom: 1px solid var(--hair); }
   .v2-index .n { color: var(--muted); min-width: 2ch; }
-  .v2-index li a:hover, .v2-index li a[aria-current='page'] { color: var(--scan); }
+  .v2-index li a:hover, .v2-index li a[aria-current='page'], .v2-index li a.is-linked { color: var(--scan); }
   .v2-index li a[aria-current='page'] .n { color: var(--scan); }
   /* the Recital: the way in to the suitability test, in the index column's free space above the foot. Its window
      grows from a box of its size in the tile field (seedBox, v2-router.ts); while it is open the bar reads as current. */

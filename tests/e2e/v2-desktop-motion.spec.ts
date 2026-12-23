@@ -28,3 +28,52 @@ test('a pane that fits shows no fade', async ({ page }) => {
   expect(await fadeOf(page, '.v2-window .cn-left')).toBeLessThan(0.05);
   expect(await fadeOf(page, '.v2-window .cn-right')).toBeLessThan(0.05);
 });
+
+// ---- linked tiles ----
+
+const lit = (page: Page) => page.locator('.v2-desktop .is-linked');
+
+test('an index row lights the tiles of its window', async ({ page }) => {
+  const errors = errorsOf(page);
+  await page.goto('/v2');
+  await page.hover('.v2-index a[href="/v2/missions"]');
+  await expect(page.locator('[data-tile=asteroid]')).toHaveClass(/is-linked/);
+  await expect(page.locator('[data-tile=missions]')).toHaveClass(/is-linked/);
+  await expect(page.locator('[data-tile=careers]')).not.toHaveClass(/is-linked/);
+  await page.hover('.site-header .badge');
+  await expect(lit(page)).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test('a missions row lights the tile about that rock', async ({ page }) => {
+  await page.goto('/v2');
+  await page.hover('.t-missions [data-link="mission:bennu"]');
+  await expect(page.locator('[data-tile=operations]')).toHaveClass(/is-linked/);
+  await page.hover('.t-missions [data-link="mission:ryugu"]');
+  await expect(page.locator('[data-tile=asteroid]')).toHaveClass(/is-linked/);
+  await expect(page.locator('[data-tile=operations]')).not.toHaveClass(/is-linked/);
+});
+
+test('an operations row lights its telemetry segment', async ({ page }) => {
+  await page.goto('/v2');
+  await page.hover('.t-operations [data-link="stage:03"]');
+  await expect(page.locator('.t-telemetry g[data-link="stage:03"]')).toHaveClass(/is-linked/);
+  await expect(page.locator('.t-telemetry g.is-linked')).toHaveCount(1);
+});
+
+test('focus lights like hover, and blur clears', async ({ page }) => {
+  await page.goto('/v2');
+  await page.locator('.v2-index a[href="/v2/voyage"]').focus();
+  await expect(page.locator('[data-tile=countdown]')).toHaveClass(/is-linked/);
+  await expect(page.locator('[data-tile=orbit]')).toHaveClass(/is-linked/);
+  await page.locator('.v2-index a[href="/v2/voyage"]').blur();
+  await expect(lit(page)).toHaveCount(0);
+});
+
+test('nothing lights under an open window', async ({ page }) => {
+  const errors = errorsOf(page);
+  await page.goto('/v2/careers');
+  await page.hover('.v2-index a[href="/v2/missions"]');
+  await expect(lit(page)).toHaveCount(0);
+  expect(errors).toEqual([]);
+});

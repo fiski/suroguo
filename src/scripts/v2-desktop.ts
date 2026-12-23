@@ -8,6 +8,7 @@
  *     (aria-current) does nothing. Under reduced motion a tile opens at once, with no light.
  *   - any other plain click on a link to a desktop page (index rows, header links, X, back, links inside a window)
  *     goes through the router too, and so does the tile's delayed follow. A press or a hover fetches the page early.
+ *   - pointing at or focusing a part of the desktop lights the parts that belong to it (src/scripts/v2-links.ts).
  *   - Escape closes the open window by following its X link, unless the key is meant for a form field. A held
  *     key closes once.
  *   - Focus: a window page starts with focus in the window body, so the keyboard lands in the content; back on
@@ -16,6 +17,7 @@
 import { sectionOf, returnTo } from '../lib/v2';
 import { press, clearPress } from './v2-press';
 import { go, isRoute, prefetch, arrive } from './v2-router';
+import './v2-links';
 
 const root = document.documentElement;
 const DELAY = 260;

@@ -1,17 +1,29 @@
 ---
-/** About 80 bars, one scaleY keyframe, staggered by negative animation-delay. Still under reduced motion. */
+/**
+ * About 80 bars, one scaleY keyframe, staggered by negative animation-delay. Still under reduced motion. The bars
+ * come in five equal groups, one per operations stage in order (data-link, see src/lib/links.ts), so pointing at a
+ * stage in the operations tile lights its stretch of the strip.
+ */
+import { STAGES } from '../../../lib/operations';
+
 const N = 80;
 const bars = Array.from({ length: N }, (_, i) => ({
   h: 4 + 30 * Math.abs(Math.sin(i * 0.21) * Math.cos(i * 0.05 + 1)),
   delay: -((i * 0.37) % 3.1),
   dur: 2.4 + ((i * 7) % 11) / 10,
 }));
+const per = Math.ceil(N / STAGES.length);
+const groups = STAGES.map((s, g) => ({ link: `stage:${s.n}`, bars: bars.map((b, i) => ({ ...b, i })).slice(g * per, (g + 1) * per) }));
 ---
 <svg class="v2-wave" viewBox="0 0 480 40" preserveAspectRatio="none" aria-hidden="true">
   <g fill="var(--hair-strong)">
-    {bars.map((b, i) => (
-      <rect x={i * 6} y={(20 - b.h / 2).toFixed(1)} width="2" height={b.h.toFixed(1)}
-        style={`animation-delay:${b.delay.toFixed(2)}s;animation-duration:${b.dur.toFixed(1)}s`} />
+    {groups.map((g) => (
+      <g data-link={g.link}>
+        {g.bars.map((b) => (
+          <rect x={b.i * 6} y={(20 - b.h / 2).toFixed(1)} width="2" height={b.h.toFixed(1)}
+            style={`animation-delay:${b.delay.toFixed(2)}s;animation-duration:${b.dur.toFixed(1)}s`} />
+        ))}
+      </g>
     ))}
   </g>
 </svg>
@@ -22,4 +34,8 @@ const bars = Array.from({ length: N }, (_, i) => ({
   @keyframes v2-bar { from { transform: scaleY(0.25); } to { transform: scaleY(1); } }
   @media (prefers-reduced-motion: reduce) { rect { animation: none; } }
   :global(html.reduced) rect { animation: none; }
+  /* a lit stage (src/scripts/v2-links.ts): its bars brighten, the same fade as a tile's hover */
+  g[data-link] { transition: fill 0.15s; }
+  g.is-linked { fill: var(--fg); }
+  :global(html.reduced) g[data-link] { transition: none; }
 </style>
