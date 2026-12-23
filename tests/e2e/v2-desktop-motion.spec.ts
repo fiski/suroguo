@@ -103,10 +103,10 @@ test('window pages, small screens and reduced motion do not power on', async ({ 
   expect(await calm.evaluate(() => document.documentElement.classList.contains('v2-boot'))).toBe(false);
 });
 
-test('the front page v2 link always powers on', async ({ page }) => {
+test('the front page corporate door always powers on', async ({ page }) => {
   await page.goto('/v2'); // uses up the session's first power-on
   await page.goto('/');
-  await page.click('a.alt');
+  await page.click('a.door.corp');
   await page.waitForURL(/\/v2\/?$/);
   expect(await booting(page)).toBe(true);
 });

@@ -1,19 +1,17 @@
 ---
 /**
- * The front door: one hairline splits the screen into two ways in. Corporate (the public site, /corporate)
+ * The front door: one hairline splits the screen into two ways in. Corporate (the public site, the /v2 desktop)
  * on the left over the star sky; Staff login (the records terminal, /portal) on the right over faint
  * scanlines. A white label plate sits on the line and reads out the door you point at. Behind it a field of hairline
  * rods stands on a ground grid at the logo's angle (see field()); they drift, and every five seconds a wave of
  * light runs out through them from the line (the signal). The logo stands in the field under the plate, in 3D as
  * a cloud of dots (scripts/emblem-cloud.ts), its front edge on the line; each signal runs down into it.
- * Under the Corporate caption a small second way in opens version 2 of the corporate site, the desktop (/v2),
- * while version 1 is still the default; it goes the corporate way in too.
  * Doors are plain links and the plate reacts through CSS :has(), so all of it works without JavaScript.
  * The script runs the Earth-date clock and the two ways in. Staff: the line wipes the corporate half away,
  * the bezel of a monitor closes in round the picture and the picture switches off into a dot of light, the
  * very frame the portal's tube powers on from (see .tube-back and styles/crt.css). Corporate: the line wipes
  * the staff half away the other way, the star sky opens out behind it and everything else lets go, leaving
- * the sky the corporate pages sit on; /corporate then comes in over it (html.from-door, see lib/door.ts).
+ * the sky alone; the v2 desktop then powers on (html.v2-boot, see lib/door.ts and layouts/V2Base.astro).
  */
 import Base from '../layouts/Base.astro';
 import Starfield from '../components/Starfield.astro';
@@ -140,7 +138,7 @@ const marks = ['009', '517'];
   <div class="divide">
     <h1 class="sr-only">Suroguo Mining Corporation</h1>
 
-    <a class="door corp" href="/corporate">
+    <a class="door corp" href="/v2">
       <span class="world" aria-hidden="true"><Starfield /></span>
       <span class="door-text">
         <span class="name">Corporate</span>
@@ -148,8 +146,6 @@ const marks = ['009', '517'];
       </span>
       <span class="lead" aria-hidden="true"><span class="pkt"></span></span>
     </a>
-    <!-- version 2 of the corporate site; a sibling of the door, as links cannot nest -->
-    <a class="alt" href="/v2"><span class="v">v2</span><span class="l">Desktop preview</span></a>
 
     <a class="door staff" href="/portal">
       <span class="world" aria-hidden="true"></span>
@@ -195,7 +191,6 @@ const marks = ['009', '517'];
           <span class="readout">
             <span class="state idle"><span class="k">Suroguo Mining Corporation</span><span class="t">Select access</span><span class="f">Serial N09-517-2030</span></span>
             <span class="state to-corp"><span class="k">Public</span><span class="t">Access open</span><span class="f">No clearance required</span></span>
-            <span class="state to-v2"><span class="k">Public</span><span class="t">Version 2</span><span class="f">Desktop preview</span></span>
             <span class="state to-staff"><span class="k">Internal</span><span class="t">Restricted</span><span class="f">Clearance phrase required</span></span>
             <span class="state to-term"><span class="k">Internal</span><span class="t">Connecting</span><span class="f">Records terminal 4.1</span></span>
             <span class="state to-site"><span class="k">Public</span><span class="t">Admitted</span><span class="f">Visitor pass issued</span></span>
@@ -325,8 +320,6 @@ const marks = ['009', '517'];
     { door: '.door.staff', cls: 'to-staff', ms: 1200, wanted: crtOn, arrives: true },
     // nothing left but the sky: the end of the corporate fade-outs
     { door: '.door.corp', cls: 'to-corp', ms: 950, wanted: () => true, arrives: true },
-    // version 2 leaves by the corporate way
-    { door: '.alt', cls: 'to-corp', ms: 950, wanted: () => true, arrives: true },
   ];
   const entering = () => ways.some((w) => root.classList.contains(w.cls));
 
@@ -485,34 +478,6 @@ const marks = ['009', '517'];
   .staff:is(:hover, :focus-visible) .name { text-shadow: 0 0 0.5em rgb(236 235 232 / 0.35); }
   .door:focus-visible .name { outline: 2px solid var(--accent); outline-offset: 0.3em; }
 
-  /* version 2, under the Corporate caption: the name's height below the middle, the two-line caption, a gap */
-  .alt {
-    position: absolute;
-    z-index: 1;
-    left: calc(var(--edge) + 0.15 * var(--name-fs));
-    top: calc(50% + 0.475 * var(--name-fs) + 1rem + 3 * var(--step--1) + 1.5rem);
-    display: inline-flex;
-    align-items: center;
-    gap: 0.6rem;
-    padding: 0.3rem 0.65rem 0.3rem 0.3rem;
-    border: 1px solid var(--hair-strong);
-    background: #000;
-    color: var(--muted);
-    font-family: var(--font-mono);
-    font-size: 0.6875rem;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    text-decoration: none;
-    white-space: nowrap;
-    outline: none;
-    transition: color 0.3s, border-color 0.3s;
-  }
-  .alt .v { padding: 0.15rem 0.35rem; background: var(--muted); color: #000; transition: background 0.3s; }
-  .alt:is(:hover, :focus-visible) { color: var(--fg); border-color: var(--fg); }
-  .alt:is(:hover, :focus-visible) .v { background: var(--fg); }
-  .alt:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
-  .divide:has(.alt:is(:hover, :focus-visible)) .corp .world { opacity: 1; }
-
   /* ---- the dividing line, its hairline bands and the plate ---- */
   .spine { position: absolute; inset: 0; pointer-events: none; }
   .line { position: absolute; top: 0; bottom: 0; left: 50%; width: 1px; background: var(--hair-strong); }
@@ -548,9 +513,9 @@ const marks = ['009', '517'];
   .cl svg .tip { stroke-width: 3; stroke: currentColor; }
   .cl svg { display: block; overflow: visible; width: 100%; height: 100%; opacity: var(--rest); transition: opacity 0.6s var(--ease); }
 
-  .divide:has(:is(.corp, .alt):is(:hover, :focus-visible)) .band.left,
+  .divide:has(.corp:is(:hover, :focus-visible)) .band.left,
   .divide:has(.staff:is(:hover, :focus-visible)) .band.right { --o: 1; --rest: 0.55; }
-  .divide:has(:is(.corp, .alt):is(:hover, :focus-visible)) .band.right,
+  .divide:has(.corp:is(:hover, :focus-visible)) .band.right,
   .divide:has(.staff:is(:hover, :focus-visible)) .band.left { --o: 0.24; }
 
   /* ---- the signal, every --cycle ----
@@ -643,9 +608,8 @@ const marks = ['009', '517'];
   @keyframes blip { 4% { opacity: 1; } 9% { opacity: 0.3; } }
 
   /* the plate reads out the door being pointed at; each new reading blinks in */
-  .state.to-corp, .state.to-v2, .state.to-staff, .state.to-term, .state.to-site,
-  .divide:has(:is(.door, .alt):is(:hover, :focus-visible)) .state.idle { display: none; }
-  .divide:has(.alt:is(:hover, :focus-visible)) .state.to-v2,
+  .state.to-corp, .state.to-staff, .state.to-term, .state.to-site,
+  .divide:has(.door:is(:hover, :focus-visible)) .state.idle { display: none; }
   .divide:has(.corp:is(:hover, :focus-visible)) .state.to-corp,
   .divide:has(.staff:is(:hover, :focus-visible)) .state.to-staff { display: grid; }
   html:not(.reduced) .state { animation: blink-in 0.2s steps(2, jump-none) both; }
@@ -727,7 +691,7 @@ const marks = ['009', '517'];
   html.js:not(.reduced) .plate-wrap { animation: print 0.45s steps(6, end) 0.6s backwards; }
   /* ends past the box on every side so the hatch above the plate is not cut off */
   @keyframes print { from { clip-path: inset(-2rem 100% -2rem -2rem); } to { clip-path: inset(-2rem -2rem -2rem -2rem); } }
-  html.js:not(.reduced) :is(.door-text, .lead, .alt) { animation: fade-in 0.9s ease 1.05s backwards; }
+  html.js:not(.reduced) :is(.door-text, .lead) { animation: fade-in 0.9s ease 1.05s backwards; }
   html.js:not(.reduced) :is(.hud, .legal, .build) { animation: fade-in 0.8s ease 1.4s backwards; }
   @keyframes fade-in { from { opacity: 0; } }
 
@@ -816,9 +780,9 @@ const marks = ['009', '517'];
   /* ---- the way in to the corporate side ----
      A click on Corporate adds html.to-corp (the script above). The plate reads Admitted; the line sweeps
      across the other way and wipes the staff half off while the star sky opens out behind it (0 to 0.5s).
-     The stars never move: only the sky's cut widens, so the screen ends on the very sky of /corporate.
-     Then the plate prints out and the rest lets go (0.5 to 0.9s), leaving the sky alone, and /corporate
-     comes in over it (html.from-door there). Never under reduced motion. */
+     The stars never move: only the sky's cut widens.
+     Then the plate prints out and the rest lets go (0.5 to 0.9s), leaving the sky alone, and the v2 desktop
+     powers on after it (html.v2-boot there). Never under reduced motion. */
   html.js.to-corp .line { animation: corp-sweep 0.5s var(--ease) both; }
   @keyframes corp-sweep { 75% { opacity: 1; } to { left: 100%; opacity: 0; } }
   html.js.to-corp .staff { animation: corp-wipe 0.5s var(--ease) both; }
@@ -838,7 +802,7 @@ const marks = ['009', '517'];
   html.js.to-corp .plate-wrap { animation: unprint 0.3s steps(6, end) 0.5s both; }
   /* the entrance print run on: the plate goes the way the line went, hatch and all */
   @keyframes unprint { from { clip-path: inset(-2rem); } to { clip-path: inset(-2rem -2rem -2rem calc(100% + 2rem)); } }
-  html.js.to-corp :is(.corp .door-text, .corp .lead, .alt, .hud > :is(.tl, .mark.l), .legal) { animation: fade-out 0.4s ease 0.5s both; }
+  html.js.to-corp :is(.corp .door-text, .corp .lead, .hud > :is(.tl, .mark.l), .legal) { animation: fade-out 0.4s ease 0.5s both; }
 
   /* ---- phones and tablets: the line runs across, Corporate above it, Staff below.
      Side by side needs about 60rem before the captions crowd the plate. ---- */
@@ -856,9 +820,8 @@ const marks = ['009', '517'];
       text-align: center;
       padding: 3.5rem 1.5rem;
     }
-    /* the corporate caption moves up for version 2, which stands where the caption was, clear of the plate */
+    /* the corporate caption stands about as far above the line as the staff one below it, clear of the emblem */
     .door.corp { justify-content: flex-end; padding-bottom: 8.25rem; }
-    .alt { top: auto; bottom: calc(50% + 5.5rem); left: 50%; transform: translateX(-50%); }
     .door.staff { justify-content: flex-start; padding-top: 9rem; }
     /* the build box drops its time below the plate, and the staff side moves down for it */
     .build { gap: 0.3rem 0.75rem; padding: 0.4rem 0.55rem; letter-spacing: 0.06em; white-space: nowrap; }

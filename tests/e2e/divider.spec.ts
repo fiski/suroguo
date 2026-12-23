@@ -2,16 +2,14 @@ import { test, expect, type Page } from '@playwright/test';
 
 const corp = (page: Page) => page.getByRole('link', { name: /^Corporate/ });
 const staff = (page: Page) => page.getByRole('link', { name: /^Staff login/ });
-const v2 = (page: Page) => page.getByRole('link', { name: /^v2/ });
 const reading = (page: Page) => page.locator('.plate .state:visible .t');
 
-test('the front page is two doors: corporate and staff login, with version 2 under corporate', async ({ page }) => {
+test('the front page is two doors: corporate (the v2 desktop) and staff login', async ({ page }) => {
   await page.goto('/');
-  await expect(corp(page)).toHaveAttribute('href', '/corporate');
+  await expect(corp(page)).toHaveAttribute('href', '/v2');
   await expect(staff(page)).toHaveAttribute('href', '/portal');
-  await expect(v2(page)).toHaveAttribute('href', '/v2');
   // these are the only ways on; the build box's status links (reload, commits not deployed) are not doors
-  await expect(page.locator('main a:not(.build a)')).toHaveCount(3);
+  await expect(page.locator('main a:not(.build a)')).toHaveCount(2);
   await expect(page.locator('.site-header, .site-footer')).toHaveCount(0);
   await expect(page.locator('h1')).toHaveText('Suroguo Mining Corporation');
 });
@@ -24,18 +22,13 @@ test('the plate reads out the door being pointed at', async ({ page }) => {
   await expect(page.locator('.rec')).toHaveCSS('color', 'rgb(236, 235, 232)');
   await corp(page).locator('.name').hover();
   await expect(reading(page)).toHaveText('Access open');
-  await v2(page).hover();
-  await expect(reading(page)).toHaveText('Version 2');
 });
 
-test('keyboard: corporate first, then version 2, then staff, and the plate follows focus', async ({ page }) => {
+test('keyboard: corporate first, then staff, and the plate follows focus', async ({ page }) => {
   await page.goto('/');
   await page.keyboard.press('Tab');
   await expect(corp(page)).toBeFocused();
   await expect(reading(page)).toHaveText('Access open');
-  await page.keyboard.press('Tab');
-  await expect(v2(page)).toBeFocused();
-  await expect(reading(page)).toHaveText('Version 2');
   await page.keyboard.press('Tab');
   await expect(staff(page)).toBeFocused();
   await expect(reading(page)).toHaveText('Restricted');
@@ -44,14 +37,11 @@ test('keyboard: corporate first, then version 2, then staff, and the plate follo
 test('each door opens its side', async ({ page }) => {
   await page.goto('/');
   await corp(page).click();
-  await expect(page).toHaveURL(/\/corporate$/);
-  await expect(page.getByRole('heading', { level: 1, name: 'Voyage 2030' })).toBeVisible();
+  await expect(page).toHaveURL(/\/v2\/?$/);
+  await expect(page.locator('.v2-desktop')).toBeVisible();
   await page.goto('/');
   await staff(page).click();
   await expect(page).toHaveURL(/\/portal\/?$/);
-  await page.goto('/');
-  await v2(page).click();
-  await expect(page).toHaveURL(/\/v2\/?$/);
 });
 
 /** Clicks a door; reports whether the page took the click over (its transition) and stops the navigation. */
@@ -93,18 +83,18 @@ test('the tube waits for motion and for the CRT switch: otherwise the staff door
   expect(await clickStaff(page)).toEqual({ taken: false, entering: false });
 });
 
-test('the corporate door opens the star sky out, then the corporate home comes in over it', async ({ page }) => {
+test('the corporate door opens the star sky out, then the v2 desktop powers on', async ({ page }) => {
   await page.goto('/');
   await corp(page).click();
   await expect(page.locator('html')).toHaveClass(/to-corp/);
   await expect(reading(page)).toHaveText('Admitted');
-  await expect(page).toHaveURL(/\/corporate$/);
-  await expect(page.locator('html')).toHaveClass(/from-door/);
+  await expect(page).toHaveURL(/\/v2\/?$/);
+  await expect(page.locator('html')).toHaveClass(/v2-boot/);
   await expect(page.locator('.site-header')).toBeVisible();
-  await expect(page.getByRole('heading', { level: 1, name: 'Voyage 2030' })).toBeVisible();
+  await expect(page.locator('.v2-desktop')).toBeVisible();
   // a reload, or any later visit, loads as usual
   await page.reload();
-  await expect(page.locator('html')).not.toHaveClass(/from-door/);
+  await expect(page.locator('html')).not.toHaveClass(/v2-boot/);
 });
 
 test('the sky behind the corporate door is the corporate pages\' own: same stars in the same place', async ({ page }) => {
@@ -258,7 +248,7 @@ for (const [width, height] of [[320, 568], [375, 667], [800, 1000], [900, 700], 
     await page.goto('/');
     await page.waitForTimeout(1600); // entrance finished
     const plate = await page.locator('.plate').evaluate((e) => e.getBoundingClientRect().toJSON());
-    const parts = await page.locator('.door-text .name, .door-text .sub, .alt, .hud > span:visible, .legal').evaluateAll((els) =>
+    const parts = await page.locator('.door-text .name, .door-text .sub, .hud > span:visible, .legal').evaluateAll((els) =>
       els.map((e) => ({ text: e.textContent, box: e.getBoundingClientRect().toJSON() })),
     );
     for (const p of parts) {
