@@ -151,7 +151,20 @@
   .cn-strip { grid-area: strip; display: grid; grid-template-columns: var(--cols); column-gap: 1.8rem; }
   .cn-strip > :not(.cn-label) { grid-column: 2 / -1; }
   .cn-strip > .cn-label { align-self: start; }
+  /* A pane with more below fades out at its foot, so the cut reads as "scroll on" and not as the end. The fade
+     rides the pane's own scroll timeline: it holds while there is more and goes over the last stretch, and a pane
+     that fits has an inactive timeline, so it keeps the base opacity 0 and shows nothing. Opacity only, on a
+     sticky box: a mask over the pane would keep a layer redrawing. Without scroll timelines it stays hidden. */
+  .cn-left::after, .cn-right::after {
+    content: ''; display: block; flex: none; position: sticky; bottom: -1rem; z-index: 1;
+    height: 2.5rem; margin: -2.5rem -0.9rem 0; pointer-events: none;
+    background: linear-gradient(transparent, var(--bg)); opacity: 0;
+  }
+  @supports (animation-timeline: scroll()) {
+    .cn-left::after, .cn-right::after { animation: cn-more linear both; animation-timeline: scroll(nearest); }
+  }
 }
+@keyframes cn-more { 0%, 92% { opacity: 1; } 100% { opacity: 0; } }
 /* a short window: a tighter strip, less air in the panes (their overflow scrolls) */
 @media (min-width: 64rem) and (min-height: 36rem) and (max-height: 50rem) {
   .cn-strip { padding-block: 0.6rem 0.7rem; }
