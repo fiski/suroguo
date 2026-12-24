@@ -470,7 +470,7 @@ test('grid asteroid draws within its frame budget', async ({ page }) => {
   await page.waitForTimeout(2000);
   const drawn = (await frames()) - a;
   expect(drawn).toBeGreaterThan(0); // still live
-  expect(drawn).toBeLessThanOrEqual(24 * 1.5 * 2); // capped at 24 fps
+  expect(drawn).toBeLessThanOrEqual(30 * 2 + 4); // capped at 30 fps
 });
 
 test('recruitment tile pitches the open places', async ({ page }) => {
