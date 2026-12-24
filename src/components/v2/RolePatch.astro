@@ -1,0 +1,23 @@
+---
+/** A role's mission patch: a wireframe block of the ground the role works, each role with its own cut (role-patch.ts). */
+import { rolePatch } from '../../lib/role-patch';
+
+interface Props { role: string; label: string }
+const { role, label } = Astro.props;
+const { viewBox, shapes } = rolePatch(role);
+---
+<svg class="role-patch" viewBox={viewBox} role="img" aria-label={label}>
+  {shapes.map((s) => (
+    <>
+      {s.fill && <path class="f" d={s.fill} />}
+      {s.stroke && <path class:list={['s', { dash: s.dash }]} d={s.stroke} />}
+    </>
+  ))}
+</svg>
+
+<style>
+  .role-patch { display: block; width: 100%; height: 100%; color: var(--fg); overflow: visible; }
+  .f { fill: var(--bg); stroke: none; }
+  .s { fill: none; stroke: currentColor; stroke-width: 1; stroke-linejoin: round; vector-effect: non-scaling-stroke; opacity: 0.9; }
+  .dash { stroke-dasharray: 3 4; }
+</style>

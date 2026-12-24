@@ -7,7 +7,7 @@
  * The crew-phrase clue stays word for word: it is part of the staff puzzle (data-clue). The patch must not spell
  * out what that clue points to.
  */
-import Seal from '../Seal.astro';
+import RolePatch from './RolePatch.astro';
 import ViewHud from './ViewHud.astro';
 import { ROLES, type Role } from '../../lib/roles';
 import { STAGES } from '../../lib/operations';
@@ -52,7 +52,7 @@ const serving = stages.filter((s) => s.on);
   <section class="cn-pane cn-viewer" aria-label="Viewer">
     <div class="cn-view">
       <div class="patch">
-        <Seal text={`${role.title} / Voyage 2030 / Suroguo / `} size={320} />
+        <RolePatch role={role.id} label={`${role.title} mission patch`} />
       </div>
     </div>
     <ViewHud mode="Mission patch" kicker={`Open role ${n}`} name={role.title} serial={`Posting SMC-2030-${n}`} cross={false} />
@@ -106,8 +106,7 @@ const serving = stages.filter((s) => s.on);
 <style>
   /* the patch sits in the space above the plate */
   .cn-view { container-type: size; }
-  .patch { position: relative; display: grid; place-items: center; width: min(60cqw, 62cqh); aspect-ratio: 1; translate: 0 -6cqh; }
-  .patch :global(.seal) { width: 100%; height: 100%; }
+  .patch { position: relative; display: grid; place-items: center; width: min(60cqw, 60cqh); aspect-ratio: 1; translate: 0 -8cqh; }
 
   .who { list-style: none; margin: 0; padding: 0; display: grid; }
   .who li {
