@@ -53,7 +53,6 @@ const serving = stages.filter((s) => s.on);
     <div class="cn-view">
       <div class="patch">
         <Seal text={`${role.title} / Voyage 2030 / Suroguo / `} size={320} />
-        <span class="patch-n" aria-hidden="true">{n}</span>
       </div>
     </div>
     <ViewHud mode="Mission patch" kicker={`Open role ${n}`} name={role.title} serial={`Posting SMC-2030-${n}`} cross={false} />
@@ -109,10 +108,6 @@ const serving = stages.filter((s) => s.on);
   .cn-view { container-type: size; }
   .patch { position: relative; display: grid; place-items: center; width: min(60cqw, 62cqh); aspect-ratio: 1; translate: 0 -6cqh; }
   .patch :global(.seal) { width: 100%; height: 100%; }
-  .patch-n {
-    position: absolute; font-family: var(--font-head); font-weight: 400; font-size: clamp(3rem, 14cqh, 7rem);
-    letter-spacing: -0.02em; color: var(--fg); font-variant-numeric: tabular-nums;
-  }
 
   .who { list-style: none; margin: 0; padding: 0; display: grid; }
   .who li {
