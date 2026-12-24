@@ -1,0 +1,78 @@
+---
+/**
+ * The recruitment pitch: the offer on the left, the crew board on the right. One dot per place on the crew, solid
+ * when taken, a hollow ring when open (one per open role, src/lib/recruitment.ts). Open rings breathe; on the tile's
+ * hover they turn scan blue. During the power-on the dots catch in a fixed scattered order. Opacity only, and
+ * nothing moves under reduced motion. The whole tile is the link (Desktop.astro), so the bar is a picture of one.
+ */
+import { COLS, seats } from '../../../lib/recruitment';
+import { ROLES } from '../../../lib/roles';
+
+const all = seats();
+const open = String(ROLES.length).padStart(2, '0');
+---
+<span class="v2-recruit">
+  <span class="grid">
+  <span class="pitch">
+    <span class="head">Forty-eight places.</span>
+    <span class="sub">One asteroid. Leaving September 2030.</span>
+    <span class="go">Claim a place<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h19M13 4l8 8-8 8" /></svg></span>
+  </span>
+  <span class="board">
+    <span class="seats" style={`--cols: ${COLS}`} aria-hidden="true">
+      {all.map((s) => <i class:list={['seat', { 'is-open': s.open }]} style={`--d: ${s.delay.toFixed(3)}`} />)}
+    </span>
+    <span class="readout"><b>{open}</b> places open</span>
+  </span>
+  </span>
+</span>
+
+<style>
+  .v2-recruit { align-self: stretch; width: 100%; display: flex; container-type: inline-size; }
+  .grid { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 1rem 1.5rem; }
+  .pitch { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; }
+  .head { font-family: var(--font-head); font-size: clamp(1.25rem, 2.5vw, 2.4rem); line-height: 1.05; color: var(--fg); }
+  .sub { margin-top: 0.3em; font-family: var(--font-head); font-size: clamp(0.95rem, 1.35vw, 1.3rem); line-height: 1.2; color: var(--accent); text-wrap: balance; }
+  .go {
+    margin-top: clamp(0.5rem, 1.6vh, 1rem); display: inline-flex; align-items: center; gap: 1.25rem;
+    padding: 0.6rem 0.85rem; outline: 1px solid var(--hair-strong); outline-offset: -1px;
+    font-family: var(--font-head); font-size: 1rem; line-height: 1; color: var(--fg);
+    transition: background-color 0.15s, color 0.15s;
+  }
+  .go svg { width: 1.05em; height: 1.05em; flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; }
+  :global(.v2-tile:hover) .go { background: var(--fg); color: var(--bg); outline-color: var(--fg); }
+  :global(html:not(.reduced)) .go svg { transition: transform 0.2s ease; }
+  :global(.v2-tile:hover) .go svg { transform: translateX(0.3em); }
+
+  .board { display: flex; flex-direction: column; align-items: flex-end; gap: 0.6rem; }
+  .seats {
+    --dot: clamp(0.4rem, 2.1cqi, 1rem); /* the board grows with the tile, up to 16 px dots */
+    display: grid; grid-template-columns: repeat(var(--cols), var(--dot)); gap: calc(var(--dot) * 0.65);
+  }
+  .seat { display: block; width: var(--dot); aspect-ratio: 1; border-radius: 50%; background: var(--fg); opacity: 0.8; }
+  .seat.is-open {
+    background: transparent; opacity: 1;
+    box-shadow: inset 0 0 0 1.5px var(--accent);
+    transition: box-shadow 0.15s, background-color 0.15s;
+  }
+  :global(.v2-tile:is(:hover, .is-linked)) .seat.is-open { box-shadow: inset 0 0 0 1.5px var(--scan); background: color-mix(in srgb, var(--scan) 25%, transparent); }
+  .readout { font-size: 0.75rem; letter-spacing: var(--track); text-transform: uppercase; color: var(--muted); }
+  .readout b { font-weight: 400; color: var(--fg); }
+
+  /* open rings breathe, each on its own beat */
+  :global(html:not(.reduced)) .seat.is-open { animation: seat-breathe 2.4s ease-in-out calc(var(--d) * -2.4s) infinite alternate; }
+  @keyframes seat-breathe { from { opacity: 1; } to { opacity: 0.45; } }
+  /* the power-on: every seat catches once, scattered over 700 ms, after the tile's own flicker starts */
+  :global(html.v2-boot:not(.reduced)) .seat { animation: seat-on 260ms steps(1, end) calc(320ms + var(--d) * 700ms) backwards; }
+  :global(html.v2-boot:not(.reduced)) .seat.is-open {
+    animation: seat-on 260ms steps(1, end) calc(320ms + var(--d) * 700ms) backwards,
+      seat-breathe 2.4s ease-in-out calc(1.3s + var(--d) * 0.6s) infinite alternate;
+  }
+  @keyframes seat-on { 0% { opacity: 0; } 40% { opacity: 0.5; } 60% { opacity: 0.05; } }
+
+  /* a narrow tile (the stacked layout on a phone): the board drops under the offer */
+  @container (max-width: 26rem) {
+    .grid { grid-template-columns: minmax(0, 1fr); }
+    .board { align-items: flex-start; }
+  }
+</style>

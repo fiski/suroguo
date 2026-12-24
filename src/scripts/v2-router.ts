@@ -85,7 +85,7 @@ function addStyles(doc: Document): Promise<unknown> {
 const DESK = matchMedia('(min-width: 64rem) and (min-height: 36rem)');
 /** The tile a section's window grows from when no tile was pressed. */
 const HOME: Record<SectionKey, string> = {
-  about: 'verse', missions: 'asteroid', operations: 'operations', careers: 'careers', voyage: 'countdown',
+  about: 'recruit', missions: 'asteroid', operations: 'operations', careers: 'careers', voyage: 'countdown',
   recital: 'recital', apply: 'careers',
 };
 let openedFrom: string | null = null; // data-tile of the tile the open window grew from

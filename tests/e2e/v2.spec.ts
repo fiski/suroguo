@@ -473,6 +473,18 @@ test('grid asteroid draws within its frame budget', async ({ page }) => {
   expect(drawn).toBeLessThanOrEqual(24 * 1.5 * 2); // capped at 24 fps
 });
 
+test('recruitment tile pitches the open places', async ({ page }) => {
+  const { ROLES } = await import('../../src/lib/roles');
+  await page.goto('/v2');
+  const tile = page.locator('[data-tile=recruit]');
+  await expect(tile).toHaveAttribute('href', '/v2/careers');
+  await expect(tile).toContainText('Forty-eight places.');
+  await expect(tile).toContainText('Claim a place');
+  await expect(tile).toContainText(`${String(ROLES.length).padStart(2, '0')} places open`);
+  await expect(tile.locator('.seat')).toHaveCount(48);
+  await expect(tile.locator('.seat.is-open')).toHaveCount(ROLES.length);
+});
+
 test('countdown tile ticks', async ({ page }) => {
   await page.goto('/v2');
   const tile = page.locator('[data-tile=countdown]');
@@ -484,15 +496,13 @@ test('countdown tile ticks', async ({ page }) => {
 test.describe('reduced motion', () => {
   test.use({ reducedMotion: 'reduce' });
   test('tiles are still under reduced motion', async ({ page }) => {
-    const { HERO_LINES } = await import('../../src/lib/typewriter');
     await page.goto('/v2');
     const names = await page.locator('[data-tile=telemetry] rect').evaluateAll((els) => els.map((e) => getComputedStyle(e).animationName));
     expect(names.length).toBeGreaterThan(40);
     expect(new Set(names)).toEqual(new Set(['none']));
-    const verse = page.locator('[data-tile=verse]');
-    for (const line of HERO_LINES) await expect(verse).toContainText(line);
-    await page.waitForTimeout(500);
-    for (const line of HERO_LINES) await expect(verse.getByText(line, { exact: true })).toBeVisible();
+    const seats = await page.locator('[data-tile=recruit] .seat').evaluateAll((els) => els.map((e) => getComputedStyle(e).animationName));
+    expect(seats).toHaveLength(48);
+    expect(new Set(seats)).toEqual(new Set(['none']));
   });
 });
 
