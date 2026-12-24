@@ -59,6 +59,7 @@ const MOUNTERS: Mounter[] = [
   { sel: '.ops #ops-scene', heavy: true, load: opsScene },
   { sel: '[data-ops-run]', heavy: false, load: () => import('./ops-sequence').then((m) => m.mountOpsSequence) },
   { sel: '[data-recital]', heavy: false, load: () => import('./recital-console').then((m) => m.mountRecital) },
+  { sel: '.role-patch[data-role]', heavy: false, load: () => import('./patch-motion').then((m) => m.mountRolePatch) },
   { sel: '[data-apply]', heavy: false, load: () => import('./apply-console').then((m) => m.mountApply) },
 ];
 
