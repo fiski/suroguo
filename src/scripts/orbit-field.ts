@@ -5,11 +5,13 @@
  * flow around itself and leaves a stretched clearing behind it. Short radial spikes breathe around Helios.
  *
  * Every position is computed in the vertex shader from the clock: the CPU sends one time uniform and three body
- * points a frame. Lines are drawn additively, so density is brightness. Runs at 30 fps at most, only while on
- * screen and not held (a v2 window over the field). Under reduced motion it draws one frame and stops.
+ * points a frame. Lines are drawn additively, so density is brightness. Runs at 30 fps at most on the shared tile loop
+ * (src/scripts/gl-tile.ts): only on screen, not under a v2 window, one still frame under reduced motion.
  */
 
-export interface OrbitFieldHandle { hold(on: boolean): void; stop(): void }
+import { compile, cssRgb, runLoop, tileContext, type TileHandle } from './gl-tile';
+
+export type OrbitFieldHandle = TileHandle;
 
 const FPS = 30;
 const TERRA = 1;          // orbit radii in scene units
@@ -173,43 +175,21 @@ const mul = (a: M4, b: M4): M4 => {
   return o;
 };
 
-const rgb = (css: string, fallback: [number, number, number]): [number, number, number] => {
-  const m = css.trim().match(/^#([0-9a-f]{6})$/i);
-  if (!m) return fallback;
-  const n = parseInt(m[1], 16);
-  return [(n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
-};
-
 /** Starts the disk on a canvas; null when WebGL is not there (the caller keeps its still). */
 export function startOrbitField(canvas: HTMLCanvasElement): OrbitFieldHandle | null {
-  const gl = canvas.getContext('webgl', { antialias: false, alpha: true, premultipliedAlpha: true, powerPreference: 'low-power' });
+  const gl = tileContext(canvas);
   if (!gl) return null;
-
-  const compile = (vs: string, fs: string) => {
-    const p = gl.createProgram()!;
-    for (const [type, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]] as const) {
-      const s = gl.createShader(type)!;
-      gl.shaderSource(s, src);
-      gl.compileShader(s);
-      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s) ?? 'shader');
-      gl.attachShader(p, s);
-    }
-    gl.linkProgram(p);
-    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p) ?? 'link');
-    return p;
-  };
   let prog: WebGLProgram, dots: WebGLProgram;
   try {
-    prog = compile(VERT, FRAG);
-    dots = compile(DOT_VERT, DOT_FRAG);
+    prog = compile(gl, VERT, FRAG);
+    dots = compile(gl, DOT_VERT, DOT_FRAG);
   } catch (err) {
     console.warn('orbit field: no shaders.', err);
     return null;
   }
 
-  const style = getComputedStyle(canvas);
-  const fg = rgb(style.getPropertyValue('--fg'), [0.925, 0.922, 0.91]);
-  const scan = rgb(style.getPropertyValue('--scan'), [0.41, 0.867, 0.875]);
+  const fg = cssRgb(canvas, '--fg', [0.925, 0.922, 0.91]);
+  const scan = cssRgb(canvas, '--scan', [0.41, 0.867, 0.875]);
 
   const field = buildField();
   const count = field.length / 6;
@@ -230,17 +210,14 @@ export function startOrbitField(canvas: HTMLCanvasElement): OrbitFieldHandle | n
 
   let view: M4 = new Float32Array(16);
   let dpr = 1, aspect = 1;
-  const resize = () => {
-    dpr = Math.min(devicePixelRatio || 1, 2);
-    const w = Math.max(1, Math.round(canvas.clientWidth * dpr)), h = Math.max(1, Math.round(canvas.clientHeight * dpr));
-    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
-    aspect = w / h;
+  const resize = (d: number) => {
+    dpr = d;
+    aspect = canvas.width / canvas.height;
     // a low camera on a wide tile, a higher one as the tile gets squarer, so the target's band always spans it
     const elev = Math.min(0.5, 0.22 + 0.45 / aspect);
     const dist = 3.7 + 2.4 / aspect;
     const eye = [0, Math.sin(elev) * dist, Math.cos(elev) * dist];
     view = mul(perspective((aspect > 2 ? 26 : 34) * Math.PI / 180, aspect, 0.1, 30), lookAt(eye, [0, 0, 0.35]));
-    if (!running) draw();
   };
 
   const bodyAt = (r: number, a0: number, t: number) => { const a = a0 + omega(r) * t; return [Math.cos(a) * r, Math.sin(a) * r]; };
@@ -290,44 +267,12 @@ export function startOrbitField(canvas: HTMLCanvasElement): OrbitFieldHandle | n
     gl.disableVertexAttribArray(aColor);
   };
 
-  const still = document.documentElement.classList.contains('reduced');
-  let running = false, held = false, visible = true, raf = 0, last = 0, stopped = false;
-  const tick = (now: number) => {
-    raf = requestAnimationFrame(tick);
-    if (now - last < 1000 / FPS - 2) return;
-    const dt = last ? Math.min((now - last) / 1000, 0.1) : 0;
-    last = now;
-    t += dt;
-    if (t > 4000) t -= 3600; // keeps float precision in the shader; the field jumps once an hour, unseen in the grain
-    draw();
-  };
-  const update = () => {
-    const go = !stopped && !still && !held && visible && !document.hidden;
-    if (go && !running) { running = true; last = 0; raf = requestAnimationFrame(tick); }
-    else if (!go && running) { running = false; cancelAnimationFrame(raf); }
-  };
-
-  const ro = new ResizeObserver(resize);
-  ro.observe(canvas);
-  const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; update(); });
-  io.observe(canvas);
-  document.addEventListener('visibilitychange', update);
-  const lost = (e: Event) => { e.preventDefault(); stopped = true; update(); };
-  canvas.addEventListener('webglcontextlost', lost);
-
-  resize();
-  draw();
-  update();
-
-  return {
-    hold(on) { held = on; update(); },
-    stop() {
-      stopped = true;
-      update();
-      ro.disconnect();
-      io.disconnect();
-      document.removeEventListener('visibilitychange', update);
-      canvas.removeEventListener('webglcontextlost', lost);
+  return runLoop({
+    canvas, fps: FPS, resize,
+    frame(dt) {
+      t += dt;
+      if (t > 4000) t -= 3600; // keeps float precision in the shader; the field jumps once an hour, unseen in the grain
+      draw();
     },
-  };
+  });
 }

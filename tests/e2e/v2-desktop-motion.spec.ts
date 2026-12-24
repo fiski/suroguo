@@ -57,8 +57,14 @@ test('a missions row lights the tile about that rock', async ({ page }) => {
 test('an operations row lights its telemetry segment', async ({ page }) => {
   await page.goto('/v2');
   await page.hover('.t-operations [data-link="stage:03"]');
-  await expect(page.locator('.t-telemetry g[data-link="stage:03"]')).toHaveClass(/is-linked/);
-  await expect(page.locator('.t-telemetry g.is-linked')).toHaveCount(1);
+  await expect(page.locator('.t-telemetry [data-link="stage:03"]')).toHaveClass(/is-linked/);
+  await expect(page.locator('.t-telemetry .is-linked')).toHaveCount(1);
+});
+
+test('a telemetry stretch lights its operations row', async ({ page }) => {
+  await page.goto('/v2');
+  await page.hover('.t-telemetry [data-link="stage:01"]');
+  await expect(page.locator('.t-operations [data-link="stage:01"]')).toHaveClass(/is-linked/);
 });
 
 test('focus lights like hover, and blur clears', async ({ page }) => {

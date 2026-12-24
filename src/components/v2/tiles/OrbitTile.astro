@@ -18,30 +18,10 @@
 </svg>
 
 <script>
-  import { startOrbitField, type OrbitFieldHandle } from '../../../scripts/orbit-field';
-  const w = window as unknown as { suroguoRevealed?: Promise<void> };
+  import { startOrbitField } from '../../../scripts/orbit-field';
+  import { mountTileCanvas } from '../../../scripts/gl-tile';
   const stage = document.querySelector<HTMLElement>('[data-orbit-field]');
-  let open = !!document.querySelector('.v2-desktop.is-open');
-  let handle: OrbitFieldHandle | null = null;
-  const start = () => {
-    if (!stage || handle) return;
-    const canvas = document.createElement('canvas');
-    canvas.className = 'v2-orbit-canvas';
-    stage.append(canvas);
-    handle = startOrbitField(canvas);
-    if (!handle) { canvas.remove(); stage.dataset.state = 'fallback'; return; }
-    handle.hold(open);
-    stage.dataset.state = 'live';
-  };
-  // one WebGL view at a time: a page loaded with a window open (which may run its own scene) starts the disk on the
-  // first close, once that wipe is done
-  if (!open) (w.suroguoRevealed ?? Promise.resolve()).then(() => { if (!open) start(); });
-  addEventListener('v2:window', (e) => {
-    const { detail } = e as CustomEvent<{ open: boolean; settled: Promise<unknown> }>;
-    open = detail.open;
-    handle?.hold(open);
-    if (!open && !handle) detail.settled.then(() => { if (!open) start(); });
-  });
+  if (stage) mountTileCanvas(stage, 'v2-orbit-canvas', startOrbitField);
 </script>
 
 <style>

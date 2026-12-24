@@ -1,8 +1,12 @@
 ---
 /**
- * About 80 bars, one scaleY keyframe, staggered by negative animation-delay. Still under reduced motion. The bars
- * come in five equal groups, one per operations stage in order (data-link, see src/lib/links.ts), so pointing at a
- * stage in the operations tile lights its stretch of the strip.
+ * The received signal as a streak field (src/scripts/telemetry-field.ts), drawn like the orbit disk and started the
+ * same way (mountTileCanvas, src/scripts/gl-tile.ts): once the page has arrived with no window open, held while a
+ * window covers the field.
+ *
+ * The strip comes in five equal stretches, one per operations stage in order (data-link, see src/lib/links.ts):
+ * an invisible segment over each fifth takes the pointer, and pointing at a stage in the operations tile lights its
+ * stretch of the trace. Without WebGL (or without scripts) about 80 CSS bars show instead, in the same five groups.
  */
 import { STAGES } from '../../../lib/operations';
 
@@ -15,10 +19,14 @@ const bars = Array.from({ length: N }, (_, i) => ({
 const per = Math.ceil(N / STAGES.length);
 const groups = STAGES.map((s, g) => ({ link: `stage:${s.n}`, bars: bars.map((b, i) => ({ ...b, i })).slice(g * per, (g + 1) * per) }));
 ---
+<div class="v2-tel-stage" data-state="static" data-telemetry-field aria-hidden="true"></div>
+<span class="v2-tel-segs" aria-hidden="true">
+  {STAGES.map((s, g) => <span data-link={`stage:${s.n}`} data-stretch={g}></span>)}
+</span>
 <svg class="v2-wave" viewBox="0 0 480 40" preserveAspectRatio="none" aria-hidden="true">
   <g fill="var(--hair-strong)">
-    {groups.map((g) => (
-      <g data-link={g.link}>
+    {groups.map((g, k) => (
+      <g data-stretch={k}>
         {g.bars.map((b) => (
           <rect x={b.i * 6} y={(20 - b.h / 2).toFixed(1)} width="2" height={b.h.toFixed(1)}
             style={`animation-delay:${b.delay.toFixed(2)}s;animation-duration:${b.dur.toFixed(1)}s`} />
@@ -28,14 +36,47 @@ const groups = STAGES.map((s, g) => ({ link: `stage:${s.n}`, bars: bars.map((b, 
   </g>
 </svg>
 
+<script>
+  import { startTelemetryField, type TelemetryFieldHandle } from '../../../scripts/telemetry-field';
+  import { mountTileCanvas } from '../../../scripts/gl-tile';
+  const stage = document.querySelector<HTMLElement>('[data-telemetry-field]');
+  const segs = [...document.querySelectorAll<HTMLElement>('.v2-tel-segs [data-stretch]')];
+  let handle: TelemetryFieldHandle | null = null;
+  // the lit segment (src/scripts/v2-links.ts sets .is-linked) brightens its stretch of the trace
+  const sync = () => handle?.lit(segs.findIndex((s) => s.classList.contains('is-linked')));
+  new MutationObserver(sync).observe(document.querySelector('.v2-tel-segs')!, { subtree: true, attributeFilter: ['class'] });
+  if (stage) mountTileCanvas(stage, 'v2-tel-canvas', (canvas) => {
+    handle = startTelemetryField(canvas);
+    sync();
+    return handle;
+  });
+</script>
+
 <style>
+  /* the stage covers the whole tile (the tile body is unpositioned for it, in Desktop.astro); the label sits over it */
+  .v2-tel-stage { position: absolute; inset: 0; pointer-events: none; }
+  .v2-tel-stage :global(.v2-tel-canvas) { position: absolute; inset: 0; width: 100%; height: 100%; display: block; animation: v2-tel-in 1.2s ease both; }
+  @keyframes v2-tel-in { from { opacity: 0; } }
+  /* five invisible fifths of the tile, one per stage, that take the pointer */
+  .v2-tel-segs { position: absolute; inset: 0; display: flex; }
+  .v2-tel-segs > span { flex: 1; }
+
   .v2-wave { width: 100%; height: 60%; }
   rect { transform-box: fill-box; transform-origin: center; animation: v2-bar ease-in-out infinite alternate; }
   @keyframes v2-bar { from { transform: scaleY(0.25); } to { transform: scaleY(1); } }
-  @media (prefers-reduced-motion: reduce) { rect { animation: none; } }
+  /* with scripts the bars only show (and run) when the trace cannot start */
+  :global(html.js) .v2-tel-stage:not([data-state='fallback']) ~ .v2-wave { visibility: hidden; }
+  :global(html.js) .v2-tel-stage:not([data-state='fallback']) ~ .v2-wave rect { animation: none; }
+  @media (prefers-reduced-motion: reduce) {
+    rect, .v2-tel-stage :global(.v2-tel-canvas) { animation: none; }
+  }
   :global(html.reduced) rect { animation: none; }
-  /* a lit stage (src/scripts/v2-links.ts): its bars brighten, the same fade as a tile's hover */
-  g[data-link] { transition: fill 0.15s; }
-  g.is-linked { fill: var(--fg); }
-  :global(html.reduced) g[data-link] { transition: none; }
+  /* a lit stage: its bars brighten, the same fade as a tile's hover */
+  g[data-stretch] { transition: fill 0.15s; }
+  :global(html.reduced) g[data-stretch] { transition: none; }
+  .v2-tel-segs:has([data-stretch='0'].is-linked) ~ .v2-wave g[data-stretch='0'],
+  .v2-tel-segs:has([data-stretch='1'].is-linked) ~ .v2-wave g[data-stretch='1'],
+  .v2-tel-segs:has([data-stretch='2'].is-linked) ~ .v2-wave g[data-stretch='2'],
+  .v2-tel-segs:has([data-stretch='3'].is-linked) ~ .v2-wave g[data-stretch='3'],
+  .v2-tel-segs:has([data-stretch='4'].is-linked) ~ .v2-wave g[data-stretch='4'] { fill: var(--fg); }
 </style>
