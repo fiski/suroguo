@@ -9,7 +9,7 @@
  */
 
 const SPACING = 6; // CSS px between dots, as in the press
-const RADIUS = 68; // CSS px, the patch around the pointer
+const RADIUS = 110; // CSS px, the patch around the pointer
 const PEAK = 0.5; // brightest a dot gets, at the pointer
 const LEAN = 2; // CSS px a dot near the pointer leans away from it
 const IN = 260; // ms to grow in
