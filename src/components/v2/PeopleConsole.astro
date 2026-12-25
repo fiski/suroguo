@@ -1,0 +1,171 @@
+---
+/**
+ * The People window as one console: the offices and the general enquiries on the left, and in the main pane the
+ * board and executive team as portrait cards over the directory of everyone else, grouped by office. No script
+ * (the router drops page scripts): it is a page of links. The cast is src/lib/people.ts. A card without a
+ * portrait draws a dotted head and shoulders in the asteroids' dot field; the grid and panes are the shared
+ * console (src/styles/v2-console.css), here two panes instead of the viewer, readout and strip.
+ */
+import { OFFICES, PEOPLE, ENQUIRIES, inOffice, telHref, type Person } from '../../lib/people';
+import '../../styles/v2-console.css';
+
+const pad = (n: number) => String(n).padStart(2, '0');
+const board = inOffice('board');
+const offices = OFFICES.filter((o) => o.id !== 'board').map((o) => ({ ...o, people: inOffice(o.id) }));
+const numberOf = (p: Person) => pad(PEOPLE.indexOf(p) + 1);
+const plainName = (name: string) => name.replace(/^Dr\.\s+/, '');
+const dated = (p: Person) => [p.born && `Born ${p.born}`, p.since && `chair since ${p.since}`].filter(Boolean).join(', ');
+---
+<div class="cn people">
+  <section class="cn-pane cn-left" aria-labelledby="offices-h">
+    <h1 class="sr-only">People</h1>
+    <p class="cn-label" id="offices-h">Offices <i>{pad(OFFICES.length)}</i></p>
+    <ul class="offices">
+      {OFFICES.map((o) => <li><span>{o.label}</span><span class="count">{inOffice(o.id).length}</span></li>)}
+    </ul>
+
+    <div class="enquiries">
+      <p class="cn-label">Enquiries</p>
+      <dl>
+        {ENQUIRIES.map((e) => <div><dt>{e.label}</dt><dd><a href={e.href}>{e.value}</a></dd></div>)}
+      </dl>
+    </div>
+  </section>
+
+  <section class="cn-pane cn-main" aria-labelledby="board-h">
+    <svg class="defs" width="0" height="0" aria-hidden="true">
+      <defs>
+        <pattern id="pp-dots" width="4" height="4" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.05" fill="#ecebe8" /></pattern>
+        <radialGradient id="pp-light" cx="38%" cy="28%" r="80%">
+          <stop offset="0" stop-color="#fff" /><stop offset="0.6" stop-color="#777" /><stop offset="1" stop-color="#111" />
+        </radialGradient>
+        <mask id="pp-shade"><rect x="-25" width="250" height="250" fill="url(#pp-light)" /></mask>
+        <g id="pp-bust">
+          <ellipse cx="100" cy="88" rx="40" ry="50" />
+          <path d="M84 130 L84 152 Q100 160 116 152 L116 130 Z" />
+          <path d="M20 250 Q22 178 70 162 Q86 156 100 170 Q114 156 130 162 Q178 178 180 250 Z" />
+        </g>
+      </defs>
+    </svg>
+
+    <p class="cn-label" id="board-h">Board &amp; executive <i>{pad(board.length)}</i></p>
+    <ul class="cards">
+      {board.map((p) => (
+        <li class="people-card">
+          <div class="portrait">
+            {p.portrait
+              ? <img src={p.portrait} alt={`Portrait of ${p.name}`} loading="lazy" />
+              : <svg viewBox="-25 0 250 250" aria-hidden="true"><use href="#pp-bust" fill="url(#pp-dots)" mask="url(#pp-shade)" /></svg>}
+          </div>
+          <h2 class="card-name">{p.name}</h2>
+          <p class="card-title">{p.title}</p>
+          <p class="card-dated">{dated(p)}</p>
+          {p.email && <a class="cn-cta card-mail" href={`mailto:${p.email}`} aria-label={`Email ${plainName(p.name)}`}>Email</a>}
+        </li>
+      ))}
+    </ul>
+
+    <table class="directory">
+      <caption class="sr-only">Directory</caption>
+      <thead>
+        <tr><th scope="col"><span class="sr-only">Number</span></th><th scope="col">Name</th><th scope="col">Title</th><th scope="col">Based</th><th scope="col">Email</th><th scope="col">Phone</th></tr>
+      </thead>
+      {offices.map((o) => (
+        <tbody>
+          <tr class="group"><th scope="rowgroup" colspan="6">{o.label}</th></tr>
+          {o.people.map((p) => (
+            <tr class="people-row">
+              <td class="n">{numberOf(p)}</td>
+              <th scope="row" class="name">{p.name}</th>
+              <td class="title">{p.title}</td>
+              <td class="based">{p.based}</td>
+              <td>{p.email && <a href={`mailto:${p.email}`}>{p.email}</a>}</td>
+              <td>{p.phone && <a class="phone" href={telHref(p.phone)}>{p.phone}</a>}</td>
+            </tr>
+          ))}
+        </tbody>
+      ))}
+    </table>
+  </section>
+</div>
+
+<style>
+  .offices { list-style: none; margin: 0.75rem 0 0; padding: 0; }
+  .offices li {
+    display: flex; justify-content: space-between; gap: 1rem; padding: 0.6rem 0; border-top: var(--rule);
+    letter-spacing: 0.08em; text-transform: uppercase;
+  }
+  .offices li:last-child { border-bottom: var(--rule); }
+  .offices .count { color: var(--muted); font-variant-numeric: tabular-nums; }
+
+  .enquiries { margin-top: auto; padding-top: 1.75rem; }
+  .enquiries dl { margin: 0.6rem 0 0; display: grid; gap: 0.7rem; }
+  .enquiries dt { color: var(--muted); letter-spacing: var(--track); text-transform: uppercase; font-size: 0.6875rem; }
+  .enquiries dd { margin: 0.15rem 0 0; }
+
+  .people a { color: var(--fg); text-decoration: none; }
+  .people a:not(.cn-cta):hover { color: var(--scan); }
+  .people a:focus-visible { outline: 1px solid var(--accent); outline-offset: 2px; }
+
+  .cn-main { padding: 0.75rem 0.9rem 1rem; }
+  .defs { position: absolute; }
+
+  .cards {
+    list-style: none; margin: 0.75rem 0 1.1rem; padding: 0;
+    display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.9rem;
+  }
+  .portrait { aspect-ratio: 1; border: var(--rule); background: #050505; overflow: hidden; }
+  .portrait svg, .portrait img { display: block; width: 100%; height: 100%; }
+  .portrait img { object-fit: cover; }
+  .card-name { margin: 0.6rem 0 0.1rem; font-family: var(--font-head); font-weight: 400; font-size: 1.125rem; line-height: 1.15; letter-spacing: 0; text-transform: none; }
+  .card-title { margin: 0; max-width: none; color: var(--muted); font-family: var(--font-head); font-size: 0.875rem; line-height: 1.3; }
+  .card-dated { margin: 0.3rem 0 0; color: var(--hair-strong); font-size: 0.6875rem; letter-spacing: 0.06em; }
+  .card-mail { margin-top: 0.55rem; padding: 0.35rem 0.6rem; }
+
+  .directory { width: 100%; border-collapse: collapse; font-size: 0.75rem; }
+  .directory th, .directory td { padding: 0.45rem 0.9rem 0.45rem 0; text-align: left; vertical-align: baseline; font-weight: 400; }
+  .directory thead th { padding-top: 0; color: var(--muted); letter-spacing: var(--track); text-transform: uppercase; font-size: 0.6875rem; }
+  .directory .group th { padding: 0.75rem 0 0.3rem; color: var(--hair-strong); letter-spacing: var(--track); text-transform: uppercase; font-size: 0.6875rem; border-bottom: var(--rule); }
+  .directory .people-row > * { border-bottom: var(--rule); }
+  .directory .n { width: 2.6ch; color: var(--muted); }
+  .directory .name { font-family: var(--font-head); font-size: 1rem; white-space: nowrap; }
+  .directory .based, .directory .phone { color: var(--muted); }
+  .directory .phone { white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+  /* desktop: two panes, the offices and the people; the people pane scrolls inside when the window is short */
+  @media (min-width: 64rem) and (min-height: 36rem) {
+    .people {
+      grid-template-columns: minmax(16rem, 1fr) minmax(0, 3.1fr);
+      grid-template-rows: minmax(0, 1fr);
+      grid-template-areas: 'left main';
+    }
+    .cn-main {
+      grid-area: main; overflow: auto;
+      scrollbar-width: thin; scrollbar-color: var(--hair-strong) transparent;
+    }
+  }
+  @media (min-width: 64rem) and (min-height: 36rem) and (max-height: 50rem) {
+    .cards { margin-bottom: 0.9rem; }
+    .directory th, .directory td { padding-block: 0.35rem; }
+    .directory .group th { padding-top: 0.6rem; }
+  }
+
+  /* below: the panes stack and the page scrolls; three cards a row, then two; directory rows fold */
+  @media not ((min-width: 64rem) and (min-height: 36rem)) {
+    .cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .enquiries { margin-top: 0; }
+    /* the people first, the offices and enquiries after them */
+    .cn-main { order: -1; }
+  }
+  @media (max-width: 48rem) {
+    .directory thead { display: none; }
+    .directory .people-row { display: grid; grid-template-columns: 2.6ch 1fr; column-gap: 0.75rem; padding: 0.6rem 0; border-bottom: var(--rule); }
+    .directory .people-row > * { border: 0; padding: 0.1rem 0; grid-column: 2; white-space: normal; }
+    .directory .people-row > .n { grid-column: 1; grid-row: 1; }
+    .directory, .directory tbody, .directory .group { display: block; }
+    .directory .group th { display: block; }
+  }
+  @media (max-width: 30rem) {
+    .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+</style>

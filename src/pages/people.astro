@@ -1,0 +1,13 @@
+---
+import V2Base from '../layouts/V2Base.astro';
+import Desktop from '../components/v2/Desktop.astro';
+import Window from '../components/v2/Window.astro';
+import PeopleConsole from '../components/v2/PeopleConsole.astro';
+---
+<V2Base title="People" description="The board, the executive team and how to reach Suroguo.">
+  <Desktop open>
+    <Window crumbs={['PEOPLE']} status="/people" fill>
+      <PeopleConsole />
+    </Window>
+  </Desktop>
+</V2Base>

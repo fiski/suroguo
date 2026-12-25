@@ -11,6 +11,7 @@ const links = [
   { href: '/missions', label: 'Missions' },
   { href: '/operations', label: 'Operations' },
   { href: '/careers', label: 'Careers' },
+  { href: '/people', label: 'People' },
 ];
 const path = Astro.url.pathname;
 ---
@@ -89,7 +90,7 @@ const path = Astro.url.pathname;
   /* not enough room in the last column for both */
   @media (max-width: 80rem) { .badge { display: none; } }
 
-  /* phones and narrow tablets: wordmark and button on top, the four links spread across underneath */
+  /* phones and narrow tablets: wordmark and button on top, the five links spread across underneath */
   @media (max-width: 40rem) {
     .site-header { display: block; padding-top: 0.8rem; }
     nav { display: block; margin-top: 0.4rem; } /* keeps its box (and landmark); the button is positioned on its own */
@@ -102,5 +103,7 @@ const path = Astro.url.pathname;
   @media (max-width: 30rem) {
     .name { font-size: 1rem; }
     nav a { letter-spacing: 0.1em; }
+    /* five links across a phone: the smallest label size, so they keep a gap between them */
+    ul a { font-size: 0.6875rem; letter-spacing: 0.08em; }
   }
 </style>

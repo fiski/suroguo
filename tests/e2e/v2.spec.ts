@@ -22,15 +22,49 @@ test('desktop does not scroll', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test('index column lists the five sections and the staff clue', async ({ page }) => {
+test('index column lists the six sections and the staff clue', async ({ page }) => {
   const errors = errorsOf(page);
   await page.goto('/corporate');
-  await expect(page.locator('.v2-index ol a[href^="/"]')).toHaveCount(5);
+  await expect(page.locator('.v2-index ol a[href^="/"]')).toHaveCount(6);
   await expect(page.locator('.v2-index a.v2-recital')).toHaveAttribute('href', '/recital');
   await expect(page.locator('a[data-clue="portal-entry"]')).toBeVisible();
   await expect(page.locator('.v2-index-foot a[href="/credits"]')).toBeVisible();
   await expect(page.locator('.v2-window')).toHaveCount(0);
   expect(errors).toEqual([]);
+});
+
+test('the people window lists the board and the directory', async ({ page }) => {
+  const errors = errorsOf(page);
+  await page.goto('/corporate');
+  await page.click('.v2-index a[href="/people"]');
+  await expect(page).toHaveURL(/\/people\/?$/);
+  const win = page.locator('.v2-window');
+  await expect(win).toContainText('SYS / PEOPLE');
+  await expect(page.locator('.people-card')).toHaveCount(6);
+  await expect(page.locator('.people-row')).toHaveCount(6);
+  await expect(page.getByText('Kenji Moriyama')).toBeVisible();
+  await expect(page.locator('.people-card', { hasText: 'Kenji Moriyama' }).locator('a[href^="mailto:"]')).toHaveCount(0);
+  await expect(page.locator('a[aria-label="Email Mei-Ling Chao"]')).toHaveAttribute('href', 'mailto:m.chao@suroguo.example');
+  for (const href of await page.locator('.people a[href^="mailto:"]').evaluateAll((as) => as.map((a) => a.getAttribute('href')))) {
+    expect(href).toMatch(/@suroguo\.example$/);
+  }
+  const tels = await page.locator('.people a[href^="tel:"]').evaluateAll((as) => as.map((a) => a.getAttribute('href')));
+  expect(tels.length).toBeGreaterThan(6);
+  for (const href of tels) expect(href).toMatch(/^tel:\+467017406(0[5-9]|[1-9]\d)$/);
+  await expect(page.locator('.people a[href^="/portal"]')).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test('the header links to People', async ({ page }) => {
+  await page.goto('/people');
+  await expect(page.locator('.site-header a[href="/people"]')).toHaveAttribute('aria-current', 'page');
+});
+
+test('a short window scrolls the people pane, not the page', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 640 });
+  await page.goto('/people');
+  const { sh, ih } = await page.evaluate(() => ({ sh: document.documentElement.scrollHeight, ih: innerHeight }));
+  expect(sh).toBeLessThanOrEqual(ih);
 });
 
 test('careers tile opens the careers window', async ({ page }) => {
@@ -187,7 +221,7 @@ const OPEN_ROWS = INDEX.filter((r) => ROUTES.includes(r.href));
 test('every index row has a route', () => {
   expect(OPEN_ROWS.length).toBe(INDEX.length);
 });
-const CRUMB: Record<string, string> = { about: 'ABOUT', missions: 'MISSIONS', operations: 'OPERATIONS', careers: 'CAREERS', voyage: 'VOYAGE 2030' };
+const CRUMB: Record<string, string> = { about: 'ABOUT', missions: 'MISSIONS', operations: 'OPERATIONS', careers: 'CAREERS', voyage: 'VOYAGE 2030', people: 'PEOPLE' };
 for (const row of OPEN_ROWS) {
   test(`every window opens from its index row: ${row.label}`, async ({ page }) => {
     const errors = errorsOf(page);
