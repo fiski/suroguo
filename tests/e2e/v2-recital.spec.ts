@@ -103,7 +103,7 @@ test('the sign-up form stays locked until the Recital is taken', async ({ page }
   await expect(page.getByLabel('Full name')).toBeDisabled();
   await expect(page.getByRole('button', { name: /sign up/i }).last()).toBeDisabled();
   await expect(page.locator('input[name="role"]').first()).toBeDisabled();
-  await expect(page.locator('.recital-on-file a[href="/v2/recital"]')).toBeVisible();
+  await expect(page.locator('.booth .lock a[href="/v2/recital"]')).toBeVisible();
 });
 
 test.describe('after the Recital', () => {

@@ -2,7 +2,7 @@
  * The sign-up form in the v2 console (src/components/v2/ApplyConsole.astro). Same rules as /apply: the Recital's
  * result reaches the form only through localStorage; where storage works and no Recital is on file, the form is
  * locked; where storage is blocked it is not (we cannot know). Off baseline is placed on file, not thanked for
- * heroism. Nothing is sent anywhere. While you type, the crew file in the viewer prints what you give it: a file
+ * heroism. Nothing is sent anywhere. While you type, the crew file in the readout prints what you give it: a file
  * number, a profile contour and a hex dump, all seeded by your name. A mount function (v2-mounts.ts).
  */
 import { loadRecital } from '../lib/recital';
@@ -49,7 +49,6 @@ export function mountApply(root: HTMLElement): () => void {
   radios.forEach((r) => { r.disabled = locked; });
   form.dataset.locked = String(locked);
   if (recital && !recital.within) {
-    $('thanks-label').textContent = 'Placed on file';
     $('thanks-line').textContent = 'Your application has been placed on file. Thank you for your interest in mankind’s future.';
     $('stamp-word').textContent = 'Placed on file';
   }
@@ -81,7 +80,6 @@ export function mountApply(root: HTMLElement): () => void {
       lastSeed = key;
       const no = n ? String(Math.floor(seed(`crew:${key}`)() * 9000) + 1000) : '0000';
       $('file-no').textContent = `SMC-2030-${no}`;
-      $('thanks-no').textContent = n ? `SMC-2030-${no}` : '';
       const g = $('contour');
       g.replaceChildren(...(n ? contours(`crew:${key}`, 100, 100, 84, 7) : []).map((d) => {
         const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
@@ -116,7 +114,7 @@ export function mountApply(root: HTMLElement): () => void {
     radios.forEach((r) => { r.disabled = true; });
     form.hidden = true;
     file.setAttribute('data-filed', '');
-    root.querySelector('.view-hud .mode')!.textContent = 'Crew file / Filed';
+    root.querySelector('.view-hud .mode')!.textContent = 'Application / Filed';
     draw();
     const confirmation = $('confirmation');
     confirmation.hidden = false;
