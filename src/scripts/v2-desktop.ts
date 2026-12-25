@@ -1,8 +1,8 @@
 /**
  * v2 desktop behaviour (window swaps themselves: src/scripts/v2-router.ts):
- *   - pointing at a tile (mouse or pen) washes a faint dot field across it from where the pointer came in
- *     (src/scripts/v2-press.ts); not under reduced motion, not on the tile already open, not while a window covers
- *     the tiles.
+ *   - while a mouse or pen is over a tile, the press's dot matrix shows through in a soft patch around the pointer
+ *     (src/scripts/v2-halo.ts); a press takes over from it. Not under reduced motion, not on the tile already open,
+ *     not while a window covers the tiles.
  *   - pressing a tile lights it from the pointer (src/scripts/v2-press.ts) on pointerdown, so the reaction comes
  *     before the click; a keyboard activation lights it from the middle. A plain left click then follows the
  *     link 260 ms after the press (or at once, when the button was held longer);
@@ -20,7 +20,8 @@
  *     /v2 after closing, focus returns to the index row of the window just closed.
  */
 import { sectionOf, returnTo } from '../lib/v2';
-import { press, hover, clearPress } from './v2-press';
+import { press, clearPress } from './v2-press';
+import { haloStart, haloMove, haloEnd, haloClear } from './v2-halo';
 import { go, isRoute, prefetch, arrive } from './v2-router';
 import './v2-links';
 
@@ -42,17 +43,27 @@ document.addEventListener('pointerdown', (e) => {
   if (!tile || !plain(e) || tile.getAttribute('aria-current') === 'page') return;
   prefetch(tile.href);
   if (root.classList.contains('reduced')) return;
+  haloClear();
   press(tile, e.clientX, e.clientY);
   pressed = { tile, at: e.timeStamp };
 });
 
-document.addEventListener('pointerover', (e) => {
-  if (e.pointerType === 'touch' || root.classList.contains('reduced')) return;
+const haloTile = (e: PointerEvent) => {
+  if (e.pointerType === 'touch' || root.classList.contains('reduced')) return null;
   const tile = (e.target as Element | null)?.closest<HTMLAnchorElement>('a.v2-tile');
-  if (!tile || (e.relatedTarget instanceof Node && tile.contains(e.relatedTarget))) return; // moving inside it
-  if (tile.getAttribute('aria-current') === 'page' || tile.closest('.v2-desktop.is-open')) return;
-  hover(tile, e.clientX, e.clientY);
+  if (!tile || tile.getAttribute('aria-current') === 'page' || tile.closest('.v2-desktop.is-open')) return null;
+  return tile;
+};
+document.addEventListener('pointerover', (e) => {
+  const tile = haloTile(e);
+  if (tile && !(pressed?.tile === tile && e.timeStamp - pressed.at < 1000)) haloStart(tile, e.clientX, e.clientY);
 });
+document.addEventListener('pointermove', (e) => { if (haloTile(e)) haloMove(e.clientX, e.clientY); });
+document.addEventListener('pointerout', (e) => {
+  const tile = (e.target as Element | null)?.closest('a.v2-tile');
+  if (tile && !(e.relatedTarget instanceof Node && tile.contains(e.relatedTarget))) haloEnd();
+});
+addEventListener('v2:window', haloClear);
 
 // hovering or focusing a desktop link fetches its page, so the click does not wait on the network
 const early = (e: Event) => {
@@ -90,7 +101,7 @@ document.addEventListener('click', (e) => {
   // a click with no press just before it (Enter on a focused tile) lights the tile from its middle; the delay
   // counts from the press, so the time the button was held is not added on top of it
   let wait = DELAY;
-  if (pressed?.tile !== tile || e.timeStamp - pressed.at > 1000) press(tile);
+  if (pressed?.tile !== tile || e.timeStamp - pressed.at > 1000) { haloClear(); press(tile); }
   else wait = Math.max(0, DELAY - (e.timeStamp - pressed.at));
   pressed = null;
   cancel();
@@ -129,6 +140,7 @@ addEventListener('pageshow', (e) => {
   if (!e.persisted) return;
   cancel();
   clearPress();
+  haloClear();
   // left mid power-on: the timer may not have run, and the desktop must not come back half lit
   root.classList.remove('v2-boot');
 });
