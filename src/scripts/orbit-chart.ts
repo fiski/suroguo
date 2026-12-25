@@ -2,7 +2,8 @@
  * The orbit chart's motion (src/components/OrbitDiagram.astro): with `intro`, the chart draws in when it first comes
  * on screen, then plays the voyage on a loop; without it (a v2 window, which arrives drawn) the loop starts at once.
  * The clock only runs while the chart is on screen. Under reduced motion nothing moves: the markup is the plan.
- * Returns a stop function.
+ * The turning belt is drawn on a canvas under the SVG (mountBelt): turned as SVG groups, its 2600 dots made the
+ * browser repaint the whole chart every frame. Returns a stop function.
  */
 import { animate, stagger, svg, utils } from 'animejs';
 import {
@@ -16,6 +17,7 @@ export function mountOrbitChart(chart: HTMLElement, { intro = true }: { intro?: 
     const q = <T extends Element>(sel: string) => chart.querySelector<T>(sel)!;
     // the chart's frame in its own units (OrbitDiagram crops it for the v2 console); labels are placed against it
     const vb = (chart.dataset.vb ?? `0 0 ${W} ${H}`).split(' ').map(Number);
+    const belt = mountBelt(chart, vb);
     const lines = svg.createDrawable(chart.querySelectorAll<SVGPathElement>('[data-orbit]'));
     const fade = chart.querySelectorAll<Element>('[data-orbit-fade]');
     const late = chart.querySelectorAll<Element>('[data-orbit-late]');
@@ -39,7 +41,6 @@ export function mountOrbitChart(chart: HTMLElement, { intro = true }: { intro?: 
     const mars = q<SVGCircleElement>('.planet.mars');
     const marsLbl = q<HTMLElement>('.mars-lbl');
     const jupiter = q<SVGCircleElement>('.planet.jupiter');
-    const bands = [...chart.querySelectorAll<SVGGElement>('g.band')].map((el) => ({ el, rate: 360 / period(Number(el.dataset.au)) }));
 
     const at = (p: { x: number; y: number }) => `translate(${f(p.x)} ${f(p.y)})`;
     const place = (el: HTMLElement, l: ReturnType<typeof bodyLabelAt>) => {
@@ -73,7 +74,7 @@ export function mountOrbitChart(chart: HTMLElement, { intro = true }: { intro?: 
       mars.setAttribute('transform', at(polar(MARS.au, ma)));
       place(marsLbl, bodyLabelAt(MARS.au, ma, 0.2));
       jupiter.setAttribute('transform', at(polar(JUPITER.au, JUPITER.a0 + 14 + (360 * day) / period(JUPITER.au))));
-      for (const b of bands) b.el.setAttribute('transform', `rotate(${f(b.rate * day)} ${S.x} ${S.y})`);
+      belt.draw(day);
     };
 
     // one loop: fly (eased so departure and arrival read), lock on, fade out, reset to departure day, fade in, hold
@@ -130,9 +131,75 @@ export function mountOrbitChart(chart: HTMLElement, { intro = true }: { intro?: 
       io.disconnect();
       clearTimeout(timer);
       for (const a of anims) a.revert();
+      belt.stop();
     };
   } catch (err) {
     console.warn('Orbit chart motion disabled.', err);
     return () => {};
   }
+}
+
+/**
+ * The main belt on a canvas under the chart's SVG, in place of its SVG bands (kept in the markup for no-JS and
+ * reduced motion). Each 0.1 AU band turns about the Sun at its own orbital rate; dots keep the bands' sizes,
+ * opacities and colour, read from the SVG once. draw(day) paints the belt as it stands on that ambient day.
+ */
+function mountBelt(chart: HTMLElement, vb: number[]) {
+  const groups = [...chart.querySelectorAll<SVGGElement>('g.band')];
+  const bands = groups.map((g) => ({
+    rate: (360 / period(Number(g.dataset.au))) * (Math.PI / 180),
+    sizes: [...g.querySelectorAll<SVGPathElement>('path.belt')].map((p) => {
+      const cs = getComputedStyle(p);
+      const pts = [...(p.getAttribute('d') ?? '').matchAll(/M(-?[\d.]+) (-?[\d.]+)/g)].map((m) => [Number(m[1]), Number(m[2])]);
+      return { pts, w: parseFloat(cs.strokeWidth) || 1, alpha: Number(cs.opacity), color: cs.stroke };
+    }),
+  }));
+
+  const canvas = document.createElement('canvas');
+  canvas.className = 'belt-canvas';
+  canvas.dataset.orbitFade = '';
+  canvas.setAttribute('aria-hidden', 'true');
+  canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none';
+  chart.querySelector('svg')!.before(canvas);
+  for (const g of groups) g.style.display = 'none';
+  const ctx = canvas.getContext('2d')!;
+
+  let k = 0, day = 0;
+  const draw = (d: number) => {
+    day = d;
+    if (!k) return;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    for (const b of bands) {
+      const a = b.rate * day, c = Math.cos(a), s = Math.sin(a);
+      // chart units to device pixels, turned by a about the Sun
+      ctx.setTransform(k * c, k * s, -k * s, k * c,
+        k * (S.x - vb[0]) - k * (c * S.x - s * S.y), k * (S.y - vb[1]) - k * (s * S.x + c * S.y));
+      for (const z of b.sizes) {
+        const r = (z.w * devicePixelRatio) / 2 / k;
+        ctx.beginPath();
+        for (const [x, y] of z.pts) { ctx.moveTo(x + r, y); ctx.arc(x, y, r, 0, 2 * Math.PI); }
+        ctx.globalAlpha = z.alpha;
+        ctx.fillStyle = z.color;
+        ctx.fill();
+      }
+    }
+  };
+  const ro = new ResizeObserver(() => {
+    const w = canvas.clientWidth, h = canvas.clientHeight, dpr = devicePixelRatio;
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+    k = (w * dpr) / vb[2];
+    draw(day);
+  });
+  ro.observe(canvas);
+
+  return {
+    draw,
+    stop() {
+      ro.disconnect();
+      canvas.remove();
+      for (const g of groups) g.style.display = '';
+    },
+  };
 }
