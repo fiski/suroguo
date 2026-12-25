@@ -7,7 +7,7 @@ import '../styles/global.css';
 /** The shared <head> contents for every layout. noindex keeps a page out of search. */
 interface Props { title: string; description: string; noindex?: boolean }
 const { title, description, noindex = false } = Astro.props;
-const fullTitle = title === 'Suroguo' ? title : `${title} — Suroguo`;
+const fullTitle = title === 'Suroguo' ? title : `${title} / Suroguo`;
 ---
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
