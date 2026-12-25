@@ -24,6 +24,7 @@ import { press, clearPress } from './v2-press';
 import { haloStart, haloMove, haloEnd, haloClear } from './v2-halo';
 import { go, isRoute, prefetch, arrive } from './v2-router';
 import './v2-links';
+import './recital-panel';
 
 const root = document.documentElement;
 const DELAY = 260;

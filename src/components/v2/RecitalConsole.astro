@@ -1,7 +1,8 @@
 ---
 /**
- * The v2 Recital window as a console. The stanza and the instructions on the left; the examiner in the viewer (the
- * line it speaks, your answer under it, and once the last line is answered the verdict in its place); the readout
+ * The v2 Recital window as a console. The instructions and where the lines come from on the left; the examiner in
+ * the viewer (before you begin, Tennyson's lines whole with the start bar under them; then the line it speaks, your
+ * answer under it; once the last line is answered, the verdict in its place); the readout
  * on the right (line, baseline, deviations, recall, the track of dots, the transcript); and along the bottom the
  * trace: one bar per line, its height the time to your first keystroke, against the line where an answer turns
  * slow. The run itself is src/scripts/recital-console.ts, mounted by v2-mounts.ts. Scoring is lib/recital.ts,
@@ -17,10 +18,11 @@ const total = pad(PROMPTS.length);
 ---
 <div class="cn recital" data-recital data-state="ready">
   <section class="cn-pane cn-left" aria-label="Stanza">
-    <p class="cn-label">Recital <i>Ulysses, 1842</i></p>
-    <blockquote class="stanza">
-      {STANZA.map((l) => <p>{l}</p>)}
-    </blockquote>
+    <p class="cn-label">Recital <i>Suitability</i></p>
+    <div class="cn-block lines">
+      <p class="cn-block-head"><span>The lines</span><b>Ulysses, 1842</b></p>
+      <p class="note">A sailor wrote these lines as an old man, about one more voyage.</p>
+    </div>
 
     <div class="cn-brief">
       <p class="cn-brief-label">Suitability / {total} lines</p>
@@ -36,12 +38,14 @@ const total = pad(PROMPTS.length);
     <ViewHud mode="Suitability / Examiner" cross={false} />
     <div class="cn-view booth">
       <div class="ready" data-r="ready">
-        <p class="cue">The examiner is ready.</p>
+        <blockquote class="stanza">
+          {STANZA.map((l) => <p>{l}</p>)}
+        </blockquote>
         <button class="begin" type="button" data-r="start" disabled>
           <span>Begin the Recital</span>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h19M13 4l8 8-8 8" /></svg>
         </button>
-        <noscript><p class="cue small">The Recital requires JavaScript.</p></noscript>
+        <noscript><p class="nojs">The Recital requires JavaScript.</p></noscript>
       </div>
 
       <div class="run" data-r="run" hidden>
@@ -108,22 +112,22 @@ const total = pad(PROMPTS.length);
 <style>
   .recital { --cols: minmax(17rem, 1fr) minmax(0, 2fr) minmax(16rem, 0.95fr); }
 
-  /* ---- left: Tennyson's lines, the close in accent ---- */
-  .stanza { margin: 0.9rem 0 0; }
-  .stanza p {
-    margin: 0; max-width: none; padding-left: 1em; text-indent: -1em;
-    font-family: var(--font-head); font-size: clamp(0.95rem, 1.1vw, 1.1rem); line-height: 1.3; color: var(--muted);
-  }
-  .stanza p:last-child { color: var(--accent); }
+  /* ---- left: where the lines come from ---- */
+  .lines .note { margin: 0; max-width: none; color: var(--muted); font-family: var(--font-head); font-size: 0.9375rem; line-height: 1.45; }
 
   /* ---- viewer: the booth ---- */
   .booth { inset: 3rem clamp(1.5rem, 5cqw, 4rem) 2.5rem; place-items: center start; }
   .booth > [hidden] { display: none; }
-  .ready, .run, .result { width: 100%; max-width: 40rem; }
-  .cue { margin: 0 0 1.25rem; font-family: var(--font-head); font-size: clamp(1.4rem, 2.6cqw, 2.2rem); line-height: 1.15; color: var(--muted); max-width: none; }
-  .cue.small { font-size: 0.875rem; }
+  .run, .result { width: 100%; max-width: 40rem; }
+  /* ready: Tennyson's lines whole, one verse line to a line, sized to the booth (the longest is about 21.5 of its
+     em), the close in accent; the start bar under them as wide as they are, as on /recital */
+  .ready { --st: clamp(0.85rem, calc((100cqw - 2 * clamp(1.5rem, 5cqw, 4rem)) / 22.5), 2.1rem); width: max-content; max-width: 100%; }
+  .nojs { margin: 1rem 0 0; font-family: var(--font-head); color: var(--muted); font-size: 0.875rem; }
+  .stanza { margin: 0 0 clamp(1.5rem, 4cqh, 2.5rem); }
+  .stanza p { margin: 0; max-width: none; white-space: nowrap; font-family: var(--font-head); font-size: var(--st); line-height: 1.22; }
+  .stanza p:last-child { color: var(--accent); }
   .begin {
-    display: flex; align-items: center; justify-content: space-between; gap: 2rem; width: 100%; max-width: 28rem;
+    display: flex; align-items: center; justify-content: space-between; gap: 2rem; width: 100%;
     padding: 1.1rem 1.4rem; border: 0; background: var(--fg); color: var(--bg); cursor: pointer;
     font-family: var(--font-head); font-size: clamp(1.15rem, 1.8cqw, 1.5rem); line-height: 1;
   }
@@ -212,7 +216,7 @@ const total = pad(PROMPTS.length);
 
   @media (min-width: 64rem) and (min-height: 36rem) and (max-height: 50rem) {
     .trace { height: 4rem; }
-    .stanza p { font-size: 0.9375rem; }
+    .stanza { margin-bottom: 1.25rem; }
     .recital .cn-brief-body p:not(.lead) { display: none; }
   }
   @media not ((min-width: 64rem) and (min-height: 36rem)) {

@@ -37,7 +37,8 @@ const rock = missions.find((m) => m.data.model) ?? missions[0];
     <a class="v2-recital" href="/v2/recital" data-tile="recital" aria-current={current === 'recital' ? 'page' : undefined}>
       <span class="v2-label">Recital <i>/ Suitability</i></span>
       <span class="v2-recital-verse">{STANZA.at(-1)}</span>
-      <span class="v2-recital-go">Take the Recital<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h19M13 4l8 8-8 8" /></svg></span>
+      <span class="v2-recital-result"><span class="v2-recital-verdict"></span><span class="v2-recital-detail"></span></span>
+      <span class="v2-recital-go"><span>Take the Recital</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h19M13 4l8 8-8 8" /></svg></span>
     </a>
     <p class="v2-index-foot">
       <a href="/v2/credits" aria-current={current === 'credits' ? 'page' : undefined}>Credits</a>
@@ -169,6 +170,13 @@ const rock = missions.find((m) => m.data.model) ?? missions[0];
     padding-top: 0.75rem; color: var(--fg); text-decoration: none;
   }
   .v2-recital-verse { font-family: var(--font-head); font-size: 1.05rem; line-height: 1.25; color: var(--accent); text-wrap: balance; }
+  /* once a Recital is on file (src/scripts/recital-panel.ts): the result in the verse's place, the bar to sign up */
+  .v2-recital-result { display: none; gap: 0.2rem; }
+  .v2-recital[data-state] .v2-recital-verse { display: none; }
+  .v2-recital[data-state] .v2-recital-result { display: grid; }
+  .v2-recital-verdict { font-family: var(--font-head); font-size: 1.05rem; line-height: 1.25; color: var(--fg); }
+  .v2-recital[data-state='within'] .v2-recital-verdict { color: var(--accent); }
+  .v2-recital-detail { color: var(--muted); font-size: 0.6875rem; letter-spacing: 0.06em; font-variant-numeric: tabular-nums; }
   .v2-recital-go {
     display: flex; align-items: center; justify-content: space-between; gap: 1rem;
     padding: 0.85rem 1rem; background: var(--fg); color: var(--bg);
@@ -183,7 +191,7 @@ const rock = missions.find((m) => m.data.model) ?? missions[0];
   .v2-recital[aria-current='page'] .v2-recital-go { background: transparent; color: var(--scan); outline: 1px solid var(--scan); outline-offset: -1px; }
   .v2-recital[aria-current='page'] .v2-recital-go svg { transform: none; }
   /* a short desktop has room for the bar only */
-  @media (max-height: 44rem) { .v2-recital-verse { display: none; } }
+  @media (max-height: 44rem) { .v2-recital-verse, .v2-recital[data-state] .v2-recital-result { display: none; } }
   .v2-index-foot { margin: 0; padding-top: 0.75rem; max-width: none; display: flex; gap: 1.5rem; }
   .v2-index-foot a { font-size: 0.75rem; letter-spacing: var(--track); text-transform: uppercase; color: var(--muted); text-decoration: none; }
   .v2-index-foot a:hover { color: var(--fg); }

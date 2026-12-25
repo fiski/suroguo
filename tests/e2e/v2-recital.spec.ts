@@ -109,6 +109,21 @@ test('the sign-up form stays locked until the Recital is taken', async ({ page }
 test.describe('after the Recital', () => {
   test.beforeEach(async ({ page }) => recited(page));
 
+  test('the desktop Recital panel shows the result and leads to sign up, across window swaps', async ({ page }) => {
+    await page.goto('/v2');
+    const panel = page.locator('.v2-index a.v2-recital');
+    await expect(panel).toHaveAttribute('href', '/v2/apply');
+    await expect(panel).toContainText('Within baseline');
+    await expect(panel).toContainText('Sign up for Voyage 2030');
+    await expect(panel.locator('.v2-recital-verse')).toBeHidden();
+    await page.click('.v2-index a[href="/v2/about"]');
+    await expect(page).toHaveURL(/\/v2\/about\/?$/);
+    await expect(page.locator('.v2-index a.v2-recital')).toContainText('Within baseline'); // the index came in fresh
+    await page.locator('.v2-index a.v2-recital').click();
+    await expect(page).toHaveURL(/\/v2\/apply\/?$/);
+    await expect(page.locator('.v2-index a.v2-recital')).toHaveAttribute('aria-current', 'page');
+  });
+
   test('a role link preselects the role', async ({ page }) => {
     await page.goto('/v2/careers/medical-officer');
     await page.locator('.cn-left').getByRole('link', { name: /sign up/i }).click();

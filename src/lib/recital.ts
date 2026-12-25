@@ -83,6 +83,8 @@ export function scoreRecital(answers: Answer[], prompts: readonly Prompt[] = PRO
 export interface SavedRecital { within: boolean; baselineMs: number; deviations: number; measured: number }
 
 export const RECITAL_KEY = 'suroguo.recital';
+/** Fired on window when a Recital is saved, for whatever shows the result (the v2 desktop's Recital panel). */
+export const RECITAL_EVENT = 'suroguo:recital';
 
 export function saveRecital(storage: Storage | null, r: SavedRecital): void {
   const { within, baselineMs, deviations, measured } = r;

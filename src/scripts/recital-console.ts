@@ -4,7 +4,7 @@
  * function (v2-mounts.ts): the window can be closed mid-Recital, and stop() ends the run where it stands.
  * Scoring and the saved result are lib/recital.ts, as on /recital, so /v2/apply and /apply both see it.
  */
-import { PROMPTS, CALIBRATION, scoreRecital, normalizeResponse, isSlow, saveRecital, type Answer } from '../lib/recital';
+import { PROMPTS, CALIBRATION, scoreRecital, normalizeResponse, isSlow, saveRecital, RECITAL_EVENT, type Answer } from '../lib/recital';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 const secs = (ms: number) => `${(ms / 1000).toFixed(2)} s`;
@@ -120,6 +120,7 @@ export function mountRecital(root: HTMLElement): () => void {
     let storage: Storage | null = null;
     try { storage = window.localStorage; } catch { /* blocked */ }
     saveRecital(storage, r);
+    dispatchEvent(new CustomEvent(RECITAL_EVENT)); // the desktop's Recital panel shows the result
     root.dataset.state = r.within ? 'within' : 'off';
     $('run').hidden = true;
     $('count').textContent = 'Recorded';
