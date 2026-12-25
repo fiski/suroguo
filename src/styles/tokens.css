@@ -5,8 +5,8 @@
   --fg: #ecebe8;
   --muted: #8f8d88;
   --line: #262628;
-  --accent: #b6b47c; /* olive rule + nav */
-  --scan: #69dddf;   /* cyan scan frame, Figma vector 2001:12 */
+  --accent: #7ddf64; /* phosphor green: the one accent (rules, nav, Recital, focus) */
+  --scan: #7ddf64;   /* scan frame, current item, orbit and telemetry heads: the same phosphor */
   --hair: rgba(236, 235, 232, 0.22);        /* 1px instrument lines */
   --hair-strong: rgba(236, 235, 232, 0.5);
   --track: 0.18em;                          /* wide mono tracking for labels */
