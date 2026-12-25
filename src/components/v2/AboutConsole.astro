@@ -2,12 +2,11 @@
 /**
  * The v2 about window (Mission & Vision) as a console: the charter to read on the left, the first interstellar
  * contact in the viewer under the charter's one line ("Someone has to go first."), the four principles on the right,
- * and the Recital's closing lines along the bottom with the ways on. One page, nothing to pick: the left pane is
+ * and the ways on along the bottom: the Recital and the open roles. One page, nothing to pick: the left pane is
  * the only one long enough to scroll, inside itself.
  */
 import ValueSketch from '../ValueSketch.astro';
 import ViewHud from './ViewHud.astro';
-import { STANZA } from '../../lib/recital';
 import '../../styles/v2-console.css';
 
 const VALUES = [
@@ -54,17 +53,12 @@ const VALUES = [
   </section>
 
   <section class="cn-pane cn-strip" aria-labelledby="recital-h">
-    <p class="cn-label" id="recital-h">Recital <i>Ulysses</i></p>
+    <p class="cn-label" id="recital-h">Recital <i>Suitability</i></p>
     <div class="strip-row">
-      <blockquote class="verse">
-        {STANZA.slice(-3).map((l) => <p>{l}</p>)}
-      </blockquote>
-      <div class="go">
-        <p>Before every departure, the crew speaks these lines aloud. A sailor wrote them as an old man, about one more voyage.</p>
-        <div class="cn-actions">
-          <a class="cn-cta solid" href="/recital">Take the Recital</a>
-          <a class="cn-cta" href="/careers">See the open roles</a>
-        </div>
+      <p class="note">Every candidate takes the Recital before signing up.</p>
+      <div class="cn-actions">
+        <a class="cn-cta solid" href="/recital">Take the Recital</a>
+        <a class="cn-cta" href="/careers">See the open roles</a>
       </div>
     </div>
   </section>
@@ -94,28 +88,18 @@ const VALUES = [
   .values dt .cn-n { color: var(--muted); }
   .values dd { color: var(--muted); font-family: var(--font-head); font-size: 0.875rem; line-height: 1.4; }
 
-  .strip-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 1.25rem 2.5rem; }
-  .verse { flex: 0 0 auto; margin: 0; }
-  .verse p {
-    margin: 0; max-width: none; font-family: var(--font-head); font-size: clamp(1rem, 1.2vw, 1.35rem); line-height: 1.25; white-space: nowrap;
-    padding-left: 1em; text-indent: -1em;
-  }
-  .verse p:last-child { color: var(--accent); }
-  .go { flex: 1 1 0; min-width: 16rem; max-width: 30rem; display: grid; gap: 0.6rem; }
-  .go p { margin: 0; color: var(--muted); line-height: 1.55; }
+  .strip-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem 2.5rem; }
+  .note { flex: 1 1 0; min-width: 0; margin: 0; max-width: 34rem; font-family: var(--font-head); font-size: clamp(1rem, 1.2vw, 1.35rem); line-height: 1.25; }
+  .strip-row .cn-actions { flex: none; margin: 0; }
 
   @media (min-width: 64rem) and (min-height: 36rem) and (max-height: 50rem) {
     .values div { padding: 0.5rem 0; }
     .values :global(.sketch) { width: 2.5rem; height: 2.5rem; }
     .values div { grid-template-columns: 2.5rem 1fr; }
   }
-  /* a narrow desktop: the verse wraps (each line hangs) and the note gives way to the actions */
-  @media (max-width: 80rem) { .verse { flex: 1 1 0; min-width: 0; } .verse p { white-space: normal; } .go { min-width: 13rem; } }
-  @media (max-height: 44rem) { .go p { display: none; } }
   @media not ((min-width: 64rem) and (min-height: 36rem)) {
     .strip-row { flex-direction: column; align-items: flex-start; }
-    .go { flex: none; max-width: none; }
-    .verse p { white-space: normal; }
+    .note { flex: none; }
     .break { right: 1.5rem; top: 3rem; }
   }
 </style>
