@@ -7,13 +7,12 @@
 html:has(.crt), html:has(.crt) body { height: 100%; overflow: hidden; background: #000; }
 
 .crt {
-  --ph: 125 223 100; /* P1 green phosphor */
+  --ph: 236 235 232; /* phosphor */
+  --accent: #b6b47c; /* the portal keeps the old olive; the site accent outside is phosphor green */
   --ph-line: rgb(var(--ph) / 0.82);
-  --fg: #8fe57a;
-  --muted: #55934a;
-  --tube-hi: #111711;
-  --tube-mid: #090c09;
-  --tube-edge: #040504;
+  --tube-hi: #141515;
+  --tube-mid: #0a0b0b;
+  --tube-edge: #040404;
   --glow: 0 0 0.55em rgb(var(--ph) / 0.22);
   color: var(--fg);
   --bezel: clamp(4px, 1.1vw, 16px);
@@ -36,11 +35,11 @@ html:has(.crt), html:has(.crt) body { height: 100%; overflow: hidden; background
    step brighter, a tight halo round the letters) without running one: text-shadow is painted once with
    the text and scrolls for free. */
 .crt.crt-on {
-  --tube-hi: #1a231a;
-  --tube-mid: #0d120d;
-  --tube-edge: #050705;
-  --fg: #b6f7a3;
-  --muted: #6dac5f;
+  --tube-hi: #1f2121;
+  --tube-mid: #101111;
+  --tube-edge: #060606;
+  --fg: #fdfcf9;
+  --muted: #a29f99;
   --glow: 0 0 1px rgb(var(--ph) / 0.5), 0 0 5px rgb(var(--ph) / 0.45), 0 0 0.55em rgb(var(--ph) / 0.22);
 }
 
