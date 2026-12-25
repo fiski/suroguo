@@ -18,7 +18,8 @@ describe('desktop routes', () => {
     expect(sectionOf('/recital')).toBe('recital');
     expect(sectionOf('/apply/')).toBe('apply');
     expect(sectionOf('/credits')).toBe('credits');
-    expect(INDEX.map((r) => r.n)).toEqual(['01', '02', '03', '04', '05']);
+    expect(sectionOf('/people')).toBe('people');
+    expect(INDEX.map((r) => r.n)).toEqual(['01', '02', '03', '04', '05', '06']);
   });
   it('returns focus to the right place', () => {
     expect(returnTo('missions')).toBe('.v2-index a[href="/missions"]');

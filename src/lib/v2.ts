@@ -10,7 +10,7 @@ export const HOME = '/corporate';
  */
 export const BOOT_KEY = 'suroguo-v2-boot';
 
-export type SectionKey = 'about' | 'missions' | 'operations' | 'careers' | 'voyage' | 'recital' | 'apply' | 'credits';
+export type SectionKey = 'about' | 'missions' | 'operations' | 'careers' | 'voyage' | 'recital' | 'apply' | 'credits' | 'people';
 
 export const INDEX: readonly { key: SectionKey; n: string; label: string; href: string }[] = [
   { key: 'about', n: '01', label: 'About', href: '/about' },
@@ -18,6 +18,7 @@ export const INDEX: readonly { key: SectionKey; n: string; label: string; href: 
   { key: 'operations', n: '03', label: 'Operations', href: '/operations' },
   { key: 'careers', n: '04', label: 'Careers', href: '/careers' },
   { key: 'voyage', n: '05', label: 'Voyage 2030', href: '/voyage' },
+  { key: 'people', n: '06', label: 'People', href: '/people' },
 ];
 
 // windows that are not index rows: the Recital (its own panel in the index column), the sign-up form and the
