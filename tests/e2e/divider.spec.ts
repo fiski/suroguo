@@ -6,7 +6,7 @@ const reading = (page: Page) => page.locator('.plate .state:visible .t');
 
 test('the front page is two doors: corporate (the v2 desktop) and staff login', async ({ page }) => {
   await page.goto('/');
-  await expect(corp(page)).toHaveAttribute('href', '/v2');
+  await expect(corp(page)).toHaveAttribute('href', '/corporate');
   await expect(staff(page)).toHaveAttribute('href', '/portal');
   // these are the only ways on; the build box's status links (reload, commits not deployed) are not doors
   await expect(page.locator('main a:not(.build a)')).toHaveCount(2);
@@ -37,7 +37,7 @@ test('keyboard: corporate first, then staff, and the plate follows focus', async
 test('each door opens its side', async ({ page }) => {
   await page.goto('/');
   await corp(page).click();
-  await expect(page).toHaveURL(/\/v2\/?$/);
+  await expect(page).toHaveURL(/\/corporate\/?$/);
   await expect(page.locator('.v2-desktop')).toBeVisible();
   await page.goto('/');
   await staff(page).click();
@@ -88,40 +88,13 @@ test('the corporate door opens the star sky out, then the v2 desktop powers on',
   await corp(page).click();
   await expect(page.locator('html')).toHaveClass(/to-corp/);
   await expect(reading(page)).toHaveText('Admitted');
-  await expect(page).toHaveURL(/\/v2\/?$/);
+  await expect(page).toHaveURL(/\/corporate\/?$/);
   await expect(page.locator('html')).toHaveClass(/v2-boot/);
   await expect(page.locator('.site-header')).toBeVisible();
   await expect(page.locator('.v2-desktop')).toBeVisible();
   // a reload, or any later visit, loads as usual
   await page.reload();
   await expect(page.locator('html')).not.toHaveClass(/v2-boot/);
-});
-
-test('the sky behind the corporate door is the corporate pages\' own: same stars in the same place', async ({ page }) => {
-  await page.goto('/');
-  const sky = () => page.locator('.starfield svg').evaluate((e) => e.getBoundingClientRect().toJSON());
-  const front = await sky();
-  await page.goto('/corporate');
-  expect(await sky()).toEqual(front);
-  expect(front).toMatchObject({ x: 0, y: 0, width: 1280, height: 720 });
-});
-
-test('the breathing stars keep the clock, not page load, so /corporate takes the sky over mid-breath', async ({ page }) => {
-  /** Each breathing star's place in its breath, less the wall clock: the same on any page if they keep the clock. */
-  const offsets = () => page.locator('.starfield span').evaluateAll((spans) => spans.map((s) => {
-    const { localTime, delay, duration } = s.getAnimations()[0].effect!.getComputedTiming();
-    const d = duration as number;
-    return { d, o: ((((localTime as number) - delay! - Date.now()) % d) + d) % d };
-  }));
-  await page.goto('/');
-  const front = await offsets();
-  await page.goto('/corporate');
-  const corp = await offsets();
-  expect(corp).toHaveLength(22);
-  corp.forEach(({ d, o }, i) => {
-    const gap = Math.abs(o - front[i].o);
-    expect(Math.min(gap, d - gap), `star ${i}`).toBeLessThan(250);
-  });
 });
 
 test('the corporate door waits for motion: otherwise it is a plain link', async ({ page }) => {

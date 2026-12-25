@@ -1,16 +1,27 @@
 ---
 import { getCollection } from 'astro:content';
-import Base from '../../layouts/Base.astro';
-import MissionDetail from '../../components/sections/MissionDetail.astro';
+import V2Base from '../../layouts/V2Base.astro';
+import Desktop from '../../components/v2/Desktop.astro';
+import Window from '../../components/v2/Window.astro';
+import MissionConsole from '../../components/v2/MissionConsole.astro';
+import { SURVEY, SURVEY_ID } from '../../lib/survey';
 
+// one page per target in the missions console: the two missions and survey target 09
 export async function getStaticPaths() {
   const missions = await getCollection('missions');
-  return missions.map((mission) => ({ params: { id: mission.id }, props: { mission } }));
+  return [
+    ...missions.map((m) => ({ params: { id: m.id }, props: { name: m.data.name, summary: m.data.summary } })),
+    { params: { id: SURVEY_ID }, props: { name: SURVEY.name, summary: SURVEY.claims[0] } },
+  ];
 }
 
-const { mission } = Astro.props;
-const m = mission.data;
+const { id } = Astro.params;
+const { name, summary } = Astro.props;
 ---
-<Base title={m.name} description={m.summary}>
-  <MissionDetail mission={mission} />
-</Base>
+<V2Base title={name} description={summary}>
+  <Desktop open>
+    <Window crumbs={['MISSIONS', name.toUpperCase()]} status={`/missions/${id}`} fill>
+      <MissionConsole selected={id} />
+    </Window>
+  </Desktop>
+</V2Base>

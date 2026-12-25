@@ -29,10 +29,10 @@ async function recited(page: Page, within = true) {
 
 test('the Recital panel opens its window in place and reads as current', async ({ page }) => {
   const errors = errorsOf(page);
-  await page.goto('/v2');
+  await page.goto('/corporate');
   await page.evaluate(() => { (window as unknown as { alive: boolean }).alive = true; });
   await page.click('.v2-recital');
-  await expect(page).toHaveURL(/\/v2\/recital\/?$/);
+  await expect(page).toHaveURL(/\/recital\/?$/);
   await expect(page.locator('.v2-window')).toContainText('SYS / RECITAL');
   await expect(page.locator('.v2-recital')).toHaveAttribute('aria-current', 'page');
   expect(await page.evaluate(() => (window as unknown as { alive?: boolean }).alive)).toBe(true);
@@ -41,7 +41,7 @@ test('the Recital panel opens its window in place and reads as current', async (
 
 test('a steady subject is within baseline and goes on to sign up without leaving the desktop', async ({ page }) => {
   const errors = errorsOf(page);
-  await page.goto('/v2/recital');
+  await page.goto('/recital');
   await page.evaluate(() => { (window as unknown as { alive: boolean }).alive = true; });
   await recite(page, (w) => w.toLowerCase());
   const result = page.locator('[data-r="result"]');
@@ -53,7 +53,7 @@ test('a steady subject is within baseline and goes on to sign up without leaving
   await expect(page.locator('[data-r="limit"]')).toHaveClass(/on/);
 
   await result.getByRole('link', { name: /sign up/i }).click();
-  await expect(page).toHaveURL(/\/v2\/apply\/?$/);
+  await expect(page).toHaveURL(/\/apply\/?$/);
   expect(await page.evaluate(() => (window as unknown as { alive?: boolean }).alive)).toBe(true);
   await expect(page.locator('[data-a="rs-verdict"]')).toHaveText('Within baseline');
   await expect(page.getByLabel('Full name')).toBeEnabled();
@@ -61,23 +61,23 @@ test('a steady subject is within baseline and goes on to sign up without leaving
 });
 
 test('answering with questions is off baseline, and the form files the record without thanks', async ({ page }) => {
-  await page.goto('/v2/recital');
+  await page.goto('/recital');
   await recite(page, (w, i) => (i < 3 ? w : 'Why?'));
   const result = page.locator('[data-r="result"]');
   await expect(result).toContainText('Off baseline');
   await expect(result.getByRole('link', { name: /sign up for/i })).toBeHidden();
   await result.getByRole('link', { name: /file your application anyway/i }).click();
-  await expect(page).toHaveURL(/\/v2\/apply\/?$/);
+  await expect(page).toHaveURL(/\/apply\/?$/);
   await expect(page.locator('[data-a="rs-verdict"]')).toHaveText('Off baseline');
 });
 
 test('closing the window mid-Recital stops it; opening it again starts fresh', async ({ page }) => {
   const errors = errorsOf(page);
-  await page.goto('/v2/recital');
+  await page.goto('/recital');
   await page.getByRole('button', { name: 'Begin the Recital' }).click();
   await expect(page.getByLabel('Your answer', { exact: true })).toBeEnabled();
   await page.click('.v2-close');
-  await expect(page).toHaveURL(/\/v2\/?$/);
+  await expect(page).toHaveURL(/\/corporate\/?$/);
   await expect(page.locator('.v2-recital')).toBeFocused();
   await page.click('.v2-recital');
   await expect(page.getByRole('button', { name: 'Begin the Recital' })).toBeEnabled();
@@ -86,7 +86,7 @@ test('closing the window mid-Recital stops it; opening it again starts fresh', a
 });
 
 test('clicking the Recital panel while the Recital runs keeps it running', async ({ page }) => {
-  await page.goto('/v2/recital');
+  await page.goto('/recital');
   await page.getByRole('button', { name: 'Begin the Recital' }).click();
   const input = page.getByLabel('Your answer', { exact: true });
   await expect(input).toBeEnabled();
@@ -99,42 +99,42 @@ test('clicking the Recital panel while the Recital runs keeps it running', async
 });
 
 test('the sign-up form stays locked until the Recital is taken', async ({ page }) => {
-  await page.goto('/v2/apply');
+  await page.goto('/apply');
   await expect(page.getByLabel('Full name')).toBeDisabled();
   await expect(page.getByRole('button', { name: /sign up/i }).last()).toBeDisabled();
   await expect(page.locator('input[name="role"]').first()).toBeDisabled();
-  await expect(page.locator('.booth .lock a[href="/v2/recital"]')).toBeVisible();
+  await expect(page.locator('.booth .lock a[href="/recital"]')).toBeVisible();
 });
 
 test.describe('after the Recital', () => {
   test.beforeEach(async ({ page }) => recited(page));
 
   test('the desktop Recital panel shows the result and leads to sign up, across window swaps', async ({ page }) => {
-    await page.goto('/v2');
+    await page.goto('/corporate');
     const panel = page.locator('.v2-index a.v2-recital');
-    await expect(panel).toHaveAttribute('href', '/v2/apply');
+    await expect(panel).toHaveAttribute('href', '/apply');
     await expect(panel).toContainText('Within baseline');
     await expect(panel).toContainText('Sign up for Voyage 2030');
     await expect(panel.locator('.v2-recital-verse')).toBeHidden();
-    await page.click('.v2-index a[href="/v2/about"]');
-    await expect(page).toHaveURL(/\/v2\/about\/?$/);
+    await page.click('.v2-index a[href="/about"]');
+    await expect(page).toHaveURL(/\/about\/?$/);
     await expect(page.locator('.v2-index a.v2-recital')).toContainText('Within baseline'); // the index came in fresh
     await page.locator('.v2-index a.v2-recital').click();
-    await expect(page).toHaveURL(/\/v2\/apply\/?$/);
+    await expect(page).toHaveURL(/\/apply\/?$/);
     await expect(page.locator('.v2-index a.v2-recital')).toHaveAttribute('aria-current', 'page');
   });
 
   test('a role link preselects the role', async ({ page }) => {
-    await page.goto('/v2/careers/medical-officer');
+    await page.goto('/careers/medical-officer');
     await page.locator('.cn-left').getByRole('link', { name: /sign up/i }).click();
-    await expect(page).toHaveURL(/\/v2\/apply\?role=medical-officer$/);
+    await expect(page).toHaveURL(/\/apply\?role=medical-officer$/);
     await expect(page.locator('#v2-role-medical-officer')).toBeChecked();
     await expect(page.locator('[data-a="f-role"]')).toHaveText('Medical Officer');
   });
 
   test('the crew file prints what is typed, and filing sends nothing', async ({ page }) => {
     const errors = errorsOf(page);
-    await page.goto('/v2/apply');
+    await page.goto('/apply');
     await page.waitForLoadState('networkidle');
     const requests: string[] = [];
     page.on('request', (r) => requests.push(r.url()));
@@ -164,7 +164,7 @@ test.describe('after the Recital', () => {
   });
 
   test('the same name always gets the same file number', async ({ page }) => {
-    await page.goto('/v2/apply');
+    await page.goto('/apply');
     await page.getByLabel('Full name').fill('Ada Test');
     const first = await page.locator('[data-a="file-no"]').textContent();
     await page.getByLabel('Full name').fill('Someone Else');
@@ -176,7 +176,7 @@ test.describe('after the Recital', () => {
 test.describe('off baseline on file', () => {
   test.beforeEach(async ({ page }) => recited(page, false));
   test('is placed on file, not thanked for heroism', async ({ page }) => {
-    await page.goto('/v2/apply?role=eva-specialist');
+    await page.goto('/apply?role=eva-specialist');
     await page.getByLabel('Full name').fill('Ada Test');
     await page.getByLabel(/serve mankind/).fill('Because.');
     await page.getByLabel(/deployment lasts several years/).check();
@@ -188,9 +188,9 @@ test.describe('off baseline on file', () => {
 });
 
 test('closing the sign-up window returns focus to the header sign-up', async ({ page }) => {
-  await page.goto('/v2/apply');
+  await page.goto('/apply');
   await page.keyboard.press('Escape');
-  await expect(page).toHaveURL(/\/v2\/?$/);
+  await expect(page).toHaveURL(/\/corporate\/?$/);
   await expect(page.locator('.site-header .cta')).toBeFocused();
-  expect(path(page)).toBe('/v2');
+  expect(path(page)).toBe('/corporate');
 });

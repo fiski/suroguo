@@ -1,6 +1,6 @@
 ---
 /**
- * The front door: one hairline splits the screen into two ways in. Corporate (the public site, the /v2 desktop)
+ * The front door: one hairline splits the screen into two ways in. Corporate (the public site, the /corporate desktop)
  * on the left over the star sky; Staff login (the records terminal, /portal) on the right over faint
  * scanlines. A white label plate sits on the line and reads out the door you point at. Behind it a field of hairline
  * rods stands on a ground grid at the logo's angle (see field()); they drift, and every five seconds a wave of
@@ -132,13 +132,13 @@ const rods = field(29);
 const bands = { left: clusters('left', rods.left, 30), right: clusters('right', rods.right, 315) };
 const marks = ['009', '517'];
 ---
-<Base title="Suroguo" bare>
+<Base title="Suroguo">
   <!-- the monitor the staff door turns into: bezel and dark glass behind the page, its glass effects in front -->
   <div class="tube-back" aria-hidden="true"><span class="glass"></span></div>
   <div class="divide">
     <h1 class="sr-only">Suroguo Mining Corporation</h1>
 
-    <a class="door corp" href="/v2">
+    <a class="door corp" href="/corporate">
       <span class="world" aria-hidden="true"><Starfield /></span>
       <span class="door-text">
         <span class="name">Corporate</span>
@@ -311,13 +311,12 @@ const marks = ['009', '517'];
   }
 
   /**
-   * Each door: its class on <html>, when its last frame is reached (ms), whether it may run, and whether the page
-   * it opens arrives over it (html.from-door, layouts/Base.astro; for /v2 the key makes the desktop power on, see
-   * layouts/V2Base.astro).
+   * Each door: its class on <html>, when its last frame is reached (ms), whether it may run, and whether it leaves
+   * the door key for the page it opens (the desktop at /corporate then powers on, see layouts/V2Base.astro).
    */
   const ways = [
     // the picture is down to a dot of light: the end of staff-off
-    { door: '.door.staff', cls: 'to-staff', ms: 1200, wanted: crtOn, arrives: true },
+    { door: '.door.staff', cls: 'to-staff', ms: 1200, wanted: crtOn, arrives: false },
     // nothing left but the sky: the end of the corporate fade-outs
     { door: '.door.corp', cls: 'to-corp', ms: 950, wanted: () => true, arrives: true },
   ];

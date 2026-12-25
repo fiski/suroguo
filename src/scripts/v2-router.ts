@@ -21,18 +21,18 @@
  * returns focus to its index row. The grid asteroid tile hears 'v2:window' ({ open, settled }: settled resolves when
  * the swap's transition is done) and holds while a window covers it.
  */
-import { sectionOf, returnTo, type SectionKey } from '../lib/v2';
+import { HOME as DESKTOP, sectionOf, returnTo, type SectionKey } from '../lib/v2';
 import { preload, mount, unmount } from './v2-mounts';
 import { grow, shrink, finishFrame } from './v2-frame';
 
 const root = document.documentElement;
 const trim = (p: string) => p.replace(/\/+$/, '') || '/';
 
-/** True for a URL the desktop shows: /v2 itself or one of its windows. */
+/** True for a URL the desktop shows: the desktop itself or one of its windows. */
 export function isRoute(url: URL): boolean {
   if (url.origin !== location.origin) return false;
   const p = trim(url.pathname);
-  return p === '/v2' || (p.startsWith('/v2/') && sectionOf(p) !== null);
+  return p === DESKTOP || sectionOf(p) !== null;
 }
 
 // ---- pages: fetched once, parsed fresh for each swap (their nodes are moved into this document) ----
@@ -165,7 +165,7 @@ function swap(doc: Document, url: URL, mode: Mode, keep = false): HTMLElement | 
   replace('header.site-header');
   replace('.v2-index');
 
-  // the screen-reader page heading that /v2 carries outside the desktop
+  // the screen-reader page heading that the desktop carries outside the desktop
   const main = document.querySelector('main');
   main?.querySelectorAll(':scope > h1').forEach((h) => h.remove());
   const h1 = doc.querySelector('main > h1');

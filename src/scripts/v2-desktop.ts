@@ -17,7 +17,7 @@
  *   - Escape closes the open window by following its X link, unless the key is meant for a form field. A held
  *     key closes once.
  *   - Focus: a window page starts with focus in the window body, so the keyboard lands in the content; back on
- *     /v2 after closing, focus returns to the index row of the window just closed.
+ *     /corporate after closing, focus returns to the index row of the window just closed.
  */
 import { sectionOf, returnTo } from '../lib/v2';
 import { press, clearPress } from './v2-press';

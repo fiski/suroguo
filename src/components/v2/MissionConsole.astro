@@ -2,7 +2,7 @@
 /**
  * The v2 missions window as one console that fits the window: the targets on the left (with the selected one's
  * brief under them), the selected target in the viewer, its readout on the right, and its mission log along the
- * bottom. Every target is its own page (/v2/missions/<id>); picking one swaps the window in place (v2-router.ts),
+ * bottom. Every target is its own page (/missions/<id>); picking one swaps the window in place (v2-router.ts),
  * so the selection is the URL. Survey target 09 is the third target: its viewer is the survey point cloud and its
  * bottom strip the survey keywords instead of a log. The grid and panes are the shared console (src/styles/v2-console.css).
  */
@@ -56,7 +56,7 @@ const serial = (m?.name ?? SURVEY.name).replace(/\D/g, '').padStart(6, '0');
     <ol class="cn-list target-list">
       {rows.map((r) => (
         <li>
-          <a href={`/v2/missions/${r.id}`} aria-current={r.id === row.id ? 'page' : undefined}>
+          <a href={`/missions/${r.id}`} aria-current={r.id === row.id ? 'page' : undefined}>
             <span class="cn-n">{r.n}</span>
             <span class="cn-name">{r.name}</span>
             <span class:list={['cn-mark', { on: r.live }]} aria-hidden="true"></span>
@@ -72,7 +72,7 @@ const serial = (m?.name ?? SURVEY.name).replace(/\D/g, '').padStart(6, '0');
       <div class="cn-brief-body">
         {Content ? <Content /> : SURVEY.claims.map((c) => <p>{c}</p>)}
       </div>
-      {m && <a class="cn-cta" href="/v2/apply">Join the journey <span aria-hidden="true">/</span></a>}
+      {m && <a class="cn-cta" href="/apply">Join the journey <span aria-hidden="true">/</span></a>}
     </div>
   </section>
 

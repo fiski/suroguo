@@ -2,7 +2,7 @@
  * The Recital in the v2 console (src/components/v2/RecitalConsole.astro): the examiner speaks a line, the subject
  * repeats its last word, and the readout, the track, the transcript and the trace follow each answer. A mount
  * function (v2-mounts.ts): the window can be closed mid-Recital, and stop() ends the run where it stands.
- * Scoring and the saved result are lib/recital.ts, as on /recital, so /v2/apply and /apply both see it.
+ * Scoring and the saved result are lib/recital.ts, as on /recital, so /apply and /apply both see it.
  */
 import { PROMPTS, CALIBRATION, scoreRecital, normalizeResponse, isSlow, saveRecital, RECITAL_EVENT, type Answer } from '../lib/recital';
 

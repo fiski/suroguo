@@ -1,0 +1,6 @@
+# The corporate desktop used to live under /v2, next to the v1 pages. v1 is gone and the desktop has the root URLs.
+/v2                 /corporate          301
+/v2/                /corporate          301
+/v2/*               /:splat             301
+/vision             /about              301
+/vision/            /about              301

@@ -17,8 +17,8 @@ export function paintRecitalPanel(): void {
   const r = loadRecital(storage());
   if (!r) return;
   panel.dataset.state = r.within ? 'within' : 'off';
-  panel.href = '/v2/apply';
-  if (location.pathname.replace(/\/$/, '') === '/v2/apply') panel.setAttribute('aria-current', 'page');
+  panel.href = '/apply';
+  if (location.pathname.replace(/\/$/, '') === '/apply') panel.setAttribute('aria-current', 'page');
   else panel.removeAttribute('aria-current');
   const set = (sel: string, text: string) => { const el = panel.querySelector(sel); if (el) el.textContent = text; };
   set('.v2-label i', '/ On file');

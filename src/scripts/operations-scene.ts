@@ -5,7 +5,8 @@
  * failure or context loss; the loop pauses off-screen and in hidden tabs; reduced motion draws one frame at the
  * starting stage and then ignores scroll. Labels are HTML overlays placed from projected 3D points (aria-hidden).
  */
-import { TALL_LAYOUT } from './hero-asteroid';
+/** Phones and portrait screens frame the rock tall. */
+const TALL_LAYOUT = '(max-width: 48rem), (orientation: portrait)';
 
 type State = 'static' | 'live' | 'paused';
 

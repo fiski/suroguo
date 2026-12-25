@@ -2,8 +2,8 @@
 /**
  * The v2 careers window as a console: the open roles on the left with the picked role's brief under them, the role's
  * mission patch in the viewer, the role's posting on the right (where it serves, which stages of Opening Bennu need
- * it, who we look for) and the recruitment call along the bottom. Every role is its own page (/v2/careers/<role>;
- * /v2/careers is the first role).
+ * it, who we look for) and the recruitment call along the bottom. Every role is its own page (/careers/<role>;
+ * /careers is the first role).
  * The crew-phrase clue stays word for word: it is part of the staff puzzle (data-clue). The patch must not spell
  * out what that clue points to.
  */
@@ -11,7 +11,6 @@ import RolePatch from './RolePatch.astro';
 import ViewHud from './ViewHud.astro';
 import { ROLES, type Role } from '../../lib/roles';
 import { STAGES } from '../../lib/operations';
-import { linkFor } from '../../lib/v2';
 import '../../styles/v2-console.css';
 
 interface Props { selected: string }
@@ -21,7 +20,7 @@ const pad = (n: number) => String(n).padStart(2, '0');
 const index = Math.max(0, ROLES.findIndex((r) => r.id === selected));
 const role = ROLES[index];
 const n = pad(index + 1);
-const hrefOf = (r: Role) => (r.id === ROLES[0].id ? '/v2/careers' : `/v2/careers/${r.id}`);
+const hrefOf = (r: Role) => (r.id === ROLES[0].id ? '/careers' : `/careers/${r.id}`);
 const stages = STAGES.map((s) => ({ ...s, on: s.roles.includes(role.id) }));
 const serving = stages.filter((s) => s.on);
 ---
@@ -45,7 +44,7 @@ const serving = stages.filter((s) => s.on);
       <p class="cn-brief-label">{role.place}</p>
       <h1 class="cn-brief-name">{role.title}</h1>
       <div class="cn-brief-body"><p>{role.text}</p></div>
-      <a class="cn-cta solid" href={`/v2/apply?role=${role.id}`}>Sign up<span class="sr-only"> as {role.title}</span> <span aria-hidden="true">/</span></a>
+      <a class="cn-cta solid" href={`/apply?role=${role.id}`}>Sign up<span class="sr-only"> as {role.title}</span> <span aria-hidden="true">/</span></a>
     </div>
   </section>
 
@@ -69,7 +68,7 @@ const serving = stages.filter((s) => s.on);
       <div class="cn-block">
         <p class="cn-block-head"><span>Stages</span><b>{serving.length} / {stages.length}</b></p>
         <ul class="cn-links">
-          {serving.map((s) => <li><a href={s.id === STAGES[0].id ? '/v2/operations' : `/v2/operations/${s.id}`}>{s.n} {s.title}<span aria-hidden="true">/</span></a></li>)}
+          {serving.map((s) => <li><a href={s.id === STAGES[0].id ? '/operations' : `/operations/${s.id}`}>{s.n} {s.title}<span aria-hidden="true">/</span></a></li>)}
         </ul>
       </div>
     )}
@@ -95,8 +94,8 @@ const serving = stages.filter((s) => s.on);
       <div class="strip-row">
         <p>We are not looking for the most experienced people. We are looking for the people who believe. Every candidate takes the Recital before signing up.</p>
         <div class="cn-actions">
-          <a class="cn-cta" href={linkFor('/v2', '/recital')}>Take the Recital <span aria-hidden="true">/</span></a>
-          <a class="cn-cta solid" href="/v2/apply">Join Voyage 2030 <span aria-hidden="true">/</span></a>
+          <a class="cn-cta" href="/recital">Take the Recital <span aria-hidden="true">/</span></a>
+          <a class="cn-cta solid" href="/apply">Join Voyage 2030 <span aria-hidden="true">/</span></a>
         </div>
       </div>
     </div>

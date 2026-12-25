@@ -9,7 +9,7 @@ import '../styles/crt.css';
 interface Props { title: string; target?: string; type?: string }
 const { title, target = 'Records terminal', type = 'Index' } = Astro.props;
 ---
-<Base title={title} bare>
+<Base title={title}>
   <!-- Served mid power-on, so the picture powers on from the first paint (the front page's staff door ends on
        that very frame). The script after it settles the switch and reduced motion; scripts/crt.ts takes over. -->
   <div class="crt crt-on crt-boot" data-crt>

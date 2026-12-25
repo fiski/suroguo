@@ -8,7 +8,6 @@
 import ValueSketch from '../ValueSketch.astro';
 import ViewHud from './ViewHud.astro';
 import { STANZA } from '../../lib/recital';
-import { linkFor } from '../../lib/v2';
 import '../../styles/v2-console.css';
 
 const VALUES = [
@@ -63,8 +62,8 @@ const VALUES = [
       <div class="go">
         <p>Before every departure, the crew speaks these lines aloud. A sailor wrote them as an old man, about one more voyage.</p>
         <div class="cn-actions">
-          <a class="cn-cta solid" href={linkFor('/v2', '/recital')}>Take the Recital</a>
-          <a class="cn-cta" href={linkFor('/v2', '/careers')}>See the open roles</a>
+          <a class="cn-cta solid" href="/recital">Take the Recital</a>
+          <a class="cn-cta" href="/careers">See the open roles</a>
         </div>
       </div>
     </div>

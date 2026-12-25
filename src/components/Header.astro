@@ -2,27 +2,18 @@
 /**
  * Site header, "engineering badge" style: a heavy two-line wordmark, widely spaced mono links, a solid
  * "Sign up /" button and a small crew-ID line under it (desktop only).
- * overlay: float over the page's first section (the home hero) instead of pushing it down.
  */
-import { V2_PUBLIC, counterpart } from '../lib/v2';
-interface Props { overlay?: boolean; version?: 'v1' | 'v2' }
-const { overlay = false, version = 'v1' } = Astro.props;
-const v2 = version === 'v2';
-const links = v2 ? [
-  { href: '/v2/about', label: 'About' },
-  { href: '/v2/missions', label: 'Missions' },
-  { href: '/v2/operations', label: 'Operations' },
-  { href: '/v2/careers', label: 'Careers' },
-] : [
-  { href: '/vision', label: 'About' },
+import { HOME } from '../lib/v2';
+const links = [
+  { href: '/about', label: 'About' },
   { href: '/missions', label: 'Missions' },
   { href: '/operations', label: 'Operations' },
   { href: '/careers', label: 'Careers' },
 ];
 const path = Astro.url.pathname;
 ---
-<header class:list={['site-header', 'wrap', { overlay, 'has-ver': v2 || V2_PUBLIC }]}>
-  <a href={v2 ? '/v2' : '/corporate'} class="brand" aria-label="Suroguo Mining Corporation, home">
+<header class="site-header wrap">
+  <a href={HOME} class="brand" aria-label="Suroguo Mining Corporation, home">
     <img src="/images/logo.png" alt="" width="36" height="45" />
     <span class="name">Suroguo<br />Mining Corporation<sup aria-hidden="true">®</sup></span>
   </a>
@@ -33,12 +24,7 @@ const path = Astro.url.pathname;
       ))}
     </ul>
     <div class="actions">
-    {(v2 || V2_PUBLIC) && (
-      <a class="ver" href={counterpart(path)} data-v2-toggle aria-label={`Switch to ${v2 ? 'v1' : 'v2'}`}>
-        <span aria-current={v2 ? undefined : 'true'}>v1</span> / <span aria-current={v2 ? 'true' : undefined}>v2</span>
-      </a>
-    )}
-    <a class="cta" href={v2 ? '/v2/apply' : '/apply'} aria-current={path.startsWith(v2 ? '/v2/apply' : '/apply') ? 'page' : undefined}>Sign up<span aria-hidden="true"> /</span></a>
+    <a class="cta" href="/apply" aria-current={path.startsWith('/apply') ? 'page' : undefined}>Sign up<span aria-hidden="true"> /</span></a>
     </div>
   </nav>
   <p class="badge" aria-hidden="true">Crew ID: SMC-2030-48</p>
@@ -51,9 +37,6 @@ const path = Astro.url.pathname;
     padding-block: 1.25rem 0.9rem;
     border-bottom: 1px solid var(--hair);
   }
-  /* over the home hero: no line slicing across the rock; a soft shadow keeps text readable over its lit edge */
-  .site-header.overlay { position: absolute; top: 0; left: 0; right: 0; background: transparent; border-bottom: 0; }
-  .site-header.overlay :is(.brand, nav a:not(.cta), .badge) { text-shadow: 0 0 0.6rem #000, 0 0 0.2rem #000; }
 
   .brand { display: flex; align-items: center; gap: 0.8rem; text-decoration: none; color: var(--fg); }
   .brand img { width: 30px; height: auto; }
@@ -68,24 +51,9 @@ const path = Astro.url.pathname;
   .cta { background: var(--fg); color: #000; font-weight: 500; padding: 0.6rem 1rem; letter-spacing: 0.12em; }
   .cta:hover, .cta[aria-current='page'] { background: var(--accent); }
   .actions { display: contents; }
-  /* the toggle takes room from the links row: tighten the gaps so the wordmark keeps two lines */
-  .has-ver { column-gap: clamp(1rem, 3vw, 5rem); }
-  .has-ver nav { gap: clamp(0.75rem, 2vw, 4rem); }
-  .has-ver .actions { display: flex; align-items: center; gap: 0.5rem; }
-  .ver { border: 1px solid var(--hair); padding: 0.45rem 0.6rem; font-size: 0.6875rem; color: var(--muted); letter-spacing: 0.12em; }
-  .ver:hover { border-color: var(--accent); }
-  .ver [aria-current='true'] { color: var(--fg); }
   .badge {
     grid-column: 2; justify-self: end; margin: 0.45rem 0 0; max-width: none;
     font-family: var(--font-mono); font-size: 0.6875rem; letter-spacing: var(--track); text-transform: uppercase; color: var(--muted);
-  }
-
-  @media (min-width: 56.01rem) and (max-width: 70rem) {
-    .has-ver nav { gap: 0.75rem; }
-    .has-ver nav a { letter-spacing: 0.08em; }
-    .has-ver .cta { padding: 0.6rem 0.75rem; }
-    .has-ver .ver { padding: 0.45rem 0.45rem; }
-    .has-ver ul { column-gap: 0.25rem; }
   }
 
   /* phones and narrow tablets: wordmark and button on top, the four links spread across underneath.
@@ -97,21 +65,9 @@ const path = Astro.url.pathname;
     ul { max-width: none; margin: 0; }
     .actions { display: flex; align-items: center; gap: 0.5rem; position: absolute; top: 1rem; right: var(--gutter); }
     .cta { padding: 0.5rem 0.75rem; }
-    .ver { padding: 0.5rem 0.5rem; }
     .badge { display: none; }
   }
   @media (max-width: 30rem) {
     nav a { letter-spacing: 0.08em; }
-    .has-ver .brand { gap: 0.5rem; }
-    .has-ver .name { font-size: 0.85rem; }
-    .has-ver .actions { gap: 0.3rem; }
-    .has-ver .cta { padding: 0.5rem 0.5rem; }
-    .has-ver .ver { padding: 0.5rem 0.35rem; letter-spacing: 0.04em; }
-  }
-  /* with the toggle shown, 320px: the wordmark wraps to three lines so the sign-up button and version toggle fit beside it */
-  @media (max-width: 24rem) {
-    .has-ver .brand img { width: 24px; }
-    .has-ver .name { max-width: 5.5rem; }
-    .has-ver .name sup { display: none; }
   }
 </style>

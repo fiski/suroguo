@@ -53,7 +53,6 @@ const MOUNTERS: Mounter[] = [
   { sel: '[data-clock]', heavy: false, load: async () => mountClock },
   { sel: '.orbit', heavy: false, load: () => import('./orbit-chart').then((m) => (el: HTMLElement) => m.mountOrbitChart(el, { intro: false })) },
   { sel: '#hud-countdown', heavy: false, load: () => import('./countdown-hud').then((m) => m.mountCountdownHud) },
-  { sel: '.hairline-figure[data-figure]', heavy: false, load: () => import('./hairline-figure').then((m) => m.mountHairline) },
   { sel: '.mission-asteroid[data-model]', heavy: true, load: () => import('./mission-asteroid').then((m) => m.mountMissionAsteroid) },
   { sel: '#survey-grid', heavy: true, load: () => import('./survey-grid').then((m) => m.mountSurveyGrid) },
   { sel: '.ops #ops-scene', heavy: true, load: opsScene },

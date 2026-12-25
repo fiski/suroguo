@@ -1,0 +1,13 @@
+---
+import V2Base from '../layouts/V2Base.astro';
+import Desktop from '../components/v2/Desktop.astro';
+import Window from '../components/v2/Window.astro';
+import AboutConsole from '../components/v2/AboutConsole.astro';
+---
+<V2Base title="Mission & Vision" description="Why Suroguo exists.">
+  <Desktop open>
+    <Window crumbs={['ABOUT']} status="/about" fill>
+      <AboutConsole />
+    </Window>
+  </Desktop>
+</V2Base>

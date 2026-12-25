@@ -1,33 +1,17 @@
 ---
 import BaseHead from '../components/BaseHead.astro';
-import Header from '../components/Header.astro';
-import Footer from '../components/Footer.astro';
-import Starfield from '../components/Starfield.astro';
-import { DOOR_KEY } from '../lib/door';
 
-/** overlayHeader: the header floats over the page's first section (used by the home hero). */
-interface Props { title: string; description?: string; bare?: boolean; overlayHeader?: boolean }
-const { title, description = 'Suroguo recruits the crews who will carry mankind into the asteroid belt.', bare = false, overlayHeader = false } = Astro.props;
+/** A bare page: the front door (src/pages/index.astro) and the staff portal (PortalShell). The corporate site uses V2Base. */
+interface Props { title: string; description?: string }
+const { title, description = 'Suroguo recruits the crews who will carry mankind into the asteroid belt.' } = Astro.props;
 ---
 <!doctype html>
 <html lang="en">
   <head>
     <BaseHead title={title} description={description} />
-    <!-- came in through a door on the front page (src/pages/index.astro): the page can arrive over what the door left -->
-    <script is:inline define:vars={{ doorKey: DOOR_KEY }}>
-      try {
-        var path = function (p) { return String(p).replace(/\/+$/, ''); }; // a host may add the trailing slash
-        var door = sessionStorage.getItem(doorKey);
-        if (door !== null && path(door) === path(location.pathname)) document.documentElement.classList.add('from-door');
-        sessionStorage.removeItem(doorKey);
-      } catch (e) {}
-    </script>
   </head>
   <body>
-    {!bare && <Starfield />}
-    {!bare && <Header overlay={overlayHeader} />}
     <main id="main"><slot /></main>
-    {!bare && <Footer />}
     <script>import '../scripts/motion';</script>
   </body>
 </html>

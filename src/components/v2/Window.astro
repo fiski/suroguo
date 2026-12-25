@@ -4,6 +4,8 @@
  * status line. The window carries view-transition-name v2-window: it grows out of its tile or wipes in (see V2Base).
  * With `fill`, the body does not scroll at desktop size: its content (a console) is sized to it and lays itself out.
  */
+import { HOME } from '../../lib/v2';
+
 interface Props {
   crumbs: string[];
   back?: { href: string; label: string };
@@ -11,7 +13,7 @@ interface Props {
   close?: string;
   fill?: boolean;
 }
-const { crumbs, back, status, close = '/v2', fill = false } = Astro.props;
+const { crumbs, back, status, close = HOME, fill = false } = Astro.props;
 ---
 <section class="v2-window" aria-labelledby="v2-window-title">
   <div class="v2-window-bar">

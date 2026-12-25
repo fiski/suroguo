@@ -1,0 +1,17 @@
+---
+import V2Base from '../../layouts/V2Base.astro';
+import Desktop from '../../components/v2/Desktop.astro';
+import Window from '../../components/v2/Window.astro';
+import CareersConsole from '../../components/v2/CareersConsole.astro';
+import { ROLES } from '../../lib/roles';
+
+// the console opens on the first role; its own page (/careers/<role>) shows the same selection
+const [first] = ROLES;
+---
+<V2Base title="Careers" description="Open roles on Voyage 2030.">
+  <Desktop open>
+    <Window crumbs={['CAREERS', first.title.toUpperCase()]} status="/careers" fill>
+      <CareersConsole selected={first.id} />
+    </Window>
+  </Desktop>
+</V2Base>

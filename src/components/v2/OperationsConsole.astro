@@ -2,7 +2,7 @@
 /**
  * The v2 operations window ("Opening Bennu") as a console: the five stages on the left with the picked stage's
  * brief under them, live Bennu in the viewer showing that stage, the stage's numbers on the right, and Bennu's own
- * facts along the bottom. Every stage is its own page (/v2/operations/<stage>; /v2/operations is the survey). The
+ * facts along the bottom. Every stage is its own page (/operations/<stage>; /operations is the survey). The
  * scene is carried across a stage swap (data-persist, v2-router.ts) and eased to the new stage, so picking a stage
  * moves the camera instead of reloading the model. Content lives in src/lib/operations.ts.
  * "Run the sequence" in the viewer plays the stages in order (src/scripts/ops-sequence.ts).
@@ -21,10 +21,10 @@ const index = Math.max(0, STAGES.findIndex((s) => s.id === selected));
 const stage = STAGES[index];
 const total = String(STAGES.length).padStart(2, '0');
 const roles = stage.roles.map((id) => ROLES.find((r) => r.id === id)!).filter(Boolean);
-// the line after the last stage closes the page on v1
+// the last stage has no line after it: it closes on the station
 const line = LINES[index] ?? 'Your place is on the station.';
-const hrefOf = (s: Stage) => (s.id === STAGES[0].id ? '/v2/operations' : `/v2/operations/${s.id}`);
-// the dot count, drawn in rows of 20 (16 for a small count), as on v1's stage sheets
+const hrefOf = (s: Stage) => (s.id === STAGES[0].id ? '/operations' : `/operations/${s.id}`);
+// the dot count, drawn in rows of 20 (16 for a small count)
 const cols = stage.dots.total <= 48 ? 16 : 20;
 ---
 <div class="cn ops" data-stage={index}>
@@ -87,7 +87,7 @@ const cols = stage.dots.total <= 48 ? 16 : 20;
     <div class="cn-block">
       <p class="cn-block-head"><span>Who does this</span><b>{roles.length}</b></p>
       <ul class="cn-links">
-        {roles.map((r) => <li><a href={`/v2/apply?role=${r.id}`}>Sign up as {r.title}<span aria-hidden="true">/</span></a></li>)}
+        {roles.map((r) => <li><a href={`/apply?role=${r.id}`}>Sign up as {r.title}<span aria-hidden="true">/</span></a></li>)}
       </ul>
     </div>
   </section>

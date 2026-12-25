@@ -1,24 +1,13 @@
 ---
-import Base from '../layouts/Base.astro';
+import V2Base from '../layouts/V2Base.astro';
+import Desktop from '../components/v2/Desktop.astro';
+import Window from '../components/v2/Window.astro';
+import CreditsConsole from '../components/v2/CreditsConsole.astro';
 ---
-<Base title="Image credits">
-  <section class="wrap credits">
-    <h1>Image credits</h1>
-    <p class="ruled">Suroguo gratefully acknowledges the space agencies and observatories whose imagery appears on this site.</p>
-    <dl>
-      <div><dt>Interstellar object, Mission &amp; Vision page</dt><dd>ESO/M. Kornmesser, licensed under CC BY 4.0</dd></div>
-      <div><dt>Home page asteroid (3D model of 1I/ʻOumuamua)</dt><dd>ESO/M. Kornmesser, licensed under CC BY 4.0</dd></div>
-      <div><dt>101955 Bennu</dt><dd>NASA/Goddard/University of Arizona</dd></div>
-      <div><dt>Operations page asteroid (3D model of 101955 Bennu)</dt><dd>NASA/Goddard/University of Arizona (OSIRIS-REx)</dd></div>
-      <div><dt>162173 Ryugu</dt><dd>JAXA, University of Tokyo, Kochi University, Rikkyo University, Nagoya University, Chiba Institute of Technology, Meiji University, University of Aizu, AIST</dd></div>
-      <div><dt>Ryugu mission page asteroid (3D model of 162173 Ryugu)</dt><dd>JAXA, University of Tokyo, Kochi University, Rikkyo University, Nagoya University, Chiba Institute of Technology, Meiji University, University of Aizu, AIST (Hayabusa2 shape model, Watanabe et al. 2019)</dd></div>
-    </dl>
-  </section>
-</Base>
-
-<style>
-  .credits { padding-top: 4rem; }
-  dl { display: grid; gap: 1.5rem; margin-top: 3rem; max-width: var(--measure); }
-  dt { color: var(--accent); font-size: var(--step--1); text-transform: uppercase; letter-spacing: 0.08em; }
-  dd { margin: 0.3rem 0 0; }
-</style>
+<V2Base title="Image credits" description="The agencies and observatories whose imagery appears on this site.">
+  <Desktop open>
+    <Window crumbs={['CREDITS']} status="/credits" fill>
+      <CreditsConsole />
+    </Window>
+  </Desktop>
+</V2Base>

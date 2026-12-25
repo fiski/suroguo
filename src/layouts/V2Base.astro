@@ -1,14 +1,14 @@
 ---
 /**
- * v2 layout: the corporate site as a fixed desktop. At desktop size the document never scrolls; only the open
+ * The corporate site as a fixed desktop. At desktop size the document never scrolls; only the open
  * window's body does. Every window is its own page. With JS the desktop stays alive and windows swap in place as
  * same-document view transitions (src/scripts/v2-router.ts); a real page load between v2 pages (no JS, a reload
- * target, the v1/v2 toggle) runs as a cross-document view transition. At desktop size the router grows a window out
+ * target) runs as a cross-document view transition. At desktop size the router grows a window out
  * of its tile without one (src/scripts/v2-frame.ts); everything else uses the window wipe below.
  */
 import BaseHead from '../components/BaseHead.astro';
 import Header from '../components/Header.astro';
-import { V2_PUBLIC, BOOT_KEY } from '../lib/v2';
+import { HOME, BOOT_KEY } from '../lib/v2';
 import { DOOR_KEY } from '../lib/door';
 
 interface Props { title: string; description?: string }
@@ -17,7 +17,7 @@ const { title, description = 'Suroguo recruits the crews who will carry mankind 
 <!doctype html>
 <html lang="en" class="v2">
   <head>
-    <BaseHead title={title} description={description} noindex={!V2_PUBLIC} />
+    <BaseHead title={title} description={description} />
     <!-- the transition opt-in, inline so it is parsed before the first render whatever the bundled CSS is doing -->
     <style is:inline>@view-transition { navigation: auto; }</style>
     <!-- a page left mid-transition aborts it; its promises then reject, which is expected, not an error.
@@ -42,14 +42,14 @@ const { title, description = 'Suroguo recruits the crews who will carry mankind 
       })();
     </script>
     <!-- The power-on (Desktop.astro, html.v2-boot): the bare desktop, at desktop size, without reduced motion (set by
-         BaseHead's script just above), the first time this session or through the front page's v2 link. Set before
+         BaseHead's script just above), the first time this session or through the front page's Corporate door. Set before
          the first paint, so nothing shows before it starts. src/scripts/v2-desktop.ts takes the class off after. -->
-    <script is:inline define:vars={{ doorKey: DOOR_KEY, bootKey: BOOT_KEY }}>
+    <script is:inline define:vars={{ doorKey: DOOR_KEY, bootKey: BOOT_KEY, home: HOME }}>
       try {
         var r = document.documentElement;
-        if (location.pathname.replace(/\/+$/, '') === '/v2') {
+        if (location.pathname.replace(/\/+$/, '') === home) {
           var door = sessionStorage.getItem(doorKey);
-          var fromDoor = door !== null && door.replace(/\/+$/, '') === '/v2';
+          var fromDoor = door !== null && door.replace(/\/+$/, '') === home;
           var first = sessionStorage.getItem(bootKey) === null;
           if ((fromDoor || first) && !r.classList.contains('reduced')
             && matchMedia('(min-width: 64rem) and (min-height: 36rem)').matches) r.classList.add('v2-boot');

@@ -34,49 +34,49 @@ const rock = missions.find((m) => m.data.model) ?? missions[0];
         </li>
       ))}
     </ol>
-    <a class="v2-recital" href="/v2/recital" data-tile="recital" aria-current={current === 'recital' ? 'page' : undefined}>
+    <a class="v2-recital" href="/recital" data-tile="recital" aria-current={current === 'recital' ? 'page' : undefined}>
       <span class="v2-label">Recital <i>/ Suitability</i></span>
       <span class="v2-recital-verse">{STANZA.at(-1)}</span>
       <span class="v2-recital-result"><span class="v2-recital-verdict"></span><span class="v2-recital-detail"></span></span>
       <span class="v2-recital-go"><span>Take the Recital</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h19M13 4l8 8-8 8" /></svg></span>
     </a>
     <p class="v2-index-foot">
-      <a href="/v2/credits" aria-current={current === 'credits' ? 'page' : undefined}>Credits</a>
+      <a href="/credits" aria-current={current === 'credits' ? 'page' : undefined}>Credits</a>
       <a href="/portal" data-clue="portal-entry">Staff</a>
     </p>
   </nav>
 
-  <a class="v2-tile t-careers" href="/v2/careers" data-tile="careers" data-link="section:careers" style="--boot: 8" aria-current={current === 'careers' ? 'page' : undefined}>
+  <a class="v2-tile t-careers" href="/careers" data-tile="careers" data-link="section:careers" style="--boot: 8" aria-current={current === 'careers' ? 'page' : undefined}>
     <span class="v2-label">Careers <i>{ROLES.length}</i></span>
     <span class="v2-tile-body"><span class="v2-tile-line">{ROLES.length} open roles /</span></span>
   </a>
 
   <div class="v2-field" inert={open || undefined} aria-hidden={open ? 'true' : undefined}>
-    <a class="v2-tile v2-asteroid-tile t-asteroid" href="/v2/missions" data-tile="asteroid" data-link={`section:missions mission:${rock.id}`} style="--boot: 1">
+    <a class="v2-tile v2-asteroid-tile t-asteroid" href="/missions" data-tile="asteroid" data-link={`section:missions mission:${rock.id}`} style="--boot: 1">
       <span class="v2-label">{rock.data.name} <i>Live</i></span>
       <span class="v2-tile-body">
         <AsteroidTile model={rock.data.model?.src ?? ''} still={rock.data.model?.still ?? rock.data.image} />
       </span>
     </a>
 
-    <a class="v2-tile t-recruit" href="/v2/careers" data-tile="recruit" data-link="section:careers" style="--boot: 2">
+    <a class="v2-tile t-recruit" href="/careers" data-tile="recruit" data-link="section:careers" style="--boot: 2">
       <span class="v2-label">Recruitment <i>Open</i></span>
       <span class="v2-tile-body is-end"><RecruitTile /></span>
     </a>
 
-    <a class="v2-tile t-countdown" href="/v2/voyage" data-tile="countdown" data-link="section:voyage" style="--boot: 3">
+    <a class="v2-tile t-countdown" href="/voyage" data-tile="countdown" data-link="section:voyage" style="--boot: 3">
       <span class="v2-label">T-minus <i>/ Depart</i></span>
       <span class="v2-tile-body"><CountdownTile /></span>
     </a>
 
-    <a class="v2-tile t-missions" href="/v2/missions" data-tile="missions" data-link="section:missions" style="--boot: 4">
+    <a class="v2-tile t-missions" href="/missions" data-tile="missions" data-link="section:missions" style="--boot: 4">
       <span class="v2-label">Missions <i>{missions.length}</i></span>
       <span class="v2-tile-body"><span class="v2-rows">
         {missions.map((m) => <span data-link={`mission:${m.id}`}><b>{m.data.name}</b><em>{m.data.label}</em></span>)}
       </span></span>
     </a>
 
-    <a class="v2-tile t-orbit" href="/v2/voyage" data-tile="orbit" data-link="section:voyage" style="--boot: 5">
+    <a class="v2-tile t-orbit" href="/voyage" data-tile="orbit" data-link="section:voyage" style="--boot: 5">
       <span class="v2-label">Orbit <i>Helios / Terra</i></span>
       <span class="v2-tile-body">
         <OrbitTile />
@@ -84,14 +84,14 @@ const rock = missions.find((m) => m.data.model) ?? missions[0];
     </a>
 
     {/* The operations tile runs the Bennu sequence (its label says so), so a Bennu row lights it. */}
-    <a class="v2-tile t-operations" href="/v2/operations" data-tile="operations" data-link="section:operations mission:bennu" style="--boot: 6">
+    <a class="v2-tile t-operations" href="/operations" data-tile="operations" data-link="section:operations mission:bennu" style="--boot: 6">
       <span class="v2-label">Operations <i>/ Bennu</i></span>
       <span class="v2-tile-body"><span class="v2-rows">
         {STAGES.map((s) => <span data-link={`stage:${s.n}`}><b>{s.title}</b><em>{s.n}</em></span>)}
       </span></span>
     </a>
 
-    <a class="v2-tile t-telemetry" href="/v2/operations" data-tile="telemetry" data-link="section:operations" style="--boot: 7">
+    <a class="v2-tile t-telemetry" href="/operations" data-tile="telemetry" data-link="section:operations" style="--boot: 7">
       <span class="v2-label">Telemetry <i>Link</i></span>
       <span class="v2-tile-body">
         <TelemetryTile />

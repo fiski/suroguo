@@ -1,9 +1,9 @@
 ---
-import V2Base from '../../../layouts/V2Base.astro';
-import Desktop from '../../../components/v2/Desktop.astro';
-import Window from '../../../components/v2/Window.astro';
-import OperationsConsole from '../../../components/v2/OperationsConsole.astro';
-import { STAGES } from '../../../lib/operations';
+import V2Base from '../../layouts/V2Base.astro';
+import Desktop from '../../components/v2/Desktop.astro';
+import Window from '../../components/v2/Window.astro';
+import OperationsConsole from '../../components/v2/OperationsConsole.astro';
+import { STAGES } from '../../lib/operations';
 
 // one page per stage of the operations console
 export function getStaticPaths() {
@@ -15,7 +15,7 @@ const { title, sentence } = Astro.props;
 ---
 <V2Base title={`${title}, Opening Bennu`} description={sentence}>
   <Desktop open>
-    <Window crumbs={['OPERATIONS', title.toUpperCase()]} status={`/v2/operations/${stage}`} fill>
+    <Window crumbs={['OPERATIONS', title.toUpperCase()]} status={`/operations/${stage}`} fill>
       <OperationsConsole selected={stage} />
     </Window>
   </Desktop>

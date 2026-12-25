@@ -5,7 +5,7 @@ import { PASSWORDS } from './portal-helpers';
 // Clues are found by data-clue attributes, so their wording can be rewritten freely.
 test('visitor can dig to BOARD', async ({ page }) => {
   await page.goto('/corporate');
-  const entry = page.locator('footer [data-clue="portal-entry"]');
+  const entry = page.locator('[data-clue="portal-entry"]');
   await expect(entry).toHaveAttribute('href', '/portal');
 
   await page.goto('/careers');
@@ -34,7 +34,7 @@ test('visitor can dig to BOARD', async ({ page }) => {
   await expect(page.locator('.doc-body')).toBeVisible();
 });
 
-test('the BOARD clue points at words that really appear on the vision page', async ({ page }) => {
-  await page.goto('/vision');
+test('the BOARD clue points at words that really appear on the About window', async ({ page }) => {
+  await page.goto('/about');
   await expect(page.locator('main')).toContainText(`mankind, ${PASSWORDS.BOARD.toLowerCase()}`);
 });
