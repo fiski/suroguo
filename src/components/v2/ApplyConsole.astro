@@ -38,6 +38,7 @@ const STEPS = [
       <p class="cn-block-head"><span>Recital</span><b data-a="rs-verdict">Not taken</b></p>
       <p class="rs-none">Every candidate takes the Recital before signing up.</p>
       <p class="rs-done" data-a="rs-detail" hidden></p>
+      <a class="rs-again" href="/recital">Take it again <span aria-hidden="true">/</span></a>
     </div>
 
     <fieldset class="cn-block roles" data-a="roles" form="v2-apply-form">
@@ -149,6 +150,9 @@ const STEPS = [
   .recital-on-file [hidden] { display: none; }
   [data-recital-state='within'] .rs-none, [data-recital-state='off'] .rs-none { display: none; }
   [data-recital-state='within'] [data-a='rs-verdict'] { color: var(--accent); }
+  .rs-again { display: none; font-size: 0.6875rem; letter-spacing: var(--track); text-transform: uppercase; color: var(--fg); text-decoration: none; }
+  [data-recital-state='within'] .rs-again, [data-recital-state='off'] .rs-again { display: inline-block; }
+  .rs-again:hover { color: var(--accent); }
   .roles { border: 0; padding: 0; min-width: 0; }
   .roles legend { padding: 0; width: 100%; }
   .role-list { list-style: none; margin: 0; padding: 0; }

@@ -68,6 +68,7 @@ const total = pad(PROMPTS.length);
           <Seal text="Suroguo Mining Corporation / Within baseline / " size={96} />
         </div>
         <p class="off-only"><a class="cn-cta" href="/apply">File your application anyway <span aria-hidden="true">/</span></a></p>
+        <button class="again" type="button" data-r="again">Take it again <span aria-hidden="true">/</span></button>
         <p class="fine">The Recital measures how quickly you answer, not what you think.</p>
       </div>
     </div>
@@ -165,6 +166,12 @@ const total = pad(PROMPTS.length);
   [data-state='off'] .off-only { display: block; }
   .pass-only .cn-cta, .off-only .cn-cta { margin: 0; }
   .fine { color: var(--muted); font-size: 0.6875rem; letter-spacing: 0.06em; }
+  .again {
+    padding: 0; border: 0; background: none; cursor: pointer;
+    font: inherit; font-size: 0.75rem; letter-spacing: var(--track); text-transform: uppercase; color: var(--fg);
+  }
+  .again:hover { color: var(--accent); }
+  .again:focus-visible { outline: 1px solid var(--accent); outline-offset: 3px; }
 
   /* ---- right: the track of dots and the transcript ---- */
   .track { display: flex; gap: 0.45rem; }

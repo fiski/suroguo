@@ -128,11 +128,36 @@ export function mountRecital(root: HTMLElement): () => void {
     $('verdict').textContent = r.within ? 'You are suited for the journey.' : 'Thank you for your interest in mankind’s future.';
     $('verdict-text').textContent = r.within
       ? 'Your Recital has been recorded. Candidates within baseline are prioritised for Voyage 2030. Sign up while places remain.'
-      : 'Your answers fell outside the range we see in our crews. Many good people do not pass the Recital. You may take it again in thirty days.';
+      : 'Your answers fell outside the range we see in our crews. Many good people do not pass the Recital. You may take it again.';
     const result = $('result');
     result.hidden = false;
     result.focus({ preventScroll: true });
   }
+
+  /** Back to before the first line: the stanza and the start bar, every readout, mark and bar cleared. The result
+   *  on file stays until the next Recital finishes and replaces it. */
+  const onAgain = () => {
+    answers.length = 0;
+    index = 0;
+    root.dataset.state = 'ready';
+    $('result').hidden = true;
+    $('run').hidden = true;
+    $('ready').hidden = false;
+    lineEl.textContent = '';
+    live.textContent = '';
+    log.replaceChildren();
+    $('count').textContent = `00 / ${pad(PROMPTS.length)}`;
+    $('baseline').textContent = 'Calibrating';
+    $('deviations').textContent = '0';
+    $('recall').textContent = `0 of ${PROMPTS.length}`;
+    $('answered').textContent = '0';
+    dots.forEach((d) => d.classList.remove('now', 'calibration', 'within', 'off'));
+    bars.forEach((b) => { b.classList.remove('now', 'done', 'off'); b.style.removeProperty('--h'); });
+    limit.classList.remove('on');
+    limit.style.removeProperty('--limit');
+    start.focus({ preventScroll: true });
+  };
+  const again = $<HTMLButtonElement>('again');
 
   const onStart = () => {
     root.dataset.state = 'running';
@@ -144,6 +169,7 @@ export function mountRecital(root: HTMLElement): () => void {
   input.addEventListener('input', onInput);
   form.addEventListener('submit', onSubmit);
   start.addEventListener('click', onStart);
+  again.addEventListener('click', onAgain);
   start.disabled = false;
 
   return () => {
@@ -152,5 +178,6 @@ export function mountRecital(root: HTMLElement): () => void {
     input.removeEventListener('input', onInput);
     form.removeEventListener('submit', onSubmit);
     start.removeEventListener('click', onStart);
+    again.removeEventListener('click', onAgain);
   };
 }
