@@ -17,12 +17,12 @@ export const STANZA: readonly string[] = [
 export interface Prompt { line: string; word: string }
 
 export const PROMPTS: readonly Prompt[] = [
-  { line: 'Voyage 2030 leaves on schedule. Strive.', word: 'Strive' },
-  { line: 'Come, my friends, ’tis not too late to seek a newer world. Seek.', word: 'Seek' },
-  { line: 'Ryugu has kept its water for four billion years. Find.', word: 'Find' },
+  { line: 'Who will be waiting when you come home? Strive.', word: 'Strive' },
+  { line: 'What did you leave behind? Seek.', word: 'Seek' },
+  { line: 'Did you ask about the length of your contract? Find.', word: 'Find' },
   { line: 'Think of the house you grew up in. Taken.', word: 'Taken' },
-  { line: 'Who will be waiting when you come home? Abides.', word: 'Abides' },
-  { line: 'Have you ever asked how long a contract lasts? Will.', word: 'Will' },
+  { line: 'Who will you write to first? Abides.', word: 'Abides' },
+  { line: 'Has anyone promised you a seat home? Will.', word: 'Will' },
   { line: 'One message home each fortnight. Temper.', word: 'Temper' },
   { line: 'The schedule moves. You are still outside. Hearts.', word: 'Hearts' },
   { line: 'What do you owe the people who sent you? Yield.', word: 'Yield' },

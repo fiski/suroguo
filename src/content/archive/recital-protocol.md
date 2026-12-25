@@ -11,7 +11,7 @@ From this month the Recital is given in two places: on the public site, to every
 
 **What it is.** The examiner reads the close of Tennyson's *Ulysses* and then speaks ten short lines. The subject repeats the last word of each. The first three lines set the subject's baseline. Every line after that is scored on one thing: how long the subject takes to start typing.
 
-**What it is not.** It is not a test of understanding, and the answers are not read. The questions are chosen so that a thoughtful person slows down. A candidate who stops to consider *"Who will be waiting when you come home?"* is a candidate who will, in time, ask. Line six (*"Have you ever asked how long a contract lasts?"*) follows the revised selection profile directly.
+**What it is not.** It is not a test of understanding, and the answers are not read. The questions are chosen so that a thoughtful person slows down. A candidate who stops to consider *"Who will you write to first?"* is a candidate who will, in time, ask. Line six (*"Has anyone promised you a seat home?"*) follows the revised selection profile directly.
 
 **Station interval.** The station version replaces line eight. Since 30 November it reads: *"Two crew were outside at ignition. Hearts."* It must not appear in the public version.
 
