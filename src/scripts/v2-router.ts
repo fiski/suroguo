@@ -86,7 +86,7 @@ const DESK = matchMedia('(min-width: 64rem) and (min-height: 36rem)');
 /** The tile a section's window grows from when no tile was pressed. */
 const HOME: Record<SectionKey, string> = {
   about: 'recruit', missions: 'asteroid', operations: 'operations', careers: 'careers', voyage: 'countdown',
-  recital: 'recital', apply: 'careers',
+  recital: 'recital', apply: 'careers', credits: 'recruit',
 };
 let openedFrom: string | null = null; // data-tile of the tile the open window grew from
 

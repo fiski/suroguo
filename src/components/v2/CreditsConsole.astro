@@ -1,0 +1,149 @@
+---
+/**
+ * The v2 credits window as a console: the credited sources on the left (a pick, radio inputs, no script: the
+ * router drops page scripts), the picked source's image in the viewer, its credit line and where it appears on
+ * the right, and every holder at once along the bottom, so nothing needs a pick to be read.
+ */
+import ViewHud from './ViewHud.astro';
+import '../../styles/v2-console.css';
+
+const SOURCES = [
+  {
+    id: 'oumuamua', name: '1I/ʻOumuamua', sub: 'Interstellar object', serial: 'Designation A/2017 U1',
+    image: '/images/oumuamua.jpg', alt: 'An elongated dark asteroid tumbling through space, lit from one side',
+    facts: [
+      ['Credit', 'ESO/M. Kornmesser'],
+      ['Licence', 'CC BY 4.0'],
+    ],
+    licence: 'https://creativecommons.org/licenses/by/4.0/',
+    uses: [
+      { label: 'About', what: 'Photograph', href: '/v2/about' },
+      { label: 'Corporate (v1)', what: '3D model', href: '/corporate' },
+    ],
+    short: 'ESO/M. Kornmesser, CC BY 4.0',
+  },
+  {
+    id: 'bennu', name: '101955 Bennu', sub: 'Near-Earth asteroid', serial: 'Designation 1999 RQ36',
+    image: '/images/bennu.jpg', alt: 'The asteroid Bennu, a dark rubble pile shaped like a spinning top',
+    facts: [
+      ['Credit', 'NASA/Goddard/University of Arizona'],
+      ['Mission', 'OSIRIS-REx'],
+    ],
+    uses: [
+      { label: 'Missions / Bennu', what: 'Photograph', href: '/v2/missions/bennu' },
+      { label: 'Operations', what: '3D model', href: '/v2/operations' },
+    ],
+    short: 'NASA/Goddard/University of Arizona',
+  },
+  {
+    id: 'ryugu', name: '162173 Ryugu', sub: 'Near-Earth asteroid', serial: 'Designation 1999 JU3',
+    image: '/images/ryugu.jpg', alt: 'The asteroid Ryugu, a dark diamond-shaped rubble pile',
+    facts: [
+      ['Credit', 'JAXA, University of Tokyo, Kochi University, Rikkyo University, Nagoya University, Chiba Institute of Technology, Meiji University, University of Aizu, AIST'],
+      ['Mission', 'Hayabusa2'],
+      ['Shape model', 'Watanabe et al. 2019'],
+    ],
+    uses: [
+      { label: 'Desktop', what: 'Live model', href: '/v2' },
+      { label: 'Missions / Ryugu', what: 'Live model', href: '/v2/missions/ryugu' },
+    ],
+    short: 'JAXA and the Hayabusa2 team',
+  },
+] as const;
+
+const n = (i: number) => String(i + 1).padStart(2, '0');
+const count = String(SOURCES.length).padStart(2, '0');
+---
+<div class="cn credits">
+  <section class="cn-pane cn-left" aria-labelledby="sources-h">
+    <p class="cn-label" id="sources-h">Sources <i>{count}</i></p>
+    <ol class="cn-list pick">
+      {SOURCES.map((s, i) => (
+        <li>
+          <input class="pick-in" type="radio" name="credit" id={`cr-${s.id}`} value={s.id} checked={i === 0} />
+          <label for={`cr-${s.id}`}>
+            <span class="cn-n">{n(i)}</span>
+            <span class="cn-name">{s.name}</span>
+            <span class="cn-mark on" aria-hidden="true"></span>
+            <span class="cn-sub">{s.sub}</span>
+          </label>
+        </li>
+      ))}
+    </ol>
+
+    <div class="cn-brief">
+      <p class="cn-brief-label">Acknowledgement</p>
+      <h1 class="cn-brief-name">Image credits</h1>
+      <div class="cn-brief-body">
+        <p>Suroguo gratefully acknowledges the space agencies and observatories whose imagery appears on this site.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="cn-pane cn-viewer" aria-label="Viewer">
+    {SOURCES.map((s, i) => (
+      <div class="src" data-src={s.id}>
+        <div class="cn-view"><img class="photo" src={s.image} alt={s.alt} loading={i ? 'lazy' : undefined} /></div>
+        <ViewHud mode="Credited image" kicker={`Source ${n(i)}`} name={s.name} serial={s.serial} cross={false} />
+      </div>
+    ))}
+  </section>
+
+  <section class="cn-pane cn-right" aria-label="Credit">
+    {SOURCES.map((s, i) => (
+      <div class="src" data-src={s.id}>
+        <p class="cn-label">Credit <i>{n(i)}</i></p>
+        <dl class="cn-facts">
+          <div><dt>Object</dt><dd>{s.name}</dd></div>
+          {s.facts.map(([t, d]) => (
+            <div class:list={{ long: d.length > 40 }}><dt>{t}</dt><dd>{'licence' in s && t === 'Licence' ? <a href={s.licence} rel="license noopener" target="_blank">{d}</a> : d}</dd></div>
+          ))}
+        </dl>
+        <div class="cn-block">
+          <p class="cn-block-head"><span>Appears in</span><b>{s.uses.length}</b></p>
+          <ul class="cn-links">
+            {s.uses.map((u) => <li><a href={u.href}>{u.label}<span>{u.what}</span></a></li>)}
+          </ul>
+        </div>
+      </div>
+    ))}
+  </section>
+
+  <section class="cn-pane cn-strip" aria-labelledby="holders-h">
+    <p class="cn-label" id="holders-h">Holders <i>{count}</i></p>
+    <dl class="cn-kw" style={`--n: ${SOURCES.length}`}>
+      {SOURCES.map((s) => <div><dt>{s.name}</dt><dd>{s.short}</dd></div>)}
+    </dl>
+  </section>
+</div>
+
+<style>
+  /* the pick: radio rows laid out as the console's list rows */
+  .pick-in { position: absolute; opacity: 0; pointer-events: none; }
+  .pick label {
+    display: grid; grid-template-columns: 2.4ch 1fr auto; column-gap: 0.9rem; row-gap: 0.1rem; align-items: center;
+    padding: 0.6rem 0; border-top: var(--rule); color: var(--fg); cursor: pointer;
+    letter-spacing: 0.08em; text-transform: uppercase;
+  }
+  .pick li:last-child label { border-bottom: var(--rule); }
+  .pick label:hover { color: var(--scan); }
+  .pick-in:checked + label { color: var(--scan); cursor: default; }
+  .pick-in:checked + label .cn-n { color: var(--scan); }
+  .pick-in:checked + label .cn-mark { background: var(--scan); border-color: var(--scan); }
+  .pick .cn-mark { background: transparent; }
+  .pick-in:focus-visible + label { outline: 1px solid var(--accent); outline-offset: -1px; }
+
+  /* one source shows at a time, the picked one */
+  .src { display: none; }
+  .credits:has(#cr-oumuamua:checked) [data-src='oumuamua'],
+  .credits:has(#cr-bennu:checked) [data-src='bennu'],
+  .credits:has(#cr-ryugu:checked) [data-src='ryugu'] { display: block; }
+  .cn-viewer .src { position: absolute; inset: 0; }
+
+  .photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: grayscale(1) contrast(1.05); opacity: 0.8; }
+  .cn-facts dd { line-height: 1.5; }
+  /* a long holder line (Ryugu's nine institutions) runs under its term, the pane's full width */
+  .cn-facts .long { grid-template-columns: 1fr; gap: 0.3rem; }
+  .cn-facts a { color: inherit; text-underline-offset: 0.2em; }
+  .cn-facts a:hover { color: var(--scan); }
+</style>

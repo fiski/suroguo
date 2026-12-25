@@ -9,7 +9,7 @@ describe('v2 routes', () => {
     ['/missions', '/v2/missions'], ['/missions/ryugu', '/v2/missions/ryugu'], ['/v2/missions/bennu', '/missions/bennu'],
     ['/operations', '/v2/operations'], ['/careers', '/v2/careers'],
     ['/v2/voyage', '/corporate'],
-    ['/apply', '/v2/apply'], ['/recital', '/v2/recital'], ['/v2/recital', '/recital'], ['/v2/apply', '/apply'], ['/credits', '/v2'], ['/', '/v2'],
+    ['/apply', '/v2/apply'], ['/recital', '/v2/recital'], ['/v2/recital', '/recital'], ['/v2/apply', '/apply'], ['/credits', '/v2/credits'], ['/v2/credits', '/credits'], ['/', '/v2'],
     ['/missions/ryugu/', '/v2/missions/ryugu'], ['/v2/missions/', '/missions'],
     ['/v2/missions/survey-09', '/corporate'],
     ['/v2/operations/extraction', '/operations#extraction'], ['/v2/careers/eva-specialist', '/careers'],
@@ -19,7 +19,7 @@ describe('v2 routes', () => {
     expect(linkFor('/v2', '/missions/ryugu')).toBe('/v2/missions/ryugu');
     expect(linkFor('/v2', '/apply')).toBe('/v2/apply');
     expect(linkFor('/v2', '/recital')).toBe('/v2/recital');
-    expect(linkFor('/v2', '/credits')).toBe('/credits');
+    expect(linkFor('/v2', '/credits')).toBe('/v2/credits');
     expect(linkFor('', '/careers')).toBe('/careers');
   });
   it('maps paths to index rows', () => {

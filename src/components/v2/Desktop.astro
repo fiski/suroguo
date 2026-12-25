@@ -40,7 +40,7 @@ const rock = missions.find((m) => m.data.model) ?? missions[0];
       <span class="v2-recital-go">Take the Recital<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h19M13 4l8 8-8 8" /></svg></span>
     </a>
     <p class="v2-index-foot">
-      <a href="/credits">Credits</a>
+      <a href="/v2/credits" aria-current={current === 'credits' ? 'page' : undefined}>Credits</a>
       <a href="/portal" data-clue="portal-entry">Staff</a>
     </p>
   </nav>
@@ -187,6 +187,7 @@ const rock = missions.find((m) => m.data.model) ?? missions[0];
   .v2-index-foot { margin: 0; padding-top: 0.75rem; max-width: none; display: flex; gap: 1.5rem; }
   .v2-index-foot a { font-size: 0.75rem; letter-spacing: var(--track); text-transform: uppercase; color: var(--muted); text-decoration: none; }
   .v2-index-foot a:hover { color: var(--fg); }
+  .v2-index-foot a[aria-current='page'] { color: var(--scan); cursor: default; }
 
   /* ---- the power-on (html.v2-boot, set before the first paint by layouts/V2Base.astro) ----
      The hairline grid and the panel backgrounds are there from the first frame. One bright scan line sweeps down

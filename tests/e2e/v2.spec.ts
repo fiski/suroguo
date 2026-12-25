@@ -28,7 +28,7 @@ test('index column lists the five sections and the staff clue', async ({ page })
   await expect(page.locator('.v2-index ol a[href^="/v2/"]')).toHaveCount(5);
   await expect(page.locator('.v2-index a.v2-recital')).toHaveAttribute('href', '/v2/recital');
   await expect(page.locator('a[data-clue="portal-entry"]')).toBeVisible();
-  await expect(page.locator('a[href="/credits"]')).toBeVisible();
+  await expect(page.locator('.v2-index-foot a[href="/v2/credits"]')).toBeVisible();
   await expect(page.locator('.v2-window')).toHaveCount(0);
   expect(errors).toEqual([]);
 });
