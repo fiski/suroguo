@@ -1,7 +1,9 @@
 ---
 /**
- * Site header, "engineering badge" style: a heavy two-line wordmark, widely spaced mono links, a solid
- * "Sign up /" button and a small crew-ID line under it (desktop only).
+ * Site header: the desktop's top bar. At desktop size it sits on the same column grid as the tile field under it
+ * (Desktop.astro), so the wordmark lines up with the index column, the links start with the asteroid tile and the
+ * crew ID and "Sign up /" close the last column. Links are muted and come up on hover like the tile labels; the
+ * current one is lit with a small square.
  */
 import { HOME } from '../lib/v2';
 const links = [
@@ -12,7 +14,7 @@ const links = [
 ];
 const path = Astro.url.pathname;
 ---
-<header class="site-header wrap">
+<header class="site-header">
   <a href={HOME} class="brand" aria-label="Suroguo Mining Corporation, home">
     <img src="/images/logo.png" alt="" width="36" height="45" />
     <span class="name">Suroguo<br />Mining Corporation<sup aria-hidden="true">®</sup></span>
@@ -24,50 +26,81 @@ const path = Astro.url.pathname;
       ))}
     </ul>
     <div class="actions">
-    <a class="cta" href="/apply" aria-current={path.startsWith('/apply') ? 'page' : undefined}>Sign up<span aria-hidden="true"> /</span></a>
+      <span class="badge" aria-hidden="true">Crew ID <b>SMC-2030-48</b></span>
+      <a class="cta" href="/apply" aria-current={path.startsWith('/apply') ? 'page' : undefined}>Sign up<span aria-hidden="true"> /</span></a>
     </div>
   </nav>
-  <p class="badge" aria-hidden="true">Crew ID: SMC-2030-48</p>
 </header>
 
 <style>
+  /* the inset of the desktop's tiles: its margin, its 1px frame, then a tile's own padding (Desktop.astro) */
   .site-header {
+    --inset: calc(0.75rem + 1px + 0.9rem);
     position: relative; z-index: 2;
-    display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: clamp(1.5rem, 5vw, 5rem);
-    padding-block: 1.25rem 0.9rem;
-    border-bottom: 1px solid var(--hair);
+    display: flex; align-items: center; justify-content: space-between; gap: 1.5rem;
+    padding: 0.9rem var(--inset) 0.15rem;
+    font-family: var(--font-mono);
   }
 
-  .brand { display: flex; align-items: center; gap: 0.8rem; text-decoration: none; color: var(--fg); }
-  .brand img { width: 30px; height: auto; }
-  .name { font-family: var(--font-head); font-weight: 700; font-size: 1.3rem; line-height: 1.02; letter-spacing: -0.005em; }
-  .name sup { font-family: var(--font-head); font-weight: 500; font-size: 0.75rem; line-height: 1; margin-left: 0.25rem; vertical-align: 0.45em; }
+  .brand { display: flex; align-items: center; gap: 0.7rem; text-decoration: none; color: var(--fg); }
+  .brand img { width: 26px; height: auto; }
+  .name { font-family: var(--font-head); font-weight: 700; font-size: 1.125rem; line-height: 1; letter-spacing: -0.005em; white-space: nowrap; }
+  .name sup { font-weight: 500; font-size: 0.625rem; line-height: 1; margin-left: 0.2rem; vertical-align: 0.5em; }
 
-  nav { display: flex; align-items: center; gap: clamp(1.5rem, 4vw, 4rem); }
-  ul { flex: 1; list-style: none; display: flex; justify-content: space-between; column-gap: clamp(0.25rem, 1.5vw, 1.5rem); max-width: 34rem; margin: 0 auto; padding: 0; }
-  nav a { font-family: var(--font-mono); font-size: var(--step--1); text-transform: uppercase; letter-spacing: var(--track); text-decoration: none; white-space: nowrap; }
-  ul a { color: var(--fg); }
-  ul a:hover, ul a[aria-current='page'] { color: var(--accent); }
-  .cta { background: var(--fg); color: #000; font-weight: 500; padding: 0.6rem 1rem; letter-spacing: 0.12em; }
-  .cta:hover, .cta[aria-current='page'] { background: var(--accent); }
-  .actions { display: contents; }
+  nav { display: flex; align-items: center; gap: 1.5rem; }
+  ul { list-style: none; display: flex; gap: clamp(1.25rem, 2.6vw, 2.75rem); margin: 0; padding: 0; }
+  nav a { font-size: 0.75rem; line-height: 1; text-transform: uppercase; letter-spacing: var(--track); text-decoration: none; white-space: nowrap; }
+
+  ul a { position: relative; display: inline-block; padding-block: 0.5rem; color: var(--muted); transition: color 0.15s; }
+  ul a:hover { color: var(--fg); }
+  ul a[aria-current='page'] { color: var(--fg); }
+  /* the lit square, hung to the left so the word stays where it was */
+  ul a[aria-current='page']::before {
+    content: ''; position: absolute; left: -0.8rem; top: 50%;
+    width: 5px; height: 5px; margin-top: -2.5px; background: var(--accent);
+  }
+
+  .actions { display: flex; align-items: center; gap: 1.25rem; }
   .badge {
-    grid-column: 2; justify-self: end; margin: 0.45rem 0 0; max-width: none;
-    font-family: var(--font-mono); font-size: 0.6875rem; letter-spacing: var(--track); text-transform: uppercase; color: var(--muted);
+    font-size: 0.6875rem; line-height: 1; letter-spacing: var(--track); text-transform: uppercase; white-space: nowrap;
+    color: var(--hair-strong);
   }
+  .badge b { font-weight: 400; color: var(--muted); }
+  nav .cta {
+    display: inline-block; line-height: 2.125rem; padding: 0 0.95rem;
+    background: var(--fg); color: #000; font-weight: 500; letter-spacing: 0.14em;
+    transition: background-color 0.15s;
+  }
+  .cta:hover, .cta[aria-current='page'] { background: var(--accent); color: #000; }
+  :global(html.reduced) .site-header a { transition: none; }
 
-  /* phones and narrow tablets: wordmark and button on top, the four links spread across underneath.
-     Above 56rem there is room for all of it on one row (below it the links ran together). */
-  @media (max-width: 56rem) {
-    .site-header { grid-template-columns: 1fr; row-gap: 0.9rem; padding-block: 1rem 0.8rem; }
-    .name { font-size: 1.05rem; }
-    nav { width: 100%; } /* keeps its box (and landmark); the button is positioned on its own */
-    ul { max-width: none; margin: 0; }
-    .actions { display: flex; align-items: center; gap: 0.5rem; position: absolute; top: 1rem; right: var(--gutter); }
-    .cta { padding: 0.5rem 0.75rem; }
-    .badge { display: none; }
+  /* Desktop size: the tile field's own columns (Desktop.astro), so every part of the bar lands on a tile edge.
+     The bar's edges are the desktop frame's, the gaps its 1px seams, and each part takes a tile's padding. */
+  @media (min-width: 64rem) and (min-height: 36rem) {
+    .site-header {
+      display: grid; grid-template-columns: 0.95fr 1.1fr 1fr 1fr; column-gap: 1px;
+      padding-inline: calc(0.75rem + 1px);
+    }
+    .brand { padding-left: 0.9rem; }
+    nav { grid-column: 2 / 5; display: grid; grid-template-columns: subgrid; }
+    ul { grid-column: 1 / 3; padding-left: 0.9rem; }
+    .actions { grid-column: 3; justify-self: end; padding-right: 0.9rem; }
+  }
+  /* not enough room in the last column for both */
+  @media (max-width: 80rem) { .badge { display: none; } }
+
+  /* phones and narrow tablets: wordmark and button on top, the four links spread across underneath */
+  @media (max-width: 40rem) {
+    .site-header { display: block; padding-top: 0.8rem; }
+    nav { display: block; margin-top: 0.4rem; } /* keeps its box (and landmark); the button is positioned on its own */
+    .actions { position: absolute; top: 0.8rem; right: var(--inset); height: 2rem; }
+    ul { justify-content: space-between; gap: 0; }
+    ul a[aria-current='page']::before { display: none; }
+    ul a[aria-current='page'] { color: var(--accent); }
+    nav .cta { line-height: 2rem; padding: 0 0.75rem; }
   }
   @media (max-width: 30rem) {
-    nav a { letter-spacing: 0.08em; }
+    .name { font-size: 1rem; }
+    nav a { letter-spacing: 0.1em; }
   }
 </style>
