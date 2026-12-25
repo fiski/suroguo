@@ -17,9 +17,9 @@ export const STANZA: readonly string[] = [
 export interface Prompt { line: string; word: string }
 
 export const PROMPTS: readonly Prompt[] = [
-  { line: 'Strive.', word: 'Strive' },
-  { line: 'Seek.', word: 'Seek' },
-  { line: 'Find.', word: 'Find' },
+  { line: 'Repeat the last word you hear. Strive.', word: 'Strive' },
+  { line: 'The ship keeps one course. Seek.', word: 'Seek' },
+  { line: 'Ryugu is rich in carbon and water. Find.', word: 'Find' },
   { line: 'Think of the house you grew up in. Taken.', word: 'Taken' },
   { line: 'Who will be waiting when you come home? Abides.', word: 'Abides' },
   { line: 'Have you ever asked how long a contract lasts? Will.', word: 'Will' },
