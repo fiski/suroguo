@@ -126,7 +126,8 @@ const rock = missions.find((m) => m.data.model) ?? missions[0];
   .v2-label i { font-style: normal; color: var(--hair-strong); }
 
   .v2-tile { cursor: pointer; transition: background-color 0.15s; }
-  .v2-tile:hover { background: var(--bg-raised); color: var(--fg); }
+  /* hover: no lift, a faint dot field washes across the tile instead (src/scripts/v2-press.ts) and the label comes up */
+  .v2-tile:hover .v2-label { color: var(--fg); }
   /* lit (src/scripts/v2-links.ts): a part that belongs to the one pointed at takes the hover look, rows the scan blue */
   .v2-tile.is-linked { background: var(--bg-raised); }
   .v2-tile.is-linked .v2-label { color: var(--fg); }
@@ -146,7 +147,7 @@ const rock = missions.find((m) => m.data.model) ?? missions[0];
   .v2-rows em { font-style: normal; color: var(--muted); text-align: right; }
   .v2-rows > span.is-linked b { color: var(--scan); }
 
-  /* press reaction: a canvas laid over the pressed tile while it runs (src/scripts/v2-press.ts) */
+  /* press and hover reaction: a canvas laid over the tile while it runs (src/scripts/v2-press.ts) */
   .v2-tile :global(.v2-press) { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; }
   .v2-tile[aria-current='page'] { outline: 1px solid var(--scan); outline-offset: -1px; z-index: 1; cursor: default; }
   .v2-tile[aria-current='page'] .v2-label { color: var(--scan); }

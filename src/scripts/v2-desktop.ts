@@ -1,5 +1,8 @@
 /**
  * v2 desktop behaviour (window swaps themselves: src/scripts/v2-router.ts):
+ *   - pointing at a tile (mouse or pen) washes a faint dot field across it from where the pointer came in
+ *     (src/scripts/v2-press.ts); not under reduced motion, not on the tile already open, not while a window covers
+ *     the tiles.
  *   - pressing a tile lights it from the pointer (src/scripts/v2-press.ts) on pointerdown, so the reaction comes
  *     before the click; a keyboard activation lights it from the middle. A plain left click then follows the
  *     link 260 ms after the press (or at once, when the button was held longer);
@@ -17,7 +20,7 @@
  *     /v2 after closing, focus returns to the index row of the window just closed.
  */
 import { sectionOf, returnTo } from '../lib/v2';
-import { press, clearPress } from './v2-press';
+import { press, hover, clearPress } from './v2-press';
 import { go, isRoute, prefetch, arrive } from './v2-router';
 import './v2-links';
 
@@ -41,6 +44,14 @@ document.addEventListener('pointerdown', (e) => {
   if (root.classList.contains('reduced')) return;
   press(tile, e.clientX, e.clientY);
   pressed = { tile, at: e.timeStamp };
+});
+
+document.addEventListener('pointerover', (e) => {
+  if (e.pointerType === 'touch' || root.classList.contains('reduced')) return;
+  const tile = (e.target as Element | null)?.closest<HTMLAnchorElement>('a.v2-tile');
+  if (!tile || (e.relatedTarget instanceof Node && tile.contains(e.relatedTarget))) return; // moving inside it
+  if (tile.getAttribute('aria-current') === 'page' || tile.closest('.v2-desktop.is-open')) return;
+  hover(tile, e.clientX, e.clientY);
 });
 
 // hovering or focusing a desktop link fetches its page, so the click does not wait on the network
