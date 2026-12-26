@@ -30,9 +30,9 @@ export const OFFICES: readonly Office[] = [
 ];
 
 export const PEOPLE: readonly Person[] = [
-  { id: 'kenji-moriyama', name: 'Kenji Moriyama', title: 'Chair of the Board', office: 'board', based: 'Sweden', staffId: 'SMC-2019-0001', born: 1959, since: 2019 },
+  { id: 'kenji-moriyama', name: 'Kenji Moriyama', title: 'Chair of the Board', office: 'board', based: 'Sweden', staffId: 'SMC-2019-0001', born: 1959, since: 2019, portrait: '/images/people/kenji-moriyama.svg' },
   { id: 'mei-ling-chao', name: 'Dr. Mei-Ling Chao', title: 'Chief Executive Officer', office: 'board', based: 'Sweden', staffId: 'SMC-2019-0002', born: 1968 },
-  { id: 'henrik-sjoberg', name: 'Henrik Sjöberg', title: 'Chief Operating Officer', office: 'board', based: 'Sweden', staffId: 'SMC-2020-0006', born: 1963 },
+  { id: 'henrik-sjoberg', name: 'Henrik Sjöberg', title: 'Chief Operating Officer', office: 'board', based: 'Sweden', staffId: 'SMC-2020-0006', born: 1963, portrait: '/images/people/henrik-sjoberg.svg' },
   { id: 'ji-hoon-park', name: 'Ji-hoon Park', title: 'Chief Financial Officer', office: 'board', based: 'Sweden', staffId: 'SMC-2021-0024', born: 1971 },
   { id: 'ilse-varga', name: 'Ilse Varga', title: 'Station Commander, Kanna', office: 'board', based: 'Ryugu', staffId: 'SMC-2024-0112', born: 1979 },
   { id: 'catherine-dunmore', name: 'Catherine Dunmore', title: 'Corporate Secretary', office: 'board', based: 'Sweden', staffId: 'SMC-2020-0009', born: 1967 },
