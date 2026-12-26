@@ -47,6 +47,8 @@ test('the people window lists the board and the directory', async ({ page }) => 
   for (const t of await page.locator('.people-card, .people-row').allTextContents()) expect(t).toMatch(/SMC-\d{4}-\d{4}/);
   await expect(page.locator('.people a[href^="mailto:"], .people a[href^="tel:"]')).toHaveCount(0);
   await expect(page.locator('.people .enquiries')).toHaveCount(0);
+  await expect(page.locator('.people')).not.toContainText('Stockholm');
+  await expect(page.locator('.people-row', { hasText: 'Elif Brandt' })).toContainText('Ryugu');
   await expect(page.locator('.people a[href^="/portal"]')).toHaveCount(0);
   expect(errors).toEqual([]);
 });

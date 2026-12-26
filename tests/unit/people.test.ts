@@ -31,6 +31,15 @@ describe('people', () => {
     expect(parts(byName('Hanne Okafor').staffId).year).toBeLessThanOrEqual(2026);
     expect(parts(byName('Ilse Varga').staffId).year).toBeLessThanOrEqual(2027);
   });
+  it('gives a country, or Ryugu for the station crew, never a town', () => {
+    for (const p of PEOPLE) expect(['Sweden', 'Ryugu'], p.id).toContain(p.based);
+    expect(byName('Ilse Varga').based).toBe('Ryugu');
+    expect(byName('Dr. Mei-Ling Chao').based).toBe('Sweden');
+  });
+  it('has Clara Whitfield as Head of Communications', () => {
+    expect(inOffice('press').map((p) => [p.name, p.title])).toEqual([['Clara Whitfield', 'Head of Communications']]);
+    expect(PEOPLE.some((p) => p.name.includes('Lindqvist'))).toBe(false);
+  });
   it('carries no contact details', () => {
     for (const p of PEOPLE) expect(Object.keys(p).filter((k) => k === 'email' || k === 'phone'), p.id).toEqual([]);
     expect('ENQUIRIES' in people).toBe(false);

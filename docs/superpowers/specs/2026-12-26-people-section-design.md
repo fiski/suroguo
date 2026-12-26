@@ -109,3 +109,9 @@ numbers), numbered in the order people joined, with no join year after a documen
 Cards: portrait, name, title, year of birth, staff ID. Directory: number, name, title, based, staff ID. The left
 pane lists the offices only. The real email domain follow-up is dropped.
 
+## Amendment 2026-12-26: country only, a new name
+
+`Based` gives a country, never a town: head office staff are in **Sweden**, Station Kanna's crew on **Ryugu** (the
+station is anchored to it, so there is no country to give). Head of Communications is **Clara Whitfield** (was Sofia
+Lindqvist).
+

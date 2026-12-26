@@ -10,6 +10,7 @@ export interface Person {
   name: string;
   title: string;
   office: OfficeId;
+  /** a country, or Ryugu for Station Kanna's crew; never a town */
   based: string;
   staffId: string;
   /** year of birth, board and executive only, as an annual report lists it */
@@ -29,18 +30,18 @@ export const OFFICES: readonly Office[] = [
 ];
 
 export const PEOPLE: readonly Person[] = [
-  { id: 'kenji-moriyama', name: 'Kenji Moriyama', title: 'Chair of the Board', office: 'board', based: 'Stockholm', staffId: 'SMC-2019-0001', born: 1959, since: 2019 },
-  { id: 'mei-ling-chao', name: 'Dr. Mei-Ling Chao', title: 'Chief Executive Officer', office: 'board', based: 'Stockholm', staffId: 'SMC-2019-0002', born: 1968 },
-  { id: 'henrik-sjoberg', name: 'Henrik Sjöberg', title: 'Chief Operating Officer', office: 'board', based: 'Stockholm', staffId: 'SMC-2020-0006', born: 1963 },
-  { id: 'ji-hoon-park', name: 'Ji-hoon Park', title: 'Chief Financial Officer', office: 'board', based: 'Stockholm', staffId: 'SMC-2021-0024', born: 1971 },
-  { id: 'ilse-varga', name: 'Ilse Varga', title: 'Station Commander, Kanna', office: 'board', based: 'Kanna', staffId: 'SMC-2024-0112', born: 1979 },
-  { id: 'catherine-dunmore', name: 'Catherine Dunmore', title: 'Corporate Secretary', office: 'board', based: 'Stockholm', staffId: 'SMC-2020-0009', born: 1967 },
-  { id: 'amaru-quispe', name: 'Amaru Quispe', title: 'Lead Geologist, Bennu survey', office: 'missions', based: 'Kanna', staffId: 'SMC-2022-0057' },
-  { id: 'sora-nakagawa', name: 'Sora Nakagawa', title: 'Mission Director, Ryugu', office: 'missions', based: 'Stockholm', staffId: 'SMC-2023-0083' },
-  { id: 'elif-brandt', name: 'Elif Brandt', title: 'Medical Officer', office: 'kanna', based: 'Kanna', staffId: 'SMC-2024-0127' },
-  { id: 'tomas-ferreira', name: 'Tomas Ferreira', title: 'Safety Officer', office: 'kanna', based: 'Kanna', staffId: 'SMC-2025-0171' },
-  { id: 'hanne-okafor', name: 'Hanne Okafor', title: 'Director of Crew Welfare', office: 'welfare', based: 'Stockholm', staffId: 'SMC-2025-0164' },
-  { id: 'sofia-lindqvist', name: 'Sofia Lindqvist', title: 'Head of Communications', office: 'press', based: 'Stockholm', staffId: 'SMC-2023-0091' },
+  { id: 'kenji-moriyama', name: 'Kenji Moriyama', title: 'Chair of the Board', office: 'board', based: 'Sweden', staffId: 'SMC-2019-0001', born: 1959, since: 2019 },
+  { id: 'mei-ling-chao', name: 'Dr. Mei-Ling Chao', title: 'Chief Executive Officer', office: 'board', based: 'Sweden', staffId: 'SMC-2019-0002', born: 1968 },
+  { id: 'henrik-sjoberg', name: 'Henrik Sjöberg', title: 'Chief Operating Officer', office: 'board', based: 'Sweden', staffId: 'SMC-2020-0006', born: 1963 },
+  { id: 'ji-hoon-park', name: 'Ji-hoon Park', title: 'Chief Financial Officer', office: 'board', based: 'Sweden', staffId: 'SMC-2021-0024', born: 1971 },
+  { id: 'ilse-varga', name: 'Ilse Varga', title: 'Station Commander, Kanna', office: 'board', based: 'Ryugu', staffId: 'SMC-2024-0112', born: 1979 },
+  { id: 'catherine-dunmore', name: 'Catherine Dunmore', title: 'Corporate Secretary', office: 'board', based: 'Sweden', staffId: 'SMC-2020-0009', born: 1967 },
+  { id: 'amaru-quispe', name: 'Amaru Quispe', title: 'Lead Geologist, Bennu survey', office: 'missions', based: 'Ryugu', staffId: 'SMC-2022-0057' },
+  { id: 'sora-nakagawa', name: 'Sora Nakagawa', title: 'Mission Director, Ryugu', office: 'missions', based: 'Sweden', staffId: 'SMC-2023-0083' },
+  { id: 'elif-brandt', name: 'Elif Brandt', title: 'Medical Officer', office: 'kanna', based: 'Ryugu', staffId: 'SMC-2024-0127' },
+  { id: 'tomas-ferreira', name: 'Tomas Ferreira', title: 'Safety Officer', office: 'kanna', based: 'Ryugu', staffId: 'SMC-2025-0171' },
+  { id: 'hanne-okafor', name: 'Hanne Okafor', title: 'Director of Crew Welfare', office: 'welfare', based: 'Sweden', staffId: 'SMC-2025-0164' },
+  { id: 'clara-whitfield', name: 'Clara Whitfield', title: 'Head of Communications', office: 'press', based: 'Sweden', staffId: 'SMC-2023-0091' },
 ];
 
 export function inOffice(office: OfficeId): Person[] {
