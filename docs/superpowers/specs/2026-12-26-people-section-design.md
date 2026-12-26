@@ -100,3 +100,12 @@ Pane proportions, card and table type sizes (on the site's ramp, nothing under 1
 - Generated portraits of six people who do not exist (five aged 50+, ages matching the birth years), stippled by a
   script into the site's dot look, set as `portrait`.
 - A real email domain.
+
+## Amendment 2026-12-26: no contact details
+
+The owner removed every email, phone number and the Enquiries block. Each person shows a **staff ID** instead, in
+the house numbering `SMC-<year joined>-<hire number>` (like the crew file `SMC-2030-0000` and the archive's document
+numbers), numbered in the order people joined, with no join year after a document the person wrote in the archive.
+Cards: portrait, name, title, year of birth, staff ID. Directory: number, name, title, based, staff ID. The left
+pane lists the offices only. The real email domain follow-up is dropped.
+

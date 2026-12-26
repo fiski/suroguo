@@ -1,5 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import { OFFICES, PEOPLE, ENQUIRIES, FICTION_PHONE, telHref, inOffice } from '../../src/lib/people';
+import * as people from '../../src/lib/people';
+import { OFFICES, PEOPLE, inOffice } from '../../src/lib/people';
+
+const STAFF_ID = /^SMC-(\d{4})-(\d{4})$/;
+const parts = (id: string) => { const [, year, n] = id.match(STAFF_ID)!; return { year: +year, n: +n }; };
+const byName = (name: string) => PEOPLE.find((p) => p.name === name)!;
 
 describe('people', () => {
   it('has the board row and the directory', () => {
@@ -10,26 +15,24 @@ describe('people', () => {
   });
   it('dates the board and only the board', () => {
     for (const p of PEOPLE) expect(p.born !== undefined, p.id).toBe(p.office === 'board');
-    const chair = PEOPLE.find((p) => p.name === 'Kenji Moriyama')!;
-    expect(chair).toMatchObject({ born: 1959, since: 2019, title: 'Chair of the Board' });
-    expect(chair.email).toBeUndefined();
+    expect(byName('Kenji Moriyama')).toMatchObject({ born: 1959, since: 2019, title: 'Chair of the Board' });
   });
-  it('reaches nobody real', () => {
-    const values = [...PEOPLE.flatMap((p) => [p.phone, p.email]), ...ENQUIRIES.map((e) => e.value)].filter((v): v is string => !!v);
-    const phones = values.filter((v) => v.startsWith('+'));
-    expect(phones.length).toBeGreaterThan(6);
-    for (const v of phones) expect(v).toMatch(FICTION_PHONE);
-    for (const v of values.filter((v) => v.includes('@'))) expect(v).toMatch(/^[a-z.]+@suroguo\.example$/);
-    for (const p of PEOPLE.filter((p) => p.office !== 'board')) {
-      expect(p.email, p.id).toBeTruthy();
-      expect(p.phone, p.id).toBeTruthy();
-    }
-    expect(ENQUIRIES.find((e) => e.label === 'Switchboard')!.value).toBe('+46 70 174 06 05');
+  it('gives everyone a staff ID, numbered in the order they joined', () => {
+    for (const p of PEOPLE) expect(p.staffId, p.id).toMatch(STAFF_ID);
+    expect(new Set(PEOPLE.map((p) => p.staffId)).size).toBe(12);
+    const ids = PEOPLE.map((p) => parts(p.staffId)).sort((a, b) => a.n - b.n);
+    for (let i = 1; i < ids.length; i++) expect(ids[i].year).toBeGreaterThanOrEqual(ids[i - 1].year);
+    expect(byName('Kenji Moriyama').staffId).toBe('SMC-2019-0001');
   });
-  it('rejects numbers outside the fiction range', () => {
-    expect('+46 70 174 06 04').not.toMatch(FICTION_PHONE);
-    expect('+46 70 174 06 00').not.toMatch(FICTION_PHONE);
-    expect('+46 70 174 06 99').toMatch(FICTION_PHONE);
+  it('has nobody join after a document they wrote in the archive', () => {
+    expect(parts(byName('Amaru Quispe').staffId).year).toBeLessThanOrEqual(2025);
+    expect(parts(byName('Elif Brandt').staffId).year).toBeLessThanOrEqual(2025);
+    expect(parts(byName('Tomas Ferreira').staffId).year).toBeLessThanOrEqual(2026);
+    expect(parts(byName('Hanne Okafor').staffId).year).toBeLessThanOrEqual(2026);
+    expect(parts(byName('Ilse Varga').staffId).year).toBeLessThanOrEqual(2027);
   });
-  it('builds tel links', () => expect(telHref('+46 70 174 06 05')).toBe('tel:+46701740605'));
+  it('carries no contact details', () => {
+    for (const p of PEOPLE) expect(Object.keys(p).filter((k) => k === 'email' || k === 'phone'), p.id).toEqual([]);
+    expect('ENQUIRIES' in people).toBe(false);
+  });
 });

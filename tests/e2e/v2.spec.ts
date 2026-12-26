@@ -43,14 +43,10 @@ test('the people window lists the board and the directory', async ({ page }) => 
   await expect(page.locator('.people-card')).toHaveCount(6);
   await expect(page.locator('.people-row')).toHaveCount(6);
   await expect(page.getByText('Kenji Moriyama')).toBeVisible();
-  await expect(page.locator('.people-card', { hasText: 'Kenji Moriyama' }).locator('a[href^="mailto:"]')).toHaveCount(0);
-  await expect(page.locator('a[aria-label="Email Mei-Ling Chao"]')).toHaveAttribute('href', 'mailto:m.chao@suroguo.example');
-  for (const href of await page.locator('.people a[href^="mailto:"]').evaluateAll((as) => as.map((a) => a.getAttribute('href')))) {
-    expect(href).toMatch(/@suroguo\.example$/);
-  }
-  const tels = await page.locator('.people a[href^="tel:"]').evaluateAll((as) => as.map((a) => a.getAttribute('href')));
-  expect(tels.length).toBeGreaterThan(6);
-  for (const href of tels) expect(href).toMatch(/^tel:\+467017406(0[5-9]|[1-9]\d)$/);
+  await expect(page.locator('.people-card', { hasText: 'Kenji Moriyama' })).toContainText('SMC-2019-0001');
+  for (const t of await page.locator('.people-card, .people-row').allTextContents()) expect(t).toMatch(/SMC-\d{4}-\d{4}/);
+  await expect(page.locator('.people a[href^="mailto:"], .people a[href^="tel:"]')).toHaveCount(0);
+  await expect(page.locator('.people .enquiries')).toHaveCount(0);
   await expect(page.locator('.people a[href^="/portal"]')).toHaveCount(0);
   expect(errors).toEqual([]);
 });
@@ -65,15 +61,6 @@ test('a short window scrolls the people pane, not the page', async ({ page }) =>
   await page.goto('/people');
   const { sh, ih } = await page.evaluate(() => ({ sh: document.documentElement.scrollHeight, ih: innerHeight }));
   expect(sh).toBeLessThanOrEqual(ih);
-});
-
-test('the people card Email keeps its label on hover', async ({ page }) => {
-  await page.goto('/people');
-  const mail = page.locator('a[aria-label="Email Mei-Ling Chao"]');
-  await mail.hover();
-  await page.waitForTimeout(300);
-  const { color, bg } = await mail.evaluate((el) => { const s = getComputedStyle(el); return { color: s.color, bg: s.backgroundColor }; });
-  expect(color).not.toBe(bg);
 });
 
 for (const vp of [{ width: 1024, height: 768 }, { width: 1152, height: 800 }, { width: 1240, height: 800 }, { width: 1280, height: 800 }]) {
@@ -91,14 +78,6 @@ test('people cards stay wide enough for a name at 1024x768', async ({ page }) =>
   for (const w of await page.locator('.people-card').evaluateAll((cs) => cs.map((c) => c.getBoundingClientRect().width))) {
     expect(w).toBeGreaterThanOrEqual(120);
   }
-});
-
-test('on a phone the people enquiries come before the cards, as in the source', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('/people');
-  const enq = (await page.locator('.people .enquiries').boundingBox())!;
-  const card = (await page.locator('.people-card').first().boundingBox())!;
-  expect(enq.y).toBeLessThan(card.y);
 });
 
 test('the header links keep apart at 320px', async ({ page }) => {
